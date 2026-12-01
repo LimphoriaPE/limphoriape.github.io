@@ -90,7 +90,7 @@ a{color:inherit}
 .portada .foto img{width:100%;height:100%;object-fit:cover;object-position:62% 55%;transform:scale(1.08);transition:transform 2.4s var(--ease)}
 .listo .portada .foto img{transform:scale(1)}
 .portada::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,10,10,.55) 0%,rgba(10,10,10,0) 30%,rgba(10,10,10,0) 55%,rgba(10,10,10,.85) 100%),linear-gradient(90deg,rgba(10,10,10,.55),rgba(10,10,10,0) 55%)}
-.portada-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:24px;align-items:end;padding-top:150px;padding-bottom:max(48px,env(safe-area-inset-bottom,0px))}
+.portada-in{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:end;padding-top:150px;padding-bottom:max(48px,env(safe-area-inset-bottom,0px))}
 .titulo{margin:0;line-height:.86}
 .titulo .sans{display:block;font:200 clamp(58px,10.2vw,176px)/.86 Jost,sans-serif;letter-spacing:-.02em;text-transform:uppercase}
 .titulo .it{display:block;font-size:clamp(40px,6.4vw,104px);color:var(--oro2);margin:.08em 0 0 .06em}
@@ -251,13 +251,8 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 <header class="portada" id="inicio">
   <div class="sombra" id="sombra"></div>
   <div class="foto" id="fotoPortada"><img src="img/cofre.jpg" srcset="img/cofre-m.jpg 960w, img/cofre.jpg 1920w" sizes="100vw" alt="Granos de café tostado alrededor de un cofre dorado sobre fondo negro" fetchpriority="high"></div>
-  <div class="lema" aria-hidden="true"><span>Colección 2026</span><span>Grano o molido</span><span>Pedidos por WhatsApp</span></div>
   <div class="portada-in gut">
     <h1 class="titulo"><span class="linea-in"><span class="sans"><span class="logo-taza" aria-hidden="true"></span><span class="logo-nombre" aria-hidden="true"></span><span class="oculto">Limphoria</span></span></span><span class="linea-in"><span class="it lema-h">Del descanso profundo <br>a la energía que transforma la rutina</span></span></h1>
-    <div class="ficha-mov" id="fichaMov"><aside class="ficha" aria-label="Datos de la casa">
-      <dl><dt>Casa</dt><dd>Limphoria</dd><dt>Colección</dt><dd>Origen · Nocturno · Cápsulas</dd><dt>Pedidos</dt><dd>Por WhatsApp</dd><dt>Envíos</dt><dd>Se coordinan al pedir</dd></dl>
-      <a class="cta" href="#coleccion">Descubrir la colección <svg viewBox="0 0 22 10" fill="none" stroke="currentColor"><path d="M0 5h21M16 1l5 4-5 4"/></svg></a>
-    </aside></div>
   </div>
 </header>
 
@@ -472,8 +467,6 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
       $('#sombra').style.opacity = (h * .7).toFixed(3);
       $('.titulo').style.transform = `translate3d(0, ${(-h * 90).toFixed(1)}px, 0)`;
       $('.titulo').style.opacity = (1 - clamp((h - .45) / .4, 0, 1)).toFixed(3);
-      $('#fichaMov').style.transform = `translate3d(0, ${(-h * 170).toFixed(1)}px, 0)`;
-      $('#fichaMov').style.opacity = (1 - clamp(h * 1.7, 0, 1)).toFixed(3);
     }
 
     // manifiesto: las palabras se encienden en orden de lectura
