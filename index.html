@@ -92,8 +92,12 @@ a{color:inherit}
 .portada .chorro-marco{transform:scale(1.08);transition:transform 2.4s var(--ease)}
 .listo .portada .chorro-marco{transform:scale(1)}
 /* el chorro cae de la tetera al filtro al abrir la página (acelera como la gravedad) */
-.portada .vertido-chorro{clip-path:inset(0 0 100% 0);transition:clip-path 1.4s cubic-bezier(.5,0,.8,.45) .5s}
-.listo .portada .vertido-chorro{clip-path:inset(0 0 0 0)}
+/* continuidad: la tetera se inclina (fundido entre las dos fotos) y luego el chorro cae del pico al filtro */
+.portada .vertido-despues{opacity:0;transition:opacity 1.1s cubic-bezier(.45,0,.25,1) .5s}
+.portada.vierte .vertido-despues{opacity:1}
+.portada .vertido-chorro{clip-path:inset(0 0 100% 0);transition:clip-path 1.15s cubic-bezier(.55,0,.85,.4) 1.45s}
+.portada.vierte .vertido-chorro{clip-path:inset(0 0 0 0)}
+.granos-lienzo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .portada::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,10,10,.55) 0%,rgba(10,10,10,0) 28%,rgba(10,10,10,0) 50%,rgba(10,10,10,.8) 82%,#0a0a0a 100%),linear-gradient(90deg,rgba(10,10,10,.55),rgba(10,10,10,0) 55%)}
 .portada-in{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:end;padding-top:150px;padding-bottom:max(48px,env(safe-area-inset-bottom,0px))}
 .titulo{margin:0;line-height:.86}
@@ -139,7 +143,7 @@ a{color:inherit}
 .vertido-texto h2 .it{display:block;font-weight:400;font-size:.62em;color:var(--oro2)}
 .vertido-texto p{margin:0;max-width:30rem;font:300 18px/1.7 Jost,sans-serif;color:var(--desc)}
 .vertido-marco img,.chorro-marco img{position:absolute;inset:0;width:100%;height:100%;display:block}
-.chorro-marco .vertido-chorro{inset:auto;left:53.2297%;top:7.8640%;width:13.9952%;height:30.3932%;will-change:clip-path}
+.chorro-marco .vertido-chorro{inset:auto;left:53.2297%;top:3.6132%;width:9.4498%;height:37.5133%;will-change:clip-path}
 .perro-esc{position:relative;height:200svh;background:var(--noche)}
 .perro-fijo{position:sticky;top:0;height:100svh;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(24px,5vw,80px);padding:max(96px,calc(env(safe-area-inset-top,0px) + 80px)) max(6vw,20px,env(safe-area-inset-right,0px)) 32px max(6vw,20px,env(safe-area-inset-left,0px))}
 .perro-marco{position:relative;margin:0;height:calc(100svh - 140px);aspect-ratio:3/4;justify-self:end;overflow:hidden;border-radius:4px}
@@ -251,7 +255,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 .escaparate .flota{width:46%;will-change:transform}
 .escaparate .flota svg{width:100%}
 .revela.visto{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.revela,.linea-in>span,.ficha{opacity:1!important;transform:none!important;transition:none!important}.portada .chorro-marco{transform:none!important;transition:none}.palabra{opacity:1!important}.plano,.ritual figure,.momento .marco{clip-path:none!important}.perro-velo{opacity:0!important}.vertido-chorro{clip-path:none!important}.vertido-texto{opacity:1!important;transform:none!important}.progreso{display:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.revela,.linea-in>span,.ficha{opacity:1!important;transform:none!important;transition:none!important}.portada .chorro-marco{transform:none!important;transition:none}.palabra{opacity:1!important}.plano,.ritual figure,.momento .marco{clip-path:none!important}.perro-velo{opacity:0!important}.vertido-chorro{clip-path:none!important;transition:none!important}.portada .vertido-despues{opacity:1!important;transition:none!important}.granos-lienzo{display:none}.vertido-texto{opacity:1!important;transform:none!important}.progreso{display:none}}
 @media(max-width:1180px){.portada-in{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.titulo .lema-h br{display:none}.titulo .lema-h{font-size:clamp(27px,7.6vw,36px)}}
 @media(max-width:900px){
@@ -278,7 +282,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 
 <header class="portada" id="inicio">
   <div class="sombra" id="sombra"></div>
-  <div class="foto" id="fotoPortada"><div class="chorro-marco"><img src="img/vertido.jpg" srcset="img/vertido-m.jpg 1000w, img/vertido.jpg 1672w" sizes="100vw" width="1672" height="941" alt="Una tetera de cobre vierte agua sobre un filtro de café colgado en una taza de vidrio" fetchpriority="high"><img class="vertido-chorro" src="img/vertido-chorro.png" alt="" aria-hidden="true"></div></div>
+  <div class="foto" id="fotoPortada"><div class="chorro-marco"><img src="img/vertido-antes.jpg" srcset="img/vertido-antes-m.jpg 1000w, img/vertido-antes.jpg 1672w" sizes="100vw" width="1672" height="941" alt="Una tetera de cobre vierte agua sobre un filtro de café colgado en una taza de vidrio" fetchpriority="high"><img class="vertido-despues" src="img/vertido.jpg" srcset="img/vertido-m.jpg 1000w, img/vertido.jpg 1672w" sizes="100vw" alt="" aria-hidden="true"><img class="vertido-chorro" src="img/vertido-chorro.png" alt="" aria-hidden="true"></div></div>
   <div class="portada-in gut">
     <h1 class="titulo"><span class="linea-in"><span class="sans"><span class="logo-taza" aria-hidden="true"></span><span class="logo-nombre" aria-hidden="true"></span><span class="oculto">Limphoria</span></span></span><span class="linea-in"><span class="it lema-h">Del descanso profundo <br>a la energía que transforma la rutina</span></span></h1>
   </div>
@@ -289,6 +293,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     <div class="vertido-fijo">
       <div class="vertido-marco cofre">
         <img src="img/cofre.jpg" srcset="img/cofre-m.jpg 960w, img/cofre.jpg 1920w" sizes="100vw" alt="Granos de café tostado alrededor de un cofre dorado sobre fondo negro" loading="lazy">
+        <canvas class="granos-lienzo" id="granos" aria-hidden="true"></canvas>
       </div>
       <div class="vertido-texto" id="vertidoTexto">
         <h2>Café que conecta historias</h2>
@@ -525,6 +530,86 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
       img.style.transform = `translate3d(0, ${(t * +img.dataset.paralaje * -100).toFixed(2)}%, 0)`;
     });
   }
+
+  /* portada: la tetera se inclina y el chorro cae, cuando las fotos ya están listas */
+  (() => {
+    const imgs = [...document.querySelectorAll('.chorro-marco img')];
+    const listas = imgs.map(i => i.complete ? Promise.resolve() : new Promise(ok => { i.addEventListener('load', ok, { once: true }); i.addEventListener('error', ok, { once: true }); }));
+    Promise.all(listas).then(() => requestAnimationFrame(() => $('.portada').classList.add('vierte')));
+  })();
+
+  /* segunda escena: granos de café que caen al cofre como si alguien los vertiera desde la mano */
+  (() => {
+    const cv = $('#granos'); if (!cv || reducido) return;
+    const ctx = cv.getContext('2d'), sec = $('#vertido');
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    // granos dibujados una vez: cuerpo tostado, brillo suave y la hendidura en "S"
+    const sprites = Array.from({ length: 8 }, (_, k) => {
+      const c = document.createElement('canvas'), S = 96; c.width = c.height = S;
+      const g = c.getContext('2d'); g.translate(S / 2, S / 2); g.scale(S / 2.3, S / 2.3);
+      const rx = .5, ry = rnd(.33, .4);
+      const gr = g.createRadialGradient(-.16, -.14, .02, 0, 0, .62);
+      const tono = rnd(.85, 1.15);
+      gr.addColorStop(0, `rgb(${88 * tono | 0},${55 * tono | 0},${35 * tono | 0})`);
+      gr.addColorStop(.45, `rgb(${46 * tono | 0},${27 * tono | 0},${17 * tono | 0})`);
+      gr.addColorStop(1, 'rgb(20,11,7)');
+      g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.fillStyle = gr; g.fill();
+      if (k % 3) { // cara plana con su hendidura
+        const t = rnd(-.06, .06);
+        g.beginPath(); g.moveTo(-.42, .02 + t); g.bezierCurveTo(-.14, -.11, .12, .13, .42, -.02 - t);
+        g.strokeStyle = 'rgba(12,6,3,.92)'; g.lineWidth = .075; g.lineCap = 'round'; g.stroke();
+        g.translate(0, .045); g.strokeStyle = 'rgba(190,130,90,.28)'; g.lineWidth = .025; g.stroke(); g.translate(0, -.045);
+      }
+      g.beginPath(); g.ellipse(-.13, -.15, .2, .08, -.35, 0, 7); g.fillStyle = 'rgba(255,225,190,.12)'; g.fill();
+      return c;
+    });
+    let W = 0, H = 0, dpr = 1, granos = [], ultimo = 0, activo = false, vivo = false, acumulado = 0, reloj = 0, prevY = scrollY, vel = 0;
+    const medir = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; };
+    // la foto del cofre está con object-fit: cover y object-position 62% 55%
+    const aPantalla = (x, y) => { const s = Math.max(W / 1920, H / 1280); return [(W - 1920 * s) * .62 + x * s, (H - 1280 * s) * .55 + y * s, s]; };
+    const nuevo = () => {
+      const a = rnd(0, 6.283), r = Math.sqrt(Math.random());
+      const [tx, ty, s] = aPantalla(905 + Math.cos(a) * 250 * r, 575 + Math.sin(a) * 135 * r);
+      // la mano está cerca de la cámara, arriba a la derecha: los granos salen grandes y se alejan hacia el cofre
+      const sx = W * rnd(.78, 1.02), sy = -H * rnd(.08, .2);
+      granos.push({ sx, sy, tx, ty, cx: (sx + tx) / 2 + rnd(-.12, .04) * W, cy: sy + (ty - sy) * rnd(-.15, .15),
+        t: 0, T: rnd(.85, 1.25), sp: sprites[Math.random() * 8 | 0], tam: 60 * s * rnd(.85, 1.15) * 2.3,
+        rot: rnd(0, 6.28), giro: rnd(-9, 9), fin: 0 });
+    };
+    function cuadro(ahora) {
+      if (!vivo) return;
+      const dt = Math.min(.05, (ahora - (ultimo || ahora)) / 1000); ultimo = ahora; reloj += dt;
+      const r = sec.getBoundingClientRect(), alto = innerHeight;
+      vel = vel * .9 + Math.abs(scrollY - prevY) * .1; prevY = scrollY;
+      activo = r.top < alto * .25 && r.bottom > alto * .75;
+      if (activo && granos.length < 110) {
+        // ritmo de un gesto: la mano suelta más y menos, y el scroll lo anima un poco
+        acumulado += dt * (11 + 9 * Math.sin(reloj * 2.1) ** 2 + Math.min(vel, 40) * .5);
+        while (acumulado >= 1) { nuevo(); acumulado--; }
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+      granos = granos.filter(g => {
+        g.t += dt; const p = Math.min(1, g.t / g.T), q = p * p * (1.6 - .6 * p);   // acelera como la gravedad
+        const u = 1 - q, x = u * u * g.sx + 2 * u * q * g.cx + q * q * g.tx, y = u * u * g.sy + 2 * u * q * g.cy + q * q * g.ty;
+        const esc = 1 + 1.7 * (1 - q) ** 1.4;                                       // se aleja de la cámara
+        if (p >= 1) g.fin += dt;
+        const alfa = Math.min(1, g.t * 6) * (1 - Math.min(1, g.fin / .22));
+        if (alfa <= 0) return false;
+        g.rot += g.giro * dt * (1 - q * .85);
+        const d = g.tam * esc * (1 - Math.min(1, g.fin / .22) * .08);
+        ctx.globalAlpha = alfa; ctx.translate(x, y); ctx.rotate(g.rot);
+        ctx.drawImage(g.sp, -d / 2, -d / 2, d, d);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return true;
+      });
+      ctx.globalAlpha = 1;
+      if (activo || granos.length) requestAnimationFrame(cuadro); else { vivo = false; ultimo = 0; }
+    }
+    const despertar = () => { if (!vivo) { vivo = true; requestAnimationFrame(cuadro); } };
+    medir(); addEventListener('resize', medir);
+    new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { addEventListener('scroll', despertar, { passive: true }); despertar(); } else removeEventListener('scroll', despertar); })).observe(sec);
+  })();
+
   addEventListener('scroll', () => { if (!pendiente) { pendiente = true; requestAnimationFrame(mover); } }, { passive: true });
   addEventListener('resize', mover);
   mover();
