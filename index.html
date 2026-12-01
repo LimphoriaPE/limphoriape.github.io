@@ -118,7 +118,7 @@ a{color:inherit}
 .pieza:nth-child(1),.pieza:nth-child(2){grid-column:span 3}
 .pieza:hover{border-color:rgba(201,164,106,.5)}
 .escaparate{position:relative;aspect-ratio:4/3.4;display:grid;place-items:center;background:radial-gradient(60% 60% at 50% 45%,#2a2018,#120d0a 75%)}
-.escaparate svg{width:46%;height:auto;filter:drop-shadow(0 30px 30px rgba(0,0,0,.55));transition:transform 1s var(--ease)}
+.escaparate svg{height:auto;filter:drop-shadow(0 30px 30px rgba(0,0,0,.55));transition:transform 1s var(--ease)}
 .pieza:hover .escaparate svg{transform:translateY(-8px) rotate(-1.5deg)}
 .etiqueta{position:absolute;left:18px;top:16px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--hueso2)}
 .datos{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;padding:22px 22px 24px;border-top:1px solid var(--linea);align-items:end}
@@ -165,9 +165,23 @@ footer{border-top:1px solid var(--linea);margin-top:clamp(56px,8vw,96px);padding
 footer details summary{cursor:pointer}
 footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 
-.revela{opacity:0;transform:translateY(28px);transition:opacity 1.1s var(--ease),transform 1.1s var(--ease)}
+.revela{opacity:0;transform:translateY(28px);transition:opacity 1.1s var(--ease) var(--d,0s),transform 1.1s var(--ease) var(--d,0s)}
+/* movimiento guiado por el scroll */
+.progreso{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:var(--oro);transform-origin:0 50%;transform:scaleX(0);pointer-events:none}
+.portada .sombra{position:absolute;inset:0;z-index:-1;background:var(--noche);opacity:0;pointer-events:none}
+.portada .foto,.titulo,.ficha-mov{will-change:transform}
+.palabra{opacity:.16}
+.banda{overflow:hidden;padding-block:clamp(26px,4vw,52px);border-block:1px solid var(--linea);display:grid;gap:6px}
+.banda .fila{display:flex;width:max-content;white-space:nowrap;font:200 clamp(42px,7.5vw,116px)/1.05 Jost,sans-serif;text-transform:uppercase;letter-spacing:-.01em;will-change:transform}
+.banda .fila span{padding-right:.5em}
+.banda .fila .it{text-transform:none;color:var(--oro2)}
+.banda .fila.b{color:transparent;-webkit-text-stroke:1px rgba(237,230,218,.45)}
+.plano{clip-path:inset(var(--ci,0px) var(--cx,0px) var(--ci,0px) var(--cx,0px) round var(--cr,0px))}
+.ritual figure{clip-path:inset(var(--cf,0%) 0 0 0)}
+.escaparate .flota{width:46%;will-change:transform}
+.escaparate .flota svg{width:100%}
 .revela.visto{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.revela,.linea-in>span,.ficha{opacity:1!important;transform:none!important;transition:none!important}.portada .foto img{transform:none!important;transition:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.revela,.linea-in>span,.ficha{opacity:1!important;transform:none!important;transition:none!important}.portada .foto img{transform:none!important;transition:none}.palabra{opacity:1!important}.plano,.ritual figure{clip-path:none!important}.progreso{display:none}}
 @media(max-width:1180px){.portada-in{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){
   .pills{display:none}
@@ -182,6 +196,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 </head>
 <body>
 
+<div class="progreso" id="progreso" aria-hidden="true"></div>
 <nav class="nav gut" id="nav" aria-label="Principal">
   <a class="marca" href="#inicio" aria-label="Limphoria, inicio">
     <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="16" cy="16" r="14.5"/><path d="M16 4.5c-4 5-4 18 0 23M16 4.5c4 5 4 18 0 23"/></svg>
@@ -192,24 +207,30 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 </nav>
 
 <header class="portada" id="inicio">
-  <div class="foto"><img src="img/cofre.jpg" srcset="img/cofre-m.jpg 960w, img/cofre.jpg 1920w" sizes="100vw" alt="Granos de café tostado alrededor de un cofre dorado sobre fondo negro" fetchpriority="high"></div>
+  <div class="sombra" id="sombra"></div>
+  <div class="foto" id="fotoPortada"><img src="img/cofre.jpg" srcset="img/cofre-m.jpg 960w, img/cofre.jpg 1920w" sizes="100vw" alt="Granos de café tostado alrededor de un cofre dorado sobre fondo negro" fetchpriority="high"></div>
   <div class="lema" aria-hidden="true"><span>Colección 2026</span><span>Grano o molido</span><span>Pedidos por WhatsApp</span></div>
   <div class="portada-in gut">
     <h1 class="titulo"><span class="linea-in"><span class="sans">Limphoria</span></span><span class="linea-in"><span class="it">café de autor</span></span></h1>
-    <aside class="ficha" aria-label="Datos de la casa">
+    <div class="ficha-mov" id="fichaMov"><aside class="ficha" aria-label="Datos de la casa">
       <dl><dt>Casa</dt><dd>Limphoria</dd><dt>Colección</dt><dd>Origen · Nocturno · Cápsulas</dd><dt>Pedidos</dt><dd>Por WhatsApp</dd><dt>Envíos</dt><dd>Se coordinan al pedir</dd></dl>
       <a class="cta" href="#coleccion">Descubrir la colección <svg viewBox="0 0 22 10" fill="none" stroke="currentColor"><path d="M0 5h21M16 1l5 4-5 4"/></svg></a>
-    </aside>
+    </aside></div>
   </div>
 </header>
 
 <main>
   <section class="cap gut" aria-label="Manifiesto">
-    <div class="manifiesto revela">
-      <p>Hay cafés que despiertan. Y hay cafés que se <span class="it">recuerdan</span>. Limphoria nace para lo segundo: pocas palabras, una taza que habla por sí sola.</p>
+    <div class="manifiesto">
+      <p id="manifiesto">Hay cafés que despiertan. Y hay cafés que se <span class="it">recuerdan</span>. Limphoria nace para lo segundo: pocas palabras, una taza que habla por sí sola.</p>
       <div class="firma">— Limphoria</div>
     </div>
   </section>
+
+  <div class="banda" aria-hidden="true">
+    <div class="fila a" id="filaA"></div>
+    <div class="fila b" id="filaB"></div>
+  </div>
 
   <section class="plano cafetal" id="origen" aria-labelledby="t-origen">
     <img data-paralaje="0.12" src="img/cafetal.jpg" srcset="img/cafetal-m.jpg 960w, img/cafetal.jpg 1920w" sizes="100vw" alt="Laderas de montaña cubiertas de cafetales" loading="lazy">
@@ -221,15 +242,15 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 
   <section class="cap gut" id="ritual" aria-labelledby="t-ritual">
     <div class="ritual wrap">
-      <figure class="revela"><img data-paralaje="0.08" src="img/taza.jpg" srcset="img/taza-m.jpg 960w, img/taza.jpg 1920w" sizes="(max-width:900px) 100vw, 55vw" alt="Un barista sirve leche dibujando un corazón sobre un café" loading="lazy"></figure>
-      <div class="revela">
-        <h2 id="t-ritual">El ritual<span class="it">es tuyo</span></h2>
-        <p>Limphoria se prepara como tú lo prefieras. Elige el grano entero para molerlo en casa, o pídelo molido para tu método.</p>
+      <figure id="figRitual"><img data-paralaje="0.08" src="img/taza.jpg" srcset="img/taza-m.jpg 960w, img/taza.jpg 1920w" sizes="(max-width:900px) 100vw, 55vw" alt="Un barista sirve leche dibujando un corazón sobre un café" loading="lazy"></figure>
+      <div>
+        <h2 id="t-ritual" class="revela">El ritual<span class="it">es tuyo</span></h2>
+        <p class="revela" style="--d:.08s">Limphoria se prepara como tú lo prefieras. Elige el grano entero para molerlo en casa, o pídelo molido para tu método.</p>
         <ul class="metodos">
-          <li><span>Espresso</span><span>Molido fino</span></li>
-          <li><span>Filtrado</span><span>Molido medio</span></li>
-          <li><span>Prensa francesa</span><span>Molido grueso</span></li>
-          <li><span>Cápsulas</span><span>Listo para tu máquina</span></li>
+          <li class="revela" style="--d:0s"><span>Espresso</span><span>Molido fino</span></li>
+          <li class="revela" style="--d:.07s"><span>Filtrado</span><span>Molido medio</span></li>
+          <li class="revela" style="--d:.13s"><span>Prensa francesa</span><span>Molido grueso</span></li>
+          <li class="revela" style="--d:.18s"><span>Cápsulas</span><span>Listo para tu máquina</span></li>
         </ul>
       </div>
     </div>
@@ -239,7 +260,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     <div class="wrap">
       <header>
         <h2 id="t-col" class="revela">La colección<span class="it">Limphoria</span></h2>
-        <p class="aviso-muestra revela">Versión de muestra: cafés y precios de ejemplo hasta cargar los reales.</p>
+        <p class="aviso-muestra revela" style="--d:.08s">Versión de muestra: cafés y precios de ejemplo hasta cargar los reales.</p>
       </header>
       <div class="piezas" id="piezas"></div>
     </div>
@@ -305,8 +326,9 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   /* ── colección ── */
   let pedido = {};
   try { pedido = JSON.parse(localStorage.getItem('limphoria-pedido')) || {}; } catch (e) { pedido = {}; }
-  $('#piezas').innerHTML = CAFES.map(c => `<article class="pieza revela" data-id="${c.id}">
-      <div class="escaparate"><span class="etiqueta">${c.linea}</span>${bolsaSVG(c)}</div>
+  const RETRASOS = [0, .09, .17, .24, .3];
+  $('#piezas').innerHTML = CAFES.map((c, i) => `<article class="pieza revela" style="--d:${RETRASOS[i] ?? .3}s" data-id="${c.id}">
+      <div class="escaparate"><span class="etiqueta">${c.linea}</span><div class="flota">${bolsaSVG(c)}</div></div>
       <div class="datos"><h3>${c.nombre} <span class="it">${c.linea}</span></h3><span class="precio">${dinero(c.precio)}</span><p class="det">${c.det}</p>
         <div class="anadir"><button type="button" class="mas" data-d="1">Añadir al pedido</button>
           <div class="cant" hidden><button type="button" data-d="-1" aria-label="Quitar uno">−</button><output aria-live="polite">0</output><button type="button" data-d="1" aria-label="Añadir uno">+</button></div></div></div></article>`).join('');
@@ -355,11 +377,78 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('visto'); io.unobserve(x.target); } }), { threshold: .15 });
   document.querySelectorAll('.revela').forEach(el => io.observe(el));
   const paralaje = [...document.querySelectorAll('[data-paralaje]')];
+
+  // manifiesto: cada palabra en su propia pieza (la cursiva cuenta como una sola)
+  const palabras = [];
+  [...$('#manifiesto').childNodes].forEach(n => {
+    if (n.nodeType === 3) {
+      const frag = document.createDocumentFragment();
+      n.textContent.split(/(\s+)/).forEach(t => {
+        if (!t) return;
+        if (/^\s+$/.test(t)) { frag.append(t); return; }
+        const sp = document.createElement('span'); sp.className = 'palabra'; sp.textContent = t; frag.append(sp); palabras.push(sp);
+      });
+      n.replaceWith(frag);
+    } else { n.classList.add('palabra'); palabras.push(n); }
+  });
+
+  // banda de texto: dos filas que se deslizan en sentidos opuestos
+  const FRASE = ['Limphoria', '<span class="it">café de autor</span>', 'Grano o molido', 'Colección 2026'];
+  const fila = () => Array(4).fill(FRASE.map(t => `<span>${t}</span><span>·</span>`).join('')).join('');
+  $('#filaA').innerHTML = fila(); $('#filaB').innerHTML = fila();
+
+  // progreso de un elemento: 0 cuando su borde superior está en "desde" (fracción de la ventana), 1 cuando llega a "hasta"
+  const avance = (el, desde, hasta) => { const r = el.getBoundingClientRect(); return clamp((innerHeight * desde - r.top) / (innerHeight * (desde - hasta)), 0, 1); };
+  const suave = t => 1 - Math.pow(1 - t, 3);
+
   let pendiente = false;
   function mover() {
     pendiente = false;
-    $('#nav').classList.toggle('solida', scrollY > innerHeight * .6);
+    const alto = innerHeight, total = document.documentElement.scrollHeight - alto;
+    $('#nav').classList.toggle('solida', scrollY > alto * .6);
     if (reducido) return;
+    $('#progreso').style.transform = `scaleX(${(scrollY / Math.max(1, total)).toFixed(4)})`;
+
+    // portada: la foto se acerca, el título sube despacio, la ficha más rápido
+    const h = clamp(scrollY / alto, 0, 1);
+    if (h < 1) {
+      $('#fotoPortada').style.transform = `translate3d(0, ${(h * 10).toFixed(2)}%, 0) scale(${(1 + h * .1).toFixed(4)})`;
+      $('#sombra').style.opacity = (h * .7).toFixed(3);
+      $('.titulo').style.transform = `translate3d(0, ${(-h * 90).toFixed(1)}px, 0)`;
+      $('.titulo').style.opacity = (1 - clamp((h - .45) / .4, 0, 1)).toFixed(3);
+      $('#fichaMov').style.transform = `translate3d(0, ${(-h * 170).toFixed(1)}px, 0)`;
+      $('#fichaMov').style.opacity = (1 - clamp(h * 1.7, 0, 1)).toFixed(3);
+    }
+
+    // manifiesto: las palabras se encienden en orden de lectura
+    const m = avance($('#manifiesto'), .85, .3), n = palabras.length;
+    palabras.forEach((w, i) => { w.style.opacity = (.16 + .84 * clamp(m * (n + 4) - i, 0, 1)).toFixed(3); });
+
+    // banda: se desliza con el scroll
+    const banda = $('.banda').getBoundingClientRect();
+    if (banda.bottom > 0 && banda.top < alto) {
+      const d = (alto - banda.top) * .35;
+      $('#filaA').style.transform = `translate3d(${(-d).toFixed(1)}px, 0, 0)`;
+      $('#filaB').style.transform = `translate3d(${(d - $('#filaB').scrollWidth / 4).toFixed(1)}px, 0, 0)`;
+    }
+
+    // origen: la foto se abre desde una ventana hasta llenar la pantalla
+    const o = suave(avance($('#origen'), 1, .2)), pl = $('#origen').style;
+    pl.setProperty('--ci', ((1 - o) * 9).toFixed(2) + '%');
+    pl.setProperty('--cx', ((1 - o) * 7).toFixed(2) + '%');
+    pl.setProperty('--cr', ((1 - o) * 28).toFixed(1) + 'px');
+
+    // ritual: la foto se descubre de abajo hacia arriba
+    $('#figRitual').style.setProperty('--cf', ((1 - suave(avance($('#figRitual'), .95, .4))) * 100).toFixed(2) + '%');
+
+    // colección: las bolsas flotan un poco al pasar
+    document.querySelectorAll('.pieza').forEach(c => {
+      const r = c.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > alto) return;
+      const t = (r.top + r.height / 2 - alto / 2) / alto;
+      c.querySelector('.flota').style.transform = `translate3d(0, ${(t * 26).toFixed(1)}px, 0) rotate(${(t * -2.5).toFixed(2)}deg)`;
+    });
+
     paralaje.forEach(img => {
       const r = img.parentElement.getBoundingClientRect();
       if (r.bottom < 0 || r.top > innerHeight) return;
@@ -368,6 +457,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     });
   }
   addEventListener('scroll', () => { if (!pendiente) { pendiente = true; requestAnimationFrame(mover); } }, { passive: true });
+  addEventListener('resize', mover);
   mover();
 
   /* ── QR de esta misma dirección ── */
