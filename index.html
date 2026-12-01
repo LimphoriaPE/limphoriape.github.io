@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Café Limphoria | Tienda de café</title>
+<meta name="description" content="Café Limphoria: elige tu café y haz tu pedido por WhatsApp.">
+<meta property="og:title" content="Café Limphoria">
+<meta property="og:description" content="Elige tu café y pídelo por WhatsApp.">
+<meta name="theme-color" content="#10372b">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: una tienda que se recorre como una película corta
+   IDEA el saco de café estampado con plantilla: letras de stencil, colores de cosecha, y el viaje del grano contado al bajar
+   PICTURE una escena fija a pantalla completa que cambia con el scroll: montaña al amanecer, cereza roja, tostador, taza, bolsa
+   COLOUR cada capítulo es un campo entero: amanecer, rojo cereza #b3122a, caoba #3a160c, cobalto #1c3f94, kraft #b98b56; la tienda en verde montaña #10372b
+   TYPE Big Shoulders Stencil Display + Figtree
+   LAYOUT laptop: escena a toda pantalla, texto en la esquina izquierda, sujeto al centro-derecha; teléfono: sujeto al centro, texto abajo; tienda en filas tipo carta */
+:root{color-scheme:dark;--verde:#10372b;--verde2:#174a3a;--cereza:#b3122a;--kraft:#b98b56;--crema:#f4efe6;--tinta:#fbf7f1;--suave:#cfe0d6;--linea:rgba(251,247,241,.18);--acento:#ffcf4a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--verde);color:var(--tinta);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+::selection{background:var(--acento);color:#1b1206}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--acento);outline-offset:3px;border-radius:4px}
+.stencil{font-family:"Big Shoulders Stencil Display","Big Shoulders Stencil",sans-serif;font-weight:900;letter-spacing:.01em;line-height:.92;text-transform:uppercase}
+.gutter{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+
+/* viaje: escena fija + capítulos que pasan por encima */
+.viaje{position:relative}
+.escena{position:sticky;top:0;height:100svh;overflow:hidden}
+.escena svg{position:absolute;inset:0;width:100%;height:100%}
+.caps{position:relative;margin-top:-100svh}
+.cap{min-height:120svh;display:flex;align-items:center}
+.cap:first-child{min-height:100svh}
+.texto{max-width:30rem;padding-block:28px;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.texto h1{font-size:clamp(68px,11vw,150px);margin:0 0 18px}
+.texto h2{font-size:clamp(48px,7vw,92px);margin:0 0 14px}
+.texto p{margin:0 0 22px;font-size:19px;max-width:26rem}
+.boton{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:999px;background:var(--acento);color:#1b1206;font-weight:700;font-size:17px;text-decoration:none;border:0;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.28);transition:transform .2s cubic-bezier(.23,1,.32,1),box-shadow .2s}
+.boton:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.32)}
+.boton:active{transform:translateY(0) scale(.98)}
+.pista{display:flex;align-items:center;gap:8px;font-size:15px;opacity:.85;margin-top:22px}
+.pista svg{width:18px;height:18px}
+
+/* tienda */
+.tienda{background:var(--verde);padding-block:clamp(56px,8vw,110px)}
+.tienda-in{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.tienda h2{font-size:clamp(56px,8vw,104px);margin:0 0 8px}
+.nota{color:var(--suave);font-size:15px;margin:0 0 28px}
+.carta{list-style:none;margin:0;padding:0;border-top:2px solid var(--tinta)}
+.item{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:18px;align-items:center;padding-block:20px;border-bottom:1px solid var(--linea)}
+.item svg{width:72px;height:88px}
+.item h3{margin:0;font-size:22px;font-weight:700;line-height:1.2}
+.item .det{margin:2px 0 0;color:var(--suave);font-size:15px}
+.item .precio{font-variant-numeric:tabular-nums;font-weight:700;font-size:20px;white-space:nowrap}
+.cant{display:flex;align-items:center;gap:6px;margin-top:8px}
+.cant button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--linea);background:transparent;color:var(--tinta);font-size:22px;line-height:1;cursor:pointer;transition:background .15s,border-color .15s}
+.cant button:hover{border-color:var(--tinta);background:rgba(255,255,255,.06)}
+.cant button:disabled{opacity:.35;cursor:default;background:transparent;border-color:var(--linea)}
+.cant output{min-width:2ch;text-align:center;font-variant-numeric:tabular-nums;font-weight:700;font-size:18px}
+.der{text-align:right}
+.pedido{position:sticky;top:20px;background:var(--kraft);color:#24170a;border-radius:18px;padding:24px;box-shadow:0 14px 34px rgba(0,0,0,.3)}
+.pedido h3{font-size:42px;margin:0 0 12px}
+.lineas{list-style:none;margin:0 0 14px;padding:0;font-size:15px}
+.lineas li{display:flex;justify-content:space-between;gap:12px;padding-block:6px;border-bottom:1px dashed rgba(36,23,10,.3)}
+.lineas li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.vacio{margin:0 0 14px;font-size:15px}
+.total{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:22px;margin-bottom:6px}
+.total span:last-child{font-variant-numeric:tabular-nums}
+.envio{font-size:14px;margin:0 0 18px}
+.pedido .boton{width:100%;justify-content:center;background:#10372b;color:var(--tinta)}
+.pedido .boton[aria-disabled=true]{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
+.aviso{margin:12px 0 0;font-size:14px;background:rgba(36,23,10,.1);border-radius:10px;padding:10px 12px}
+
+/* compartir */
+.compartir{background:var(--crema);color:#16231d;padding-block:clamp(56px,8vw,100px)}
+.compartir-in{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center}
+.qr{width:220px;height:220px;background:#fff;border-radius:16px;padding:14px;display:grid;place-items:center;box-shadow:0 10px 26px rgba(16,55,43,.18)}
+.qr svg{width:100%;height:100%}
+.qr p{font-size:14px;text-align:center;margin:0;color:#4a5a52}
+.compartir h2{font-size:clamp(48px,6vw,78px);margin:0 0 12px;color:var(--verde)}
+.compartir p{margin:0 0 10px;max-width:34rem}
+.enlace{font:600 15px ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:var(--verde)}
+footer{background:#0b241c;color:var(--suave);padding-block:28px;font-size:14px}
+footer .in{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+@media(max-width:860px){
+  .tienda-in{grid-template-columns:minmax(0,1fr)}
+  .pedido{position:sticky;top:auto;bottom:max(12px,env(safe-area-inset-bottom,0px));padding:16px 18px}
+  .pedido h3,.lineas{display:none}
+  .total{font-size:19px}
+  .envio{margin-bottom:10px}
+  .cap{align-items:flex-end}
+  .texto{padding-bottom:max(48px,env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.35) 30%,rgba(0,0,0,.35));margin-inline:-5vw;padding-inline:5vw;max-width:none}
+  .texto h1{font-size:clamp(60px,18vw,96px)}
+  .compartir-in{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:420px){.item{grid-template-columns:52px minmax(0,1fr) auto;gap:12px}.item svg{width:52px;height:64px}.item h3{font-size:19px}}
+</style>
+
+</head>
+<body>
+<section class="viaje" aria-label="El viaje del grano">
+  <div class="escena" aria-hidden="true">
+    <svg id="escena" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2a6b"/><stop offset=".55" stop-color="#e2706a"/><stop offset="1" stop-color="#ffc27a"/></linearGradient>
+        <radialGradient id="sol"><stop offset="0" stop-color="#fff6d8"/><stop offset=".6" stop-color="#ffd27a"/><stop offset="1" stop-color="#ffb060" stop-opacity="0"/></radialGradient>
+        <radialGradient id="brillo" cx=".35" cy=".3"><stop offset="0" stop-color="#ff8a8a"/><stop offset=".35" stop-color="#e0233b"/><stop offset="1" stop-color="#7d0716"/></radialGradient>
+        <linearGradient id="taza" x1="0" x2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#e9edf5"/><stop offset="1" stop-color="#b9c3d8"/></linearGradient>
+        <linearGradient id="kraft" x1="0" x2="1"><stop offset="0" stop-color="#7e5a33"/><stop offset=".25" stop-color="#9c7445"/><stop offset=".7" stop-color="#8a6539"/><stop offset="1" stop-color="#5f4224"/></linearGradient>
+        <linearGradient id="fuego" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5a1f"/><stop offset="1" stop-color="#ffd34a"/></linearGradient>
+        <g id="grano"><ellipse rx="22" ry="15"/><path d="M-16 2 C-6 -6 6 8 16 -2" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="3"/></g>
+        <g id="arbusto"><ellipse cx="0" cy="0" rx="30" ry="24" fill="#2f6b3c"/><ellipse cx="-14" cy="-6" rx="16" ry="13" fill="#3d8148"/><circle cx="8" cy="4" r="4" fill="#d3263a"/><circle cx="-6" cy="9" r="3.5" fill="#d3263a"/></g>
+      </defs>
+
+      <g id="s0">
+        <rect width="1600" height="1000" fill="url(#cielo)"/>
+        <circle id="sol0" cx="900" cy="700" r="130" fill="url(#sol)"/>
+        <path id="m1" d="M0 560 L180 430 L330 520 L520 360 L700 500 L880 380 L1060 520 L1240 400 L1420 500 L1600 420 L1600 1000 L0 1000Z" fill="#6c5a8f" opacity=".75"/>
+        <path id="m2" d="M0 640 L220 520 L420 610 L640 470 L860 600 L1080 490 L1300 610 L1600 520 L1600 1000 L0 1000Z" fill="#4b4c7a"/>
+        <path id="m3" d="M0 740 C200 640 420 700 620 640 C820 580 1000 690 1220 630 C1400 580 1520 640 1600 620 L1600 1000 L0 1000Z" fill="#2c4b3f"/>
+        <path id="m4" d="M0 860 C300 760 640 820 900 770 C1160 720 1400 790 1600 760 L1600 1000 L0 1000Z" fill="#1b3a2c"/>
+        <g id="filas"></g>
+      </g>
+
+      <g id="s1" opacity="0">
+        <rect width="1600" height="1000" fill="#b3122a"/>
+        <g id="rama" transform="translate(820 470)">
+          <path d="M-520 -260 C-300 -200 -120 -120 40 -20 C160 60 260 150 360 300" fill="none" stroke="#4a2414" stroke-width="22" stroke-linecap="round"/>
+          <path d="M-300 -196 C-380 -330 -230 -390 -160 -300 C-120 -250 -170 -200 -300 -196Z" fill="#1f6b3a"/>
+          <path d="M-150 -130 C-110 -280 40 -260 30 -160 C20 -110 -60 -100 -150 -130Z" fill="#2a8048"/>
+          <path d="M150 90 C320 30 380 160 280 200 C220 220 170 170 150 90Z" fill="#1f6b3a"/>
+          <path d="M60 10 C-40 140 -170 110 -150 40 C-130 -20 -40 -20 60 10Z" fill="#2a8048"/>
+          <g id="cerezas">
+            <circle cx="-10" cy="-30" r="58" fill="url(#brillo)"/><circle cx="90" cy="-10" r="54" fill="url(#brillo)"/>
+            <circle cx="30" cy="62" r="56" fill="url(#brillo)"/><circle cx="-90" cy="40" r="50" fill="url(#brillo)"/>
+            <circle cx="140" cy="80" r="46" fill="url(#brillo)"/><circle cx="-40" cy="128" r="44" fill="url(#brillo)"/>
+            <circle cx="70" cy="150" r="40" fill="url(#brillo)"/>
+          </g>
+        </g>
+      </g>
+
+      <g id="s2" opacity="0">
+        <rect width="1600" height="1000" fill="#3a160c"/>
+        <g id="tostador" transform="translate(820 470)">
+          <rect x="-260" y="-200" width="520" height="340" rx="70" fill="#6e2f1a"/>
+          <rect x="-260" y="-200" width="520" height="70" rx="35" fill="#8a3e23"/>
+          <circle cx="0" cy="-20" r="140" fill="#2a0f07" stroke="#c9a46a" stroke-width="14"/>
+          <g id="aspas"><path d="M0 -120 V120 M-120 0 H120 M-85 -85 L85 85 M85 -85 L-85 85" stroke="#c9a46a" stroke-width="10" stroke-linecap="round"/></g>
+          <g id="granos"></g>
+          <rect x="-200" y="140" width="400" height="40" rx="12" fill="#25100a"/>
+          <g id="llamas" transform="translate(0 210)">
+            <path d="M-150 0 C-150 -40 -120 -60 -110 -90 C-90 -60 -70 -40 -70 0Z" fill="url(#fuego)"/>
+            <path d="M-40 0 C-40 -50 -10 -70 0 -110 C20 -70 40 -50 40 0Z" fill="url(#fuego)"/>
+            <path d="M70 0 C70 -40 100 -60 110 -90 C130 -60 150 -40 150 0Z" fill="url(#fuego)"/>
+          </g>
+        </g>
+      </g>
+
+      <g id="s3" opacity="0">
+        <rect width="1600" height="1000" fill="#1c3f94"/>
+        <g id="motivo" opacity=".18" fill="none" stroke="#fff" stroke-width="3"></g>
+        <g id="tazag" transform="translate(820 560)">
+          <ellipse cx="0" cy="150" rx="300" ry="62" fill="#e9edf5"/><ellipse cx="0" cy="142" rx="230" ry="40" fill="#d3dae8"/>
+          <path d="M-210 -60 L-180 120 C-170 160 170 160 180 120 L210 -60Z" fill="url(#taza)"/>
+          <path d="M205 -20 C300 -30 310 80 190 90" fill="none" stroke="#e9edf5" stroke-width="30" stroke-linecap="round"/>
+          <ellipse cx="0" cy="-60" rx="210" ry="44" fill="#f3f5fa"/><ellipse cx="0" cy="-56" rx="186" ry="34" fill="#4a2414"/>
+          <ellipse cx="-30" cy="-62" rx="70" ry="10" fill="#7a4325" opacity=".8"/>
+          <g id="vapor" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" opacity=".8">
+            <path d="M-80 -120 C-120 -180 -40 -230 -80 -300"/><path d="M0 -130 C-40 -200 40 -250 0 -330"/><path d="M80 -120 C40 -180 120 -230 80 -300"/>
+          </g>
+        </g>
+      </g>
+
+      <g id="s4" opacity="0">
+        <rect width="1600" height="1000" fill="#b98b56"/>
+        <g id="bolsa" transform="translate(820 520)">
+          <ellipse cx="0" cy="330" rx="280" ry="34" fill="rgba(60,35,12,.35)"/>
+          <path d="M-220 -300 L220 -300 L250 320 L-250 320Z" fill="url(#kraft)"/>
+          <path d="M-220 -300 L220 -300 L214 -250 L-214 -250Z" fill="#6c4a27"/>
+          <path d="M-220 -330 L220 -330 L220 -300 L-220 -300Z" fill="#5a3c1e"/>
+          <rect x="-180" y="-170" width="360" height="330" rx="10" fill="#10372b"/>
+          <rect x="-164" y="-154" width="328" height="298" rx="6" fill="none" stroke="#f4efe6" stroke-width="2" stroke-dasharray="10 8"/>
+          <text x="0" y="-60" text-anchor="middle" fill="#f4efe6" font-family="Big Shoulders Stencil Display, Big Shoulders Stencil, sans-serif" font-weight="900" font-size="74">LIMPHORIA</text>
+          <text x="0" y="0" text-anchor="middle" fill="#ffcf4a" font-family="Figtree, sans-serif" font-weight="700" font-size="26" letter-spacing="6">CAFÉ</text>
+          <g transform="translate(0 70)"><use href="#grano" fill="#c58a4a" transform="rotate(-20)"/></g>
+          <path d="M-250 320 C-120 300 120 300 250 320" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="4"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <div class="caps">
+    <article class="cap gutter"><div class="texto">
+      <h1 class="stencil">Café Limphoria</h1>
+      <p>Baja despacio: te contamos el viaje de tu café, de la montaña a tu taza.</p>
+      <a class="boton" href="#tienda">Ir a la tienda</a>
+      <div class="pista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Sigue bajando</div>
+    </div></article>
+    <article class="cap gutter"><div class="texto">
+      <h2 class="stencil">Madura en rojo</h2>
+      <p>El fruto del café es una cereza. Cuando se pone roja, guarda el dulzor que luego notarás en la taza.</p>
+    </div></article>
+    <article class="cap gutter"><div class="texto">
+      <h2 class="stencil">Despierta en el fuego</h2>
+      <p>El grano entra verde al tostador y sale marrón, con todo su aroma.</p>
+    </div></article>
+    <article class="cap gutter"><div class="texto">
+      <h2 class="stencil">Llega a tu taza</h2>
+      <p>Lo preparas como te guste: colado, en prensa, espresso o cápsula.</p>
+    </div></article>
+    <article class="cap gutter"><div class="texto">
+      <h2 class="stencil">Ahora es tuyo</h2>
+      <p>Elige tu café abajo y haz el pedido en un mensaje.</p>
+      <a class="boton" href="#tienda">Ver los cafés</a>
+    </div></article>
+  </div>
+</section>
+
+<section class="tienda gutter" id="tienda" aria-labelledby="t-tienda">
+  <div class="tienda-in">
+    <div>
+      <h2 class="stencil" id="t-tienda">La carta</h2>
+      <p class="nota">Versión de muestra: los cafés y precios son de ejemplo hasta tener los reales.</p>
+      <ul class="carta" id="carta"></ul>
+    </div>
+    <aside class="pedido" aria-labelledby="t-pedido">
+      <h3 class="stencil" id="t-pedido">Tu pedido</h3>
+      <ul class="lineas" id="lineas"></ul>
+      <p class="vacio" id="vacio">Aún no elegiste ningún café. Usa el botón + en la carta.</p>
+      <div class="total"><span>Total</span><span id="total">$0,00</span></div>
+      <p class="envio">El envío se confirma por WhatsApp según tu ciudad.</p>
+      <a class="boton" id="pedir" href="#tienda" aria-disabled="true">Pedir por WhatsApp</a>
+      <p class="aviso" id="avisoPedido" hidden></p>
+    </aside>
+  </div>
+</section>
+
+<section class="compartir gutter" aria-labelledby="t-comp">
+  <div class="compartir-in">
+    <div class="qr" id="qr"><p>El código QR aparece cuando la tienda tenga su enlace público.</p></div>
+    <div>
+      <h2 class="stencil" id="t-comp">Llévala en el celular</h2>
+      <p>Escanea el código con la cámara del celular para abrir la tienda. Sirve para tus bolsas, tarjetas y stories.</p>
+      <p class="enlace" id="enlace"></p>
+    </div>
+  </div>
+</section>
+
+<footer class="gutter"><div class="in"><span>Café Limphoria</span><span>Pedidos por WhatsApp · pago y envío se acuerdan en el chat</span></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+  /* ── Datos de la tienda: cámbialos por los reales ── */
+  const WHATSAPP = '';          // con código de país, solo números. Ej.: 573001234567
+  const ENLACE = location.origin + '/'; // el enlace público de la tienda, para el QR
+  const MONEDA = { simbolo: '$', decimales: 2 };
+  const CAFES = [ // precios de ejemplo
+    { id: 'o250', nombre: 'Limphoria Origen', det: '250 g · en grano', precio: 12.5, color: '#10372b' },
+    { id: 'o1k', nombre: 'Limphoria Origen', det: '1 kg · en grano', precio: 38, color: '#10372b' },
+    { id: 'n250', nombre: 'Limphoria Nocturno', det: '250 g · molido, tueste oscuro', precio: 13.9, color: '#3a160c' },
+    { id: 'cap10', nombre: 'Cápsulas Limphoria', det: 'Caja de 10', precio: 6.9, color: '#1c3f94' },
+    { id: 'sus', nombre: 'Suscripción mensual', det: '2 bolsas de 250 g cada mes', precio: 29, color: '#b3122a' },
+  ];
+
+  const $ = s => document.querySelector(s);
+  const dinero = n => MONEDA.simbolo + n.toLocaleString('es', { minimumFractionDigits: MONEDA.decimales, maximumFractionDigits: MONEDA.decimales });
+  const bolsaSVG = c => `<svg viewBox="0 0 72 88" aria-hidden="true"><path d="M12 6h48l6 78H6z" fill="#9c7445"/><path d="M12 6h48l-1 8H13z" fill="#6c4a27"/><rect x="17" y="30" width="38" height="36" rx="3" fill="${c}"/><rect x="22" y="44" width="28" height="4" rx="2" fill="#f4efe6"/></svg>`;
+
+  /* ── escena: dibujos repetidos ── */
+  let semilla = 7; const azar = () => (semilla = semilla * 16807 % 2147483647) / 2147483647;
+  $('#filas').innerHTML = Array.from({ length: 5 }, (_, f) => Array.from({ length: 16 }, (_, i) => {
+    const x = i * 106 + (f % 2) * 53 + azar() * 20 - 10, y = 800 + f * 46, e = 0.7 + f * 0.18;
+    return `<use href="#arbusto" transform="translate(${x.toFixed(0)} ${y}) scale(${e.toFixed(2)})"/>`;
+  }).join('')).join('');
+  $('#granos').innerHTML = Array.from({ length: 9 }, (_, i) => {
+    const a = i / 9 * Math.PI * 2, r = 70 + (i % 3) * 18;
+    return `<use href="#grano" class="g" data-a="${a.toFixed(3)}" data-r="${r}" fill="#8aa35a"/>`;
+  }).join('');
+  $('#motivo').innerHTML = Array.from({ length: 6 }, (_, f) => Array.from({ length: 9 }, (_, i) =>
+    `<path d="M${i * 200 - 40 + (f % 2) * 100} ${f * 190 + 40} q50 -60 100 0 q-50 60 -100 0z"/>`).join('')).join('');
+
+  /* ── scroll: la escena cambia con el avance ── */
+  const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const escenas = [0, 1, 2, 3, 4].map(i => document.getElementById('s' + i));
+  const viaje = $('.viaje'), caps = [...document.querySelectorAll('.cap')];
+  const granos = [...document.querySelectorAll('#granos .g')];
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const mezcla = (c1, c2, t) => { const h = c => [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)); const a = h(c1), b = h(c2); return 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')'; };
+  let pedido = false;
+  function pintar() {
+    pedido = false;
+    const alto = window.innerHeight, ancho = window.innerWidth;
+    const dx = ancho / alto > 1.1 ? 300 : 0; // pantalla ancha: el dibujo a la derecha, lejos del texto
+    $('#tostador').setAttribute('transform', `translate(${820 + dx} 470)`);
+    $('#tazag').setAttribute('transform', `translate(${820 + dx} 560)`);
+    $('#sol0').setAttribute('cx', 900 + dx * .6);
+    let p = 0;
+    for (let i = 0; i < caps.length; i++) { const r = caps[i].getBoundingClientRect(); if (r.top <= alto * .5) p = i + clamp((alto * .5 - r.top) / r.height, 0, 1) - .5; }
+    p = clamp(p, 0, 4);
+    escenas.forEach((s, i) => {
+      const d = Math.abs(p - i);
+      const op = reducido ? (Math.round(p) === i ? 1 : 0) : clamp(1 - (d - .35) / .3, 0, 1);
+      s.setAttribute('opacity', op.toFixed(3));
+    });
+    if (reducido) {
+      $('#rama').setAttribute('transform', `translate(${820 + dx} 470)`);
+      $('#bolsa').setAttribute('transform', `translate(${820 + dx} 520)`);
+      return;
+    }
+    const t0 = clamp(p + .5, 0, 1.2);
+    $('#sol0').setAttribute('cy', (700 - t0 * 330).toFixed(1));
+    ['m1', 'm2', 'm3', 'm4'].forEach((id, k) => $('#' + id).setAttribute('transform', `translate(0 ${(-(k + 1) * 14 * t0).toFixed(1)})`));
+    const t1 = clamp(p - .5, 0, 1);
+    $('#rama').setAttribute('transform', `translate(${820 + dx} 470) scale(${(0.9 + t1 * 0.18).toFixed(3)}) rotate(${(-4 + t1 * 6).toFixed(2)})`);
+    const t2 = clamp(p - 1.5, 0, 1.2);
+    $('#aspas').setAttribute('transform', `translate(0 -20) rotate(${(t2 * 240).toFixed(1)})`);
+    const col = mezcla('#8aa35a', '#5b2f17', clamp(t2, 0, 1));
+    granos.forEach((g, i) => { const a = +g.dataset.a + t2 * 4, r = +g.dataset.r; g.setAttribute('transform', `translate(${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r - 20).toFixed(1)}) rotate(${(a * 57).toFixed(0)}) scale(.9)`); g.setAttribute('fill', col); });
+    const t3 = clamp(p - 2.5, 0, 1.4);
+    $('#vapor').setAttribute('transform', `translate(0 ${(-t3 * 40).toFixed(1)})`);
+    $('#vapor').setAttribute('opacity', (0.25 + 0.6 * clamp(t3, 0, 1)).toFixed(2));
+    const t4 = clamp(p - 3.4, 0, 1);
+    const sube = 1 - Math.pow(1 - t4, 3);
+    $('#bolsa').setAttribute('transform', `translate(${820 + dx} ${(700 - sube * 180).toFixed(1)}) rotate(${(-6 + sube * 6).toFixed(2)})`);
+  }
+  addEventListener('scroll', () => { if (!pedido) { pedido = true; requestAnimationFrame(pintar); } }, { passive: true });
+  addEventListener('resize', pintar);
+  pintar();
+
+  /* ── carta y pedido ── */
+  let carrito = {};
+  try { carrito = JSON.parse(localStorage.getItem('limphoria-carrito')) || {}; } catch (e) { carrito = {}; }
+  $('#carta').innerHTML = CAFES.map(c => `<li class="item" data-id="${c.id}">${bolsaSVG(c.color)}
+      <div><h3>${c.nombre}</h3><p class="det">${c.det}</p></div>
+      <div class="der"><div class="precio">${dinero(c.precio)}</div>
+        <div class="cant"><button type="button" data-d="-1" aria-label="Quitar uno de ${c.nombre} ${c.det}">−</button><output aria-live="polite">0</output><button type="button" data-d="1" aria-label="Añadir uno de ${c.nombre} ${c.det}">+</button></div></div></li>`).join('');
+  $('#carta').addEventListener('click', e => {
+    const b = e.target.closest('button[data-d]'); if (!b) return;
+    const id = b.closest('.item').dataset.id;
+    carrito[id] = clamp((carrito[id] || 0) + +b.dataset.d, 0, 20);
+    if (!carrito[id]) delete carrito[id];
+    try { localStorage.setItem('limphoria-carrito', JSON.stringify(carrito)); } catch (e2) {}
+    pintarPedido();
+  });
+  function pintarPedido() {
+    let total = 0; const lineas = [];
+    CAFES.forEach(c => {
+      const n = carrito[c.id] || 0;
+      const li = document.querySelector(`.item[data-id="${c.id}"]`);
+      li.querySelector('output').textContent = n;
+      li.querySelector('[data-d="-1"]').disabled = n === 0;
+      if (n) { total += n * c.precio; lineas.push({ t: `${n} × ${c.nombre} (${c.det})`, v: dinero(n * c.precio) }); }
+    });
+    $('#lineas').innerHTML = lineas.map(l => `<li><span>${l.t}</span><span>${l.v}</span></li>`).join('');
+    $('#vacio').hidden = lineas.length > 0;
+    $('#total').textContent = dinero(total);
+    const pedir = $('#pedir');
+    const listo = lineas.length > 0 && WHATSAPP;
+    pedir.setAttribute('aria-disabled', String(!listo));
+    if (listo) {
+      const msj = 'Hola, quiero pedir café Limphoria:\n' + lineas.map(l => '• ' + l.t + ' — ' + l.v).join('\n') + '\nTotal: ' + dinero(total) + '\n¿Cómo pago y cuánto es el envío a mi ciudad?';
+      pedir.href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(msj);
+    } else pedir.href = '#tienda';
+  }
+  $('#pedir').addEventListener('click', e => {
+    const av = $('#avisoPedido');
+    if ($('#pedir').getAttribute('aria-disabled') === 'true') {
+      e.preventDefault();
+      av.textContent = !Object.keys(carrito).length ? 'Primero añade al menos un café con el botón +.' : 'Esta tienda de muestra aún no tiene número de WhatsApp.';
+      av.hidden = false;
+    } else av.hidden = true;
+  });
+  pintarPedido();
+
+  /* ── QR del enlace ── */
+  if (ENLACE && window.qrcode) {
+    const q = qrcode(0, 'M'); q.addData(ENLACE); q.make();
+    $('#qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+    $('#enlace').textContent = ENLACE;
+  }
+}
+</script>
+
+</body>
+</html>
