@@ -49,7 +49,33 @@ a{color:inherit}
 .nav{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:max(22px,env(safe-area-inset-top,0px));padding-bottom:14px;transition:background .5s var(--ease),backdrop-filter .5s}
 .nav.solida{background:rgba(14,10,8,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .marca{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:400;letter-spacing:.32em;font-size:14px;text-transform:uppercase}
-.marca svg{width:26px;height:26px}
+.marca{gap:10px}
+.logo-taza,.logo-nombre{display:block;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.logo-taza{--m:url(img/logo-taza.png);aspect-ratio:335/406}
+.logo-nombre{--m:url(img/logo-nombre.png);aspect-ratio:969/238}
+.marca .logo-taza{height:26px}
+.marca .logo-nombre{height:19px}
+.titulo .logo-taza{height:clamp(54px,7vw,104px);margin:0 0 .35em .2em;color:var(--hueso)}
+.titulo .logo-nombre{width:clamp(270px,50vw,820px);color:var(--hueso)}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* foto real del producto en la colección */
+.escaparate .foto-prod{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.escaparate:has(.foto-prod)::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,10,8,.35),rgba(14,10,8,0) 30%,rgba(14,10,8,0) 70%,rgba(14,10,8,.55))}
+.etiqueta{z-index:1}
+.real{position:absolute;right:16px;top:14px;z-index:1;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--noche);background:var(--oro2);border-radius:999px;padding:4px 10px}
+/* de la noche al día */
+.dia-noche{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2.4vw,32px);align-items:start}
+.dia-noche header{grid-column:1/-1;margin-bottom:clamp(20px,3vw,40px)}
+.dia-noche h2{margin:0;font:200 clamp(48px,7vw,112px)/.92 Jost,sans-serif;text-transform:uppercase;letter-spacing:-.02em}
+.dia-noche h2 .it{display:block;text-transform:none;color:var(--oro2);font-size:.6em}
+.momento{margin:0}
+.momento .marco{position:relative;overflow:hidden;border-radius:4px;aspect-ratio:4/5;clip-path:inset(var(--cf,0%) 0 0 0)}
+.momento .marco img{position:absolute;inset:-8% 0;width:100%;height:116%;object-fit:cover;will-change:transform}
+.momento:nth-child(3){margin-top:clamp(40px,10vw,160px)}
+.momento figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-top:16px;border-top:1px solid var(--linea);margin-top:16px}
+.momento figcaption .it{font-size:clamp(22px,2.4vw,32px);color:var(--oro2)}
+.momento figcaption span:last-child{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--hueso2)}
+@media(max-width:700px){.dia-noche{grid-template-columns:minmax(0,1fr)}.momento:nth-child(3){margin-top:0}}
 .pills{display:flex;gap:8px}
 .pills a{text-decoration:none;font-size:13px;letter-spacing:.14em;text-transform:uppercase;padding:9px 16px;border:1px solid var(--linea);border-radius:999px;transition:border-color .3s,background .3s}
 .pills a:hover{border-color:var(--oro);background:rgba(201,164,106,.08)}
@@ -182,7 +208,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 .escaparate .flota{width:46%;will-change:transform}
 .escaparate .flota svg{width:100%}
 .revela.visto{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.revela,.linea-in>span,.ficha{opacity:1!important;transform:none!important;transition:none!important}.portada .foto img{transform:none!important;transition:none}.palabra{opacity:1!important}.plano,.ritual figure{clip-path:none!important}.progreso{display:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.revela,.linea-in>span,.ficha{opacity:1!important;transform:none!important;transition:none!important}.portada .foto img{transform:none!important;transition:none}.palabra{opacity:1!important}.plano,.ritual figure,.momento .marco{clip-path:none!important}.progreso{display:none}}
 @media(max-width:1180px){.portada-in{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.titulo .lema-h br{display:none}.titulo .lema-h{font-size:clamp(24px,6.6vw,30px)}}
 @media(max-width:900px){
@@ -201,10 +227,9 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 <div class="progreso" id="progreso" aria-hidden="true"></div>
 <nav class="nav gut" id="nav" aria-label="Principal">
   <a class="marca" href="#inicio" aria-label="Limphoria, inicio">
-    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="16" cy="16" r="14.5"/><path d="M16 4.5c-4 5-4 18 0 23M16 4.5c4 5 4 18 0 23"/></svg>
-    Limphoria
+    <span class="logo-taza" aria-hidden="true"></span><span class="logo-nombre" aria-hidden="true"></span>
   </a>
-  <div class="pills"><a href="#origen">Origen</a><a href="#ritual">Ritual</a><a href="#coleccion">Colección</a></div>
+  <div class="pills"><a href="#origen">Origen</a><a href="#dia-noche">Noche y día</a><a href="#coleccion">Colección</a></div>
   <button class="bolsa-btn" id="abrirPedido" type="button" aria-controls="panel">Pedido <b id="contador">0</b></button>
 </nav>
 
@@ -213,7 +238,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   <div class="foto" id="fotoPortada"><img src="img/cofre.jpg" srcset="img/cofre-m.jpg 960w, img/cofre.jpg 1920w" sizes="100vw" alt="Granos de café tostado alrededor de un cofre dorado sobre fondo negro" fetchpriority="high"></div>
   <div class="lema" aria-hidden="true"><span>Colección 2026</span><span>Grano o molido</span><span>Pedidos por WhatsApp</span></div>
   <div class="portada-in gut">
-    <h1 class="titulo"><span class="linea-in"><span class="sans">Limphoria</span></span><span class="linea-in"><span class="it lema-h">Del descanso profundo <br>a la energía que transforma la rutina</span></span></h1>
+    <h1 class="titulo"><span class="linea-in"><span class="sans"><span class="logo-taza" aria-hidden="true"></span><span class="logo-nombre" aria-hidden="true"></span><span class="oculto">Limphoria</span></span></span><span class="linea-in"><span class="it lema-h">Del descanso profundo <br>a la energía que transforma la rutina</span></span></h1>
     <div class="ficha-mov" id="fichaMov"><aside class="ficha" aria-label="Datos de la casa">
       <dl><dt>Casa</dt><dd>Limphoria</dd><dt>Colección</dt><dd>Origen · Nocturno · Cápsulas</dd><dt>Pedidos</dt><dd>Por WhatsApp</dd><dt>Envíos</dt><dd>Se coordinan al pedir</dd></dl>
       <a class="cta" href="#coleccion">Descubrir la colección <svg viewBox="0 0 22 10" fill="none" stroke="currentColor"><path d="M0 5h21M16 1l5 4-5 4"/></svg></a>
@@ -258,6 +283,20 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     </div>
   </section>
 
+  <section class="cap gut" id="dia-noche" aria-labelledby="t-dn">
+    <div class="dia-noche wrap">
+      <header><h2 id="t-dn" class="revela">De la noche<span class="it">al día</span></h2></header>
+      <figure class="momento revela">
+        <div class="marco"><img data-paralaje="0.07" src="img/noche.jpg" srcset="img/noche-m.jpg 700w, img/noche.jpg 1080w" sizes="(max-width:700px) 100vw, 45vw" alt="Una mano sostiene una bolsa de café Limphoria junto a una ventana, de noche" loading="lazy"></div>
+        <figcaption><span class="it">El descanso profundo</span><span>De noche</span></figcaption>
+      </figure>
+      <figure class="momento revela" style="--d:.12s">
+        <div class="marco"><img data-paralaje="0.07" style="object-position:28% 50%" src="img/perro.jpg" srcset="img/perro-m.jpg 900w, img/perro.jpg 1600w" sizes="(max-width:700px) 100vw, 45vw" alt="Un perro feliz saca la lengua junto a una bolsa de café Limphoria" loading="lazy"></div>
+        <figcaption><span class="it">La energía que transforma la rutina</span><span>De día</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
   <section class="cap gut coleccion" id="coleccion" aria-labelledby="t-col">
     <div class="wrap">
       <header>
@@ -283,7 +322,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 <footer class="gut wrap">
   <span>© 2026 Limphoria · Del descanso profundo a la energía que transforma la rutina</span>
   <details><summary>Créditos de las fotografías</summary>
-    <p>Fotografías provisionales de Wikimedia Commons. Cofre de granos: A S M Jobaer, CC BY-SA 4.0 (<a href="https://commons.wikimedia.org/wiki/File:Roasted_coffee_beans_on_the_surface._02.jpg">fuente</a>). Cafetales: Pigment-Ink, CC BY-SA 4.0 (<a href="https://commons.wikimedia.org/wiki/File:Coffee_plantations_on_the_Camino_de_Costa_Rica.jpg">fuente</a>), con color ajustado. Taza: Kim Sanso, CC0 (<a href="https://commons.wikimedia.org/wiki/File:Latte_art_3.jpg">fuente</a>). Licencia CC BY-SA 4.0: <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">creativecommons.org/licenses/by-sa/4.0</a>.</p>
+    <p>Bolsa, logo y fotos de casa: Limphoria. Fotografías provisionales de Wikimedia Commons. Cofre de granos: A S M Jobaer, CC BY-SA 4.0 (<a href="https://commons.wikimedia.org/wiki/File:Roasted_coffee_beans_on_the_surface._02.jpg">fuente</a>). Cafetales: Pigment-Ink, CC BY-SA 4.0 (<a href="https://commons.wikimedia.org/wiki/File:Coffee_plantations_on_the_Camino_de_Costa_Rica.jpg">fuente</a>), con color ajustado. Taza: Kim Sanso, CC0 (<a href="https://commons.wikimedia.org/wiki/File:Latte_art_3.jpg">fuente</a>). Licencia CC BY-SA 4.0: <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">creativecommons.org/licenses/by-sa/4.0</a>.</p>
   </details>
 </footer>
 
@@ -305,7 +344,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   const WHATSAPP = '';               // con código de país, solo números. Ej.: 51987654321
   const MONEDA = { simbolo: '$', decimales: 2 };
   const CAFES = [ // precios de ejemplo
-    { id: 'o250', linea: 'Origen', nombre: 'Limphoria', det: '250 g · grano entero', precio: 12.5, sello: '#c9a46a', bolsa: '#141010' },
+    { id: 'l250', linea: 'Bolsa 250 g', nombre: 'Limphoria', det: 'Café · bolsa con cierre zip', precio: 12.5, foto: true },
     { id: 'n250', linea: 'Nocturno', nombre: 'Limphoria', det: '250 g · molido · tueste oscuro', precio: 13.9, sello: '#e2c48f', bolsa: '#2a1712' },
     { id: 'o1k', linea: 'Origen', nombre: 'Limphoria', det: '1 kg · grano entero', precio: 38, sello: '#c9a46a', bolsa: '#141010' },
     { id: 'cap10', linea: 'Cápsulas', nombre: 'Limphoria', det: 'Caja de 10', precio: 6.9, sello: '#b9ae9f', bolsa: '#1d1a17' },
@@ -330,7 +369,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   try { pedido = JSON.parse(localStorage.getItem('limphoria-pedido')) || {}; } catch (e) { pedido = {}; }
   const RETRASOS = [0, .09, .17, .24, .3];
   $('#piezas').innerHTML = CAFES.map((c, i) => `<article class="pieza revela" style="--d:${RETRASOS[i] ?? .3}s" data-id="${c.id}">
-      <div class="escaparate"><span class="etiqueta">${c.linea}</span><div class="flota">${bolsaSVG(c)}</div></div>
+      <div class="escaparate"><span class="etiqueta">${c.linea}</span>${c.foto ? `<span class="real">Foto real</span><img class="foto-prod" src="img/bolsa-real-m.jpg" srcset="img/bolsa-real-m.jpg 700w, img/bolsa-real.jpg 1200w" sizes="(max-width:900px) 100vw, 50vw" alt="Bolsa negra de café Limphoria de 250 gramos con el logo de la taza" loading="lazy">` : `<div class="flota">${bolsaSVG(c)}</div>`}</div>
       <div class="datos"><h3>${c.nombre} <span class="it">${c.linea}</span></h3><span class="precio">${dinero(c.precio)}</span><p class="det">${c.det}</p>
         <div class="anadir"><button type="button" class="mas" data-d="1">Añadir al pedido</button>
           <div class="cant" hidden><button type="button" data-d="-1" aria-label="Quitar uno">−</button><output aria-live="polite">0</output><button type="button" data-d="1" aria-label="Añadir uno">+</button></div></div></div></article>`).join('');
@@ -443,12 +482,16 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     // ritual: la foto se descubre de abajo hacia arriba
     $('#figRitual').style.setProperty('--cf', ((1 - suave(avance($('#figRitual'), .95, .4))) * 100).toFixed(2) + '%');
 
+    // de la noche al día: cada foto se descubre al entrar
+    document.querySelectorAll('.momento .marco').forEach(mc => mc.style.setProperty('--cf', ((1 - suave(avance(mc, .98, .45))) * 100).toFixed(2) + '%'));
+
     // colección: las bolsas flotan un poco al pasar
     document.querySelectorAll('.pieza').forEach(c => {
       const r = c.getBoundingClientRect();
       if (r.bottom < 0 || r.top > alto) return;
       const t = (r.top + r.height / 2 - alto / 2) / alto;
-      c.querySelector('.flota').style.transform = `translate3d(0, ${(t * 26).toFixed(1)}px, 0) rotate(${(t * -2.5).toFixed(2)}deg)`;
+      const fl = c.querySelector('.flota'); if (!fl) return;
+      fl.style.transform = `translate3d(0, ${(t * 26).toFixed(1)}px, 0) rotate(${(t * -2.5).toFixed(2)}deg)`;
     });
 
     paralaje.forEach(img => {
