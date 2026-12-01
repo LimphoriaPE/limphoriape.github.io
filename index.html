@@ -24,14 +24,14 @@
 <meta property="og:title" content="Limphoria · Del descanso profundo a la energía">
 <meta property="og:description" content="Descubre la colección Limphoria y pide por WhatsApp.">
 <meta property="og:image" content="https://limphoriape.github.io/img/cofre.jpg">
-<meta name="theme-color" content="#0e0a08">
+<meta name="theme-color" content="#0a0a0a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,400;1,6..96,500&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
 <style>
-:root{--noche:#0e0a08;--grano:#17110d;--hueso:#ede6da;--hueso2:#b9ae9f;--oro:#c9a46a;--oro2:#e2c48f;--linea:rgba(237,230,218,.16);--ease:cubic-bezier(.23,1,.32,1)}
+:root{--noche:#0a0a0a;--grano:#141414;--hueso:#f4f4f2;--hueso2:#a8a8a8;--oro:#f4f4f2;--oro2:#ffffff;--linea:rgba(255,255,255,.16);--ease:cubic-bezier(.23,1,.32,1)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
@@ -40,14 +40,14 @@ body{margin:0;background:var(--noche);color:var(--hueso);font:300 17px/1.6 Jost,
 img{display:block;max-width:100%}
 a{color:inherit}
 :focus-visible{outline:1px solid var(--oro2);outline-offset:4px}
-::-webkit-scrollbar{width:10px}::-webkit-scrollbar-track{background:var(--noche)}::-webkit-scrollbar-thumb{background:#3a2f27;border-radius:10px}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-track{background:var(--noche)}::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:10px}
 .it{font-family:"Bodoni Moda",Didot,"Bodoni 72",serif;font-style:italic;font-weight:400;letter-spacing:-.01em}
 .gut{padding-left:max(6vw,20px,env(safe-area-inset-left,0px));padding-right:max(6vw,20px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1320px;margin:0 auto}
 
 /* navegación */
 .nav{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:max(22px,env(safe-area-inset-top,0px));padding-bottom:14px;transition:background .5s var(--ease),backdrop-filter .5s}
-.nav.solida{background:rgba(14,10,8,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.nav.solida{background:rgba(10,10,10,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .marca{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:400;letter-spacing:.32em;font-size:14px;text-transform:uppercase}
 .marca{gap:10px}
 .logo-taza,.logo-nombre{display:block;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
@@ -60,7 +60,7 @@ a{color:inherit}
 .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* foto real del producto en la colección */
 .escaparate .foto-prod{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
-.escaparate:has(.foto-prod)::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,10,8,.35),rgba(14,10,8,0) 30%,rgba(14,10,8,0) 70%,rgba(14,10,8,.55))}
+.escaparate:has(.foto-prod)::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,.35),rgba(10,10,10,0) 30%,rgba(10,10,10,0) 70%,rgba(10,10,10,.55))}
 .etiqueta{z-index:1}
 .real{position:absolute;right:16px;top:14px;z-index:1;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--noche);background:var(--oro2);border-radius:999px;padding:4px 10px}
 /* de la noche al día */
@@ -78,7 +78,7 @@ a{color:inherit}
 @media(max-width:700px){.dia-noche{grid-template-columns:minmax(0,1fr)}.momento:nth-child(3){margin-top:0}}
 .pills{display:flex;gap:8px}
 .pills a{text-decoration:none;font-size:13px;letter-spacing:.14em;text-transform:uppercase;padding:9px 16px;border:1px solid var(--linea);border-radius:999px;transition:border-color .3s,background .3s}
-.pills a:hover{border-color:var(--oro);background:rgba(201,164,106,.08)}
+.pills a:hover{border-color:var(--oro);background:rgba(255,255,255,.08)}
 .bolsa-btn{display:flex;align-items:center;gap:10px;font:400 13px Jost,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--hueso);background:none;border:0;cursor:pointer;padding:8px 0}
 .bolsa-btn b{display:grid;place-items:center;min-width:24px;height:24px;border-radius:12px;background:var(--oro);color:var(--noche);font-size:12px;font-weight:500;padding:0 7px;transition:transform .3s var(--ease)}
 .bolsa-btn b.pulso{transform:scale(1.25)}
@@ -88,7 +88,7 @@ a{color:inherit}
 .portada .foto{position:absolute;inset:0;z-index:-2}
 .portada .foto img{width:100%;height:100%;object-fit:cover;object-position:62% 55%;transform:scale(1.08);transition:transform 2.4s var(--ease)}
 .listo .portada .foto img{transform:scale(1)}
-.portada::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(14,10,8,.55) 0%,rgba(14,10,8,0) 30%,rgba(14,10,8,0) 55%,rgba(14,10,8,.85) 100%),linear-gradient(90deg,rgba(14,10,8,.55),rgba(14,10,8,0) 55%)}
+.portada::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,10,10,.55) 0%,rgba(10,10,10,0) 30%,rgba(10,10,10,0) 55%,rgba(10,10,10,.85) 100%),linear-gradient(90deg,rgba(10,10,10,.55),rgba(10,10,10,0) 55%)}
 .portada-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:24px;align-items:end;padding-top:150px;padding-bottom:max(48px,env(safe-area-inset-bottom,0px))}
 .titulo{margin:0;line-height:.86}
 .titulo .sans{display:block;font:200 clamp(58px,10.2vw,176px)/.86 Jost,sans-serif;letter-spacing:-.02em;text-transform:uppercase}
@@ -98,7 +98,7 @@ a{color:inherit}
 .linea-in>span{display:block;transform:translateY(105%);transition:transform 1.3s var(--ease)}
 .listo .linea-in>span{transform:none}
 .listo .linea-in:nth-child(2)>span{transition-delay:.18s}
-.ficha{width:min(340px,100%);padding:20px 22px;border:1px solid var(--linea);border-radius:18px;background:rgba(23,17,13,.42);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-size:14px;opacity:0;transform:translateY(16px);transition:opacity 1.2s .5s var(--ease),transform 1.2s .5s var(--ease)}
+.ficha{width:min(340px,100%);padding:20px 22px;border:1px solid var(--linea);border-radius:18px;background:rgba(20,20,20,.42);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-size:14px;opacity:0;transform:translateY(16px);transition:opacity 1.2s .5s var(--ease),transform 1.2s .5s var(--ease)}
 .listo .ficha{opacity:1;transform:none}
 .ficha dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;margin:0 0 16px}
 .ficha dt{color:var(--hueso2)}
@@ -119,8 +119,10 @@ a{color:inherit}
 .firma{margin-top:36px;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--hueso2)}
 .plano{position:relative;height:min(92svh,880px);overflow:hidden;border-radius:0}
 .plano img{position:absolute;left:0;top:-12%;width:100%;height:124%;object-fit:cover;will-change:transform}
-.plano.cafetal img{filter:saturate(.72) brightness(.62) contrast(1.08)}
-.plano::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(14,10,8,.88),rgba(14,10,8,0) 55%)}
+.stock{filter:grayscale(1) contrast(1.08) brightness(.9)}
+.plano.perro img{object-position:30% 45%}
+@media(max-width:700px){.plano.perro img{object-position:10% 28%}}
+.plano::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,10,10,.88),rgba(10,10,10,0) 55%)}
 .plano .rotulo{position:absolute;z-index:1;left:0;right:0;bottom:0;padding-bottom:clamp(36px,6vw,80px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,26rem);gap:24px;align-items:end}
 .plano h2{margin:0;font:200 clamp(52px,9vw,140px)/.9 Jost,sans-serif;text-transform:uppercase;letter-spacing:-.02em}
 .plano h2 .it{display:block;text-transform:none;font-size:.62em;color:var(--oro2)}
@@ -143,8 +145,8 @@ a{color:inherit}
 .piezas{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(14px,1.6vw,24px)}
 .pieza{grid-column:span 2;display:flex;flex-direction:column;background:var(--grano);border:1px solid var(--linea);border-radius:6px;overflow:hidden;transition:border-color .5s var(--ease)}
 .pieza:nth-child(1),.pieza:nth-child(2){grid-column:span 3}
-.pieza:hover{border-color:rgba(201,164,106,.5)}
-.escaparate{position:relative;aspect-ratio:4/3.4;display:grid;place-items:center;background:radial-gradient(60% 60% at 50% 45%,#2a2018,#120d0a 75%)}
+.pieza:hover{border-color:rgba(255,255,255,.5)}
+.escaparate{position:relative;aspect-ratio:4/3.4;display:grid;place-items:center;background:radial-gradient(60% 60% at 50% 45%,#262626,#0c0c0c 75%)}
 .escaparate svg{height:auto;filter:drop-shadow(0 30px 30px rgba(0,0,0,.55));transition:transform 1s var(--ease)}
 .pieza:hover .escaparate svg{transform:translateY(-8px) rotate(-1.5deg)}
 .etiqueta{position:absolute;left:18px;top:16px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--hueso2)}
@@ -192,6 +194,18 @@ footer{border-top:1px solid var(--linea);margin-top:clamp(56px,8vw,96px);padding
 footer details summary{cursor:pointer}
 footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 
+.claro{background:var(--hueso);color:var(--noche);--linea:rgba(0,0,0,.14)}
+.claro .it,.claro .manifiesto .it,.claro .compartir h2 .it{color:var(--noche)}
+.claro .firma,.claro .compartir p{color:#5a5a5a}
+.claro .enlace{color:var(--noche)!important}
+.claro .compartir{border-top:0;padding-block:clamp(56px,8vw,100px)}
+.claro.banda{border-block:0;padding-top:0}
+.claro.banda .fila .it{color:var(--noche)}
+.claro.banda .fila.b .it{color:transparent}
+.cap.claro{padding-bottom:clamp(40px,6vw,90px)}
+.claro.banda .fila.b{-webkit-text-stroke:1px rgba(0,0,0,.4)}
+.claro .qr{background:#fff;border:1px solid rgba(0,0,0,.12)}
+.claro ::selection{background:var(--noche);color:var(--hueso)}
 .revela{opacity:0;transform:translateY(28px);transition:opacity 1.1s var(--ease) var(--d,0s),transform 1.1s var(--ease) var(--d,0s)}
 /* movimiento guiado por el scroll */
 .progreso{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:var(--oro);transform-origin:0 50%;transform:scaleX(0);pointer-events:none}
@@ -202,7 +216,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 .banda .fila{display:flex;width:max-content;white-space:nowrap;font:200 clamp(42px,7.5vw,116px)/1.05 Jost,sans-serif;text-transform:uppercase;letter-spacing:-.01em;will-change:transform}
 .banda .fila span{padding-right:.5em}
 .banda .fila .it{text-transform:none;color:var(--oro2)}
-.banda .fila.b{color:transparent;-webkit-text-stroke:1px rgba(237,230,218,.45)}
+.banda .fila.b{color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.45)}
 .plano{clip-path:inset(var(--ci,0px) var(--cx,0px) var(--ci,0px) var(--cx,0px) round var(--cr,0px))}
 .ritual figure{clip-path:inset(var(--cf,0%) 0 0 0)}
 .escaparate .flota{width:46%;will-change:transform}
@@ -229,13 +243,13 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   <a class="marca" href="#inicio" aria-label="Limphoria, inicio">
     <span class="logo-taza" aria-hidden="true"></span><span class="logo-nombre" aria-hidden="true"></span>
   </a>
-  <div class="pills"><a href="#origen">Origen</a><a href="#dia-noche">Noche y día</a><a href="#coleccion">Colección</a></div>
+  <div class="pills"><a href="#origen">Energía</a><a href="#dia-noche">Noche y día</a><a href="#coleccion">Colección</a></div>
   <button class="bolsa-btn" id="abrirPedido" type="button" aria-controls="panel">Pedido <b id="contador">0</b></button>
 </nav>
 
 <header class="portada" id="inicio">
   <div class="sombra" id="sombra"></div>
-  <div class="foto" id="fotoPortada"><img src="img/cofre.jpg" srcset="img/cofre-m.jpg 960w, img/cofre.jpg 1920w" sizes="100vw" alt="Granos de café tostado alrededor de un cofre dorado sobre fondo negro" fetchpriority="high"></div>
+  <div class="foto" id="fotoPortada"><img class="stock" src="img/cofre.jpg" srcset="img/cofre-m.jpg 960w, img/cofre.jpg 1920w" sizes="100vw" alt="Granos de café tostado alrededor de un cofre dorado sobre fondo negro" fetchpriority="high"></div>
   <div class="lema" aria-hidden="true"><span>Colección 2026</span><span>Grano o molido</span><span>Pedidos por WhatsApp</span></div>
   <div class="portada-in gut">
     <h1 class="titulo"><span class="linea-in"><span class="sans"><span class="logo-taza" aria-hidden="true"></span><span class="logo-nombre" aria-hidden="true"></span><span class="oculto">Limphoria</span></span></span><span class="linea-in"><span class="it lema-h">Del descanso profundo <br>a la energía que transforma la rutina</span></span></h1>
@@ -247,29 +261,29 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 </header>
 
 <main>
-  <section class="cap gut" aria-label="Manifiesto">
+  <section class="cap gut claro" aria-label="Manifiesto">
     <div class="manifiesto">
       <p id="manifiesto">Hay cafés que despiertan. Y hay cafés que se <span class="it">recuerdan</span>. Limphoria nace para lo segundo: pocas palabras, una taza que habla por sí sola.</p>
       <div class="firma">— Limphoria</div>
     </div>
   </section>
 
-  <div class="banda" aria-hidden="true">
+  <div class="banda claro" aria-hidden="true">
     <div class="fila a" id="filaA"></div>
     <div class="fila b" id="filaB"></div>
   </div>
 
-  <section class="plano cafetal" id="origen" aria-labelledby="t-origen">
-    <img data-paralaje="0.12" src="img/cafetal.jpg" srcset="img/cafetal-m.jpg 960w, img/cafetal.jpg 1920w" sizes="100vw" alt="Laderas de montaña cubiertas de cafetales" loading="lazy">
+  <section class="plano perro" id="origen" aria-labelledby="t-origen">
+    <img data-paralaje="0.1" src="img/perro.jpg" srcset="img/perro-m.jpg 900w, img/perro.jpg 1600w, img/perro-xl.jpg 2400w" sizes="100vw" alt="Un perro feliz saca la lengua junto a una bolsa de café Limphoria" loading="lazy">
     <div class="rotulo gut wrap">
-      <h2 id="t-origen" class="revela">Origen<span class="it">en la montaña</span></h2>
-      <p class="revela">Todo café empieza en una ladera, entre niebla y sol. El nuestro también. Lo que viene después es paciencia.</p>
+      <h2 id="t-origen" class="revela">La energía<span class="it">que transforma la rutina</span></h2>
+      <p class="revela">Así se vive Limphoria: en casa, con los tuyos y con quien más te espera.</p>
     </div>
   </section>
 
   <section class="cap gut" id="ritual" aria-labelledby="t-ritual">
     <div class="ritual wrap">
-      <figure id="figRitual"><img data-paralaje="0.08" src="img/taza.jpg" srcset="img/taza-m.jpg 960w, img/taza.jpg 1920w" sizes="(max-width:900px) 100vw, 55vw" alt="Un barista sirve leche dibujando un corazón sobre un café" loading="lazy"></figure>
+      <figure id="figRitual"><img class="stock" data-paralaje="0.08" src="img/taza.jpg" srcset="img/taza-m.jpg 960w, img/taza.jpg 1920w" sizes="(max-width:900px) 100vw, 55vw" alt="Un barista sirve leche dibujando un corazón sobre un café" loading="lazy"></figure>
       <div>
         <h2 id="t-ritual" class="revela">El ritual<span class="it">es tuyo</span></h2>
         <p class="revela" style="--d:.08s">Limphoria se prepara como tú lo prefieras. Elige el grano entero para molerlo en casa, o pídelo molido para tu método.</p>
@@ -291,8 +305,8 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
         <figcaption><span class="it">El descanso profundo</span><span>De noche</span></figcaption>
       </figure>
       <figure class="momento revela" style="--d:.12s">
-        <div class="marco"><img data-paralaje="0.07" style="object-position:28% 50%" src="img/perro.jpg" srcset="img/perro-m.jpg 900w, img/perro.jpg 1600w" sizes="(max-width:700px) 100vw, 45vw" alt="Un perro feliz saca la lengua junto a una bolsa de café Limphoria" loading="lazy"></div>
-        <figcaption><span class="it">La energía que transforma la rutina</span><span>De día</span></figcaption>
+        <div class="marco"><img data-paralaje="0.07" src="img/bolsa-real.jpg" srcset="img/bolsa-real-m.jpg 700w, img/bolsa-real.jpg 1200w" sizes="(max-width:700px) 100vw, 45vw" alt="Bolsa negra de café Limphoria con el logo de la taza humeante" loading="lazy"></div>
+        <figcaption><span class="it">Tu Limphoria</span><span>250 g</span></figcaption>
       </figure>
     </div>
   </section>
@@ -307,7 +321,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     </div>
   </section>
 
-  <section class="gut" aria-labelledby="t-comp">
+  <section class="gut claro" aria-labelledby="t-comp">
     <div class="compartir wrap">
       <div class="qr" id="qr" role="img" aria-label="Código QR de la tienda Limphoria"></div>
       <div>
@@ -322,7 +336,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 <footer class="gut wrap">
   <span>© 2026 Limphoria · Del descanso profundo a la energía que transforma la rutina</span>
   <details><summary>Créditos de las fotografías</summary>
-    <p>Bolsa, logo y fotos de casa: Limphoria. Fotografías provisionales de Wikimedia Commons. Cofre de granos: A S M Jobaer, CC BY-SA 4.0 (<a href="https://commons.wikimedia.org/wiki/File:Roasted_coffee_beans_on_the_surface._02.jpg">fuente</a>). Cafetales: Pigment-Ink, CC BY-SA 4.0 (<a href="https://commons.wikimedia.org/wiki/File:Coffee_plantations_on_the_Camino_de_Costa_Rica.jpg">fuente</a>), con color ajustado. Taza: Kim Sanso, CC0 (<a href="https://commons.wikimedia.org/wiki/File:Latte_art_3.jpg">fuente</a>). Licencia CC BY-SA 4.0: <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">creativecommons.org/licenses/by-sa/4.0</a>.</p>
+    <p>Bolsa, logo y fotos de casa: Limphoria. Fotografías provisionales de Wikimedia Commons. Cofre de granos: A S M Jobaer, CC BY-SA 4.0 (<a href="https://commons.wikimedia.org/wiki/File:Roasted_coffee_beans_on_the_surface._02.jpg">fuente</a>). Fotos de stock pasadas a blanco y negro. Taza: Kim Sanso, CC0 (<a href="https://commons.wikimedia.org/wiki/File:Latte_art_3.jpg">fuente</a>). Licencia CC BY-SA 4.0: <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">creativecommons.org/licenses/by-sa/4.0</a>.</p>
   </details>
 </footer>
 
@@ -345,10 +359,10 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   const MONEDA = { simbolo: '$', decimales: 2 };
   const CAFES = [ // precios de ejemplo
     { id: 'l250', linea: 'Bolsa 250 g', nombre: 'Limphoria', det: 'Café · bolsa con cierre zip', precio: 12.5, foto: true },
-    { id: 'n250', linea: 'Nocturno', nombre: 'Limphoria', det: '250 g · molido · tueste oscuro', precio: 13.9, sello: '#e2c48f', bolsa: '#2a1712' },
-    { id: 'o1k', linea: 'Origen', nombre: 'Limphoria', det: '1 kg · grano entero', precio: 38, sello: '#c9a46a', bolsa: '#141010' },
-    { id: 'cap10', linea: 'Cápsulas', nombre: 'Limphoria', det: 'Caja de 10', precio: 6.9, sello: '#b9ae9f', bolsa: '#1d1a17' },
-    { id: 'sus', linea: 'Suscripción', nombre: 'Limphoria', det: '2 bolsas de 250 g al mes', precio: 29, sello: '#e2c48f', bolsa: '#0f1412' },
+    { id: 'n250', linea: 'Nocturno', nombre: 'Limphoria', det: '250 g · molido · tueste oscuro', precio: 13.9, sello: '#f4f4f2', bolsa: '#111' },
+    { id: 'o1k', linea: 'Origen', nombre: 'Limphoria', det: '1 kg · grano entero', precio: 38, sello: '#f4f4f2', bolsa: '#111' },
+    { id: 'cap10', linea: 'Cápsulas', nombre: 'Limphoria', det: 'Caja de 10', precio: 6.9, sello: '#d0d0d0', bolsa: '#1a1a1a' },
+    { id: 'sus', linea: 'Suscripción', nombre: 'Limphoria', det: '2 bolsas de 250 g al mes', precio: 29, sello: '#f4f4f2', bolsa: '#111' },
   ];
 
   const $ = s => document.querySelector(s);
