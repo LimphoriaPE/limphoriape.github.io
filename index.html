@@ -91,7 +91,7 @@ a{color:inherit}
 .portada .foto{position:absolute;inset:0;z-index:-2}
 .portada .foto img{width:100%;height:100%;object-fit:cover;object-position:62% 55%;transform:scale(1.08);transition:transform 2.4s var(--ease)}
 .listo .portada .foto img{transform:scale(1)}
-.portada::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,10,10,.55) 0%,rgba(10,10,10,0) 30%,rgba(10,10,10,0) 55%,rgba(10,10,10,.85) 100%),linear-gradient(90deg,rgba(10,10,10,.55),rgba(10,10,10,0) 55%)}
+.portada::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,10,10,.55) 0%,rgba(10,10,10,0) 28%,rgba(10,10,10,0) 50%,rgba(10,10,10,.8) 82%,#0a0a0a 100%),linear-gradient(90deg,rgba(10,10,10,.55),rgba(10,10,10,0) 55%)}
 .portada-in{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:end;padding-top:150px;padding-bottom:max(48px,env(safe-area-inset-bottom,0px))}
 .titulo{margin:0;line-height:.86}
 .titulo .sans{display:block;font:200 clamp(58px,10.2vw,176px)/.86 Jost,sans-serif;letter-spacing:-.02em;text-transform:uppercase}
@@ -123,11 +123,11 @@ a{color:inherit}
 .plano{position:relative;height:min(92svh,880px);overflow:hidden;border-radius:0}
 .plano img{position:absolute;left:0;top:-12%;width:100%;height:124%;object-fit:cover;will-change:transform}
 .stock{filter:grayscale(1) contrast(1.08) brightness(.9)}
-.vertido-esc{position:relative;height:220svh;background:var(--noche)}
+.vertido-esc{position:relative;height:200svh;background:var(--noche)}
 .vertido-fijo{position:sticky;top:0;height:100svh;overflow:hidden}
-.vertido-fijo::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,10,10,.82),rgba(10,10,10,.25) 38%,rgba(10,10,10,0) 60%),linear-gradient(180deg,rgba(10,10,10,.45),rgba(10,10,10,0) 18%);pointer-events:none}
+.vertido-fijo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0a0a0a 0%,rgba(10,10,10,.6) 9%,rgba(10,10,10,0) 24%,rgba(10,10,10,0) 52%,rgba(10,10,10,.7) 80%,#0a0a0a 100%),radial-gradient(120% 90% at 50% 45%,rgba(10,10,10,0) 55%,rgba(10,10,10,.55) 100%);pointer-events:none}
 /* la foto cubre toda la pantalla sin deformarse; centrada en la taza y el chorro */
-.vertido-marco{--w:max(100vw,calc(100svh * 1672 / 941));--h:calc(var(--w) * 941 / 1672);position:absolute;width:var(--w);height:var(--h);left:clamp(calc(100vw - var(--w)),calc(50vw - .57 * var(--w)),0px);top:clamp(calc(100svh - var(--h)),calc(50svh - .4 * var(--h)),0px)}
+.vertido-marco{will-change:opacity,transform;--w:max(100vw,calc(100svh * 1672 / 941));--h:calc(var(--w) * 941 / 1672);position:absolute;width:var(--w);height:var(--h);left:clamp(calc(100vw - var(--w)),calc(50vw - .57 * var(--w)),0px);top:clamp(calc(100svh - var(--h)),calc(50svh - .4 * var(--h)),0px)}
 .vertido-texto{position:absolute;z-index:1;left:max(6vw,20px,env(safe-area-inset-left,0px));right:max(6vw,20px,env(safe-area-inset-right,0px));bottom:max(8svh,calc(env(safe-area-inset-bottom,0px) + 32px));max-width:40rem;will-change:opacity,transform}
 @media(min-width:900px){.vertido-texto{right:auto;bottom:10svh;max-width:min(28rem,25vw)}.vertido-texto h2{font-size:clamp(44px,5vw,84px)!important}.vertido-texto p{font-size:17px}}
 .vertido-texto h2{margin:0 0 16px;font:900 clamp(44px,6.4vw,104px)/.95 var(--titulo);letter-spacing:-.02em}
@@ -287,7 +287,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
         <img class="vertido-chorro" id="vertidoChorro" src="img/vertido-chorro.png" alt="" aria-hidden="true" loading="lazy">
       </div>
       <div class="vertido-texto" id="vertidoTexto">
-        <h2>Café que conecta<span class="it">historias</span></h2>
+        <h2>Café que conecta historias</h2>
         <p>Cada taza de Limphoria es una pausa compartida: una conversación que empieza, un recuerdo que vuelve, un día que arranca.</p>
       </div>
     </div>
@@ -481,14 +481,19 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 
     // vertido: el chorro cae de la tetera al filtro mientras bajas (la escena queda fija)
     const ve = $('#vertido').getBoundingClientRect();
-    const tv = clamp((alto * .05 - ve.top) / (alto * 1.0), 0, 1);
+    const tv = clamp((alto * .05 - ve.top) / (alto * .75), 0, 1);
+    const entra = suave(clamp((alto - ve.top) / (alto * .85), 0, 1));                 // llega desde el negro
+    const sale = clamp((-ve.top - alto * .9) / (alto * .55), 0, 1);                    // se funde mientras sube y se va
+    const mv = $('.vertido-marco').style;
+    mv.opacity = (entra * (1 - sale)).toFixed(3);
+    mv.transform = `scale(${(1.06 - .06 * entra + .03 * sale).toFixed(4)})`;
     $('#vertidoChorro').style.setProperty('--caida', ((1 - clamp(tv / .8, 0, 1)) * 100).toFixed(2) + '%');
     const vt = $('#vertidoTexto').style, tx = clamp((tv - .62) / .3, 0, 1);
-    vt.opacity = tx.toFixed(3); vt.transform = `translate3d(0, ${((1 - tx) * 28).toFixed(1)}px, 0)`;
+    vt.opacity = (tx * (1 - sale)).toFixed(3); vt.transform = `translate3d(0, ${((1 - tx) * 28).toFixed(1)}px, 0)`;
 
     // escena del perro: de negro a su color mientras bajas (la escena queda fija)
     const pe = $('#origen').getBoundingClientRect();
-    const tp = clamp((alto * .05 - pe.top) / (alto * .9), 0, 1), sp = tp * tp * (3 - 2 * tp);
+    const tp = clamp((alto * 1.0 - pe.top) / (alto * 1.15), 0, 1), sp = tp * tp * (3 - 2 * tp);
     $('#perroVelo').style.opacity = (1 - sp).toFixed(3);
     $('.perro-marco img').style.transform = `scale(${(1.06 - .06 * sp).toFixed(4)})`;
     const tt = $('.perro-texto').style;
