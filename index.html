@@ -122,7 +122,16 @@ a{color:inherit}
 .plano{position:relative;height:min(92svh,880px);overflow:hidden;border-radius:0}
 .plano img{position:absolute;left:0;top:-12%;width:100%;height:124%;object-fit:cover;will-change:transform}
 .stock{filter:grayscale(1) contrast(1.08) brightness(.9)}
-.plano.perro img{object-position:30% 45%}
+.perro-esc{position:relative;height:200svh;background:var(--noche)}
+.perro-fijo{position:sticky;top:0;height:100svh;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(24px,5vw,80px);padding:max(96px,calc(env(safe-area-inset-top,0px) + 80px)) max(6vw,20px,env(safe-area-inset-right,0px)) 32px max(6vw,20px,env(safe-area-inset-left,0px))}
+.perro-marco{position:relative;margin:0;height:calc(100svh - 140px);aspect-ratio:3/4;justify-self:end;overflow:hidden;border-radius:4px}
+.perro-marco img{width:100%;height:100%;object-fit:contain;display:block;transform-origin:50% 60%;will-change:transform}
+.perro-velo{position:absolute;inset:0;background:var(--noche);pointer-events:none;will-change:opacity}
+.perro-texto h2{margin:0 0 20px;font:900 clamp(52px,7.5vw,128px)/.92 var(--titulo);letter-spacing:-.02em}
+.perro-texto h2 .it{display:block;font-weight:400;font-size:.5em;color:var(--oro2);margin-top:.2em}
+.perro-texto p{margin:0;max-width:26rem;font-size:18px;color:var(--hueso2)}
+.perro-texto{will-change:opacity,transform}
+@media(max-width:800px){.perro-fijo{grid-template-columns:minmax(0,1fr);align-content:center;gap:18px;padding-top:max(84px,calc(env(safe-area-inset-top,0px) + 76px))}.perro-marco{order:-1;height:auto;width:100%;max-height:58svh;justify-self:center;width:auto}.perro-texto h2{font-size:clamp(44px,12vw,64px);margin-bottom:12px}.perro-texto p{font-size:16px}}
 @media(max-width:700px){.plano.perro img{object-position:10% 28%}}
 .plano::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,10,10,.88),rgba(10,10,10,0) 55%)}
 .plano .rotulo{position:absolute;z-index:1;left:0;right:0;bottom:0;padding-bottom:clamp(36px,6vw,80px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,26rem);gap:24px;align-items:end}
@@ -224,7 +233,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 .escaparate .flota{width:46%;will-change:transform}
 .escaparate .flota svg{width:100%}
 .revela.visto{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.revela,.linea-in>span,.ficha{opacity:1!important;transform:none!important;transition:none!important}.portada .foto img{transform:none!important;transition:none}.palabra{opacity:1!important}.plano,.ritual figure,.momento .marco{clip-path:none!important}.progreso{display:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.revela,.linea-in>span,.ficha{opacity:1!important;transform:none!important;transition:none!important}.portada .foto img{transform:none!important;transition:none}.palabra{opacity:1!important}.plano,.ritual figure,.momento .marco{clip-path:none!important}.perro-velo{opacity:0!important}.progreso{display:none}}
 @media(max-width:1180px){.portada-in{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.titulo .lema-h br{display:none}.titulo .lema-h{font-size:clamp(27px,7.6vw,36px)}}
 @media(max-width:900px){
@@ -258,23 +267,16 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 </header>
 
 <main>
-  <section class="cap gut claro" aria-label="Manifiesto">
-    <div class="manifiesto">
-      <p id="manifiesto">Hay cafés que despiertan. Y hay cafés que se <span class="it">recuerdan</span>. Limphoria nace para lo segundo: pocas palabras, una taza que habla por sí sola.</p>
-      <div class="firma">— Limphoria</div>
-    </div>
-  </section>
-
-  <div class="banda claro" aria-hidden="true">
-    <div class="fila a" id="filaA"></div>
-    <div class="fila b" id="filaB"></div>
-  </div>
-
-  <section class="plano perro" id="origen" aria-labelledby="t-origen">
-    <img data-paralaje="0.1" src="img/perro.jpg" srcset="img/perro-m.jpg 900w, img/perro.jpg 1600w, img/perro-xl.jpg 2400w" sizes="100vw" alt="Un perro feliz saca la lengua junto a una bolsa de café Limphoria" loading="lazy">
-    <div class="rotulo gut wrap">
-      <h2 id="t-origen" class="revela">La energía<span class="it">que transforma la rutina</span></h2>
-      <p class="revela">Así se vive Limphoria: en casa, con los tuyos y con quien más te espera.</p>
+  <section class="perro-esc" id="origen" aria-labelledby="t-origen">
+    <div class="perro-fijo">
+      <div class="perro-texto">
+        <h2 id="t-origen">La energía<span class="it">que transforma la rutina</span></h2>
+        <p>Así se vive Limphoria: en casa, con los tuyos y con quien más te espera.</p>
+      </div>
+      <figure class="perro-marco">
+        <img src="img/perro-full.jpg" srcset="img/perro-full-m.jpg 900w, img/perro-full.jpg 1500w" sizes="(max-width:800px) 100vw, 50vw" width="1500" height="2000" alt="Un perro feliz saca la lengua junto a una bolsa de café Limphoria" loading="lazy">
+        <div class="perro-velo" id="perroVelo"></div>
+      </figure>
     </div>
   </section>
 
@@ -430,25 +432,6 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   document.querySelectorAll('.revela').forEach(el => io.observe(el));
   const paralaje = [...document.querySelectorAll('[data-paralaje]')];
 
-  // manifiesto: cada palabra en su propia pieza (la cursiva cuenta como una sola)
-  const palabras = [];
-  [...$('#manifiesto').childNodes].forEach(n => {
-    if (n.nodeType === 3) {
-      const frag = document.createDocumentFragment();
-      n.textContent.split(/(\s+)/).forEach(t => {
-        if (!t) return;
-        if (/^\s+$/.test(t)) { frag.append(t); return; }
-        const sp = document.createElement('span'); sp.className = 'palabra'; sp.textContent = t; frag.append(sp); palabras.push(sp);
-      });
-      n.replaceWith(frag);
-    } else { n.classList.add('palabra'); palabras.push(n); }
-  });
-
-  // banda de texto: dos filas que se deslizan en sentidos opuestos
-  const FRASE = ['Limphoria', '<span class="it">del descanso profundo</span>', 'a la energía', '<span class="it">que transforma la rutina</span>'];
-  const fila = () => Array(4).fill(FRASE.map(t => `<span>${t}</span><span>·</span>`).join('')).join('');
-  $('#filaA').innerHTML = fila(); $('#filaB').innerHTML = fila();
-
   // progreso de un elemento: 0 cuando su borde superior está en "desde" (fracción de la ventana), 1 cuando llega a "hasta"
   const avance = (el, desde, hasta) => { const r = el.getBoundingClientRect(); return clamp((innerHeight * desde - r.top) / (innerHeight * (desde - hasta)), 0, 1); };
   const suave = t => 1 - Math.pow(1 - t, 3);
@@ -470,23 +453,14 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
       $('.titulo').style.opacity = (1 - clamp((h - .45) / .4, 0, 1)).toFixed(3);
     }
 
-    // manifiesto: las palabras se encienden en orden de lectura
-    const m = avance($('#manifiesto'), .85, .3), n = palabras.length;
-    palabras.forEach((w, i) => { w.style.opacity = (.16 + .84 * clamp(m * (n + 4) - i, 0, 1)).toFixed(3); });
-
-    // banda: se desliza con el scroll
-    const banda = $('.banda').getBoundingClientRect();
-    if (banda.bottom > 0 && banda.top < alto) {
-      const d = (alto - banda.top) * .35;
-      $('#filaA').style.transform = `translate3d(${(-d).toFixed(1)}px, 0, 0)`;
-      $('#filaB').style.transform = `translate3d(${(d - $('#filaB').scrollWidth / 4).toFixed(1)}px, 0, 0)`;
-    }
-
-    // origen: la foto se abre desde una ventana hasta llenar la pantalla
-    const o = suave(avance($('#origen'), 1, .2)), pl = $('#origen').style;
-    pl.setProperty('--ci', ((1 - o) * 9).toFixed(2) + '%');
-    pl.setProperty('--cx', ((1 - o) * 7).toFixed(2) + '%');
-    pl.setProperty('--cr', ((1 - o) * 28).toFixed(1) + 'px');
+    // escena del perro: de negro a su color mientras bajas (la escena queda fija)
+    const pe = $('#origen').getBoundingClientRect();
+    const tp = clamp((alto * .05 - pe.top) / (alto * .9), 0, 1), sp = tp * tp * (3 - 2 * tp);
+    $('#perroVelo').style.opacity = (1 - sp).toFixed(3);
+    $('.perro-marco img').style.transform = `scale(${(1.06 - .06 * sp).toFixed(4)})`;
+    const tt = $('.perro-texto').style;
+    tt.opacity = clamp(tp * 2.2 - .35, 0, 1).toFixed(3);
+    tt.transform = `translate3d(0, ${((1 - clamp(tp * 1.6, 0, 1)) * 30).toFixed(1)}px, 0)`;
 
     // ritual: la foto se descubre de abajo hacia arriba
     $('#figRitual').style.setProperty('--cf', ((1 - suave(avance($('#figRitual'), .95, .4))) * 100).toFixed(2) + '%');
