@@ -46,13 +46,22 @@ const altura = (x, z) => muestra(ALT, x, z);
 const pendiente = (x, z) => { const e = 6; return Math.atan(Math.hypot(altura(x + e, z) - altura(x - e, z), altura(x, z + e) - altura(x, z - e)) / (2 * e)); };
 const PUEBLO = new THREE.Vector3(META.pueblo.xz[0], META.pueblo.alt, META.pueblo.xz[1]);
 const PISTA = { x: META.pista.xz[0], z: META.pista.xz[1], y: META.pista.alt, ang: META.pista.angulo, largo: META.pista.largo, ancho: 26 };
-/* la finca Limphoria: junto a la cabecera de la pista, del lado opuesto al pueblo */
+/* la finca Limphoria: en una cumbre que toca las nubes (el sitio alto más parejo del territorio, lejos de los bordes) */
 const FINCA = (() => {
-  const c = Math.cos(PISTA.ang), s = Math.sin(PISTA.ang), x0 = PISTA.x - c * (PISTA.largo / 2 - 40), z0 = PISTA.z - s * (PISTA.largo / 2 - 40);
-  const lados = [1, -1].map(k => ({ x: x0 - s * 105 * k, z: z0 + c * 105 * k, k })), l = lados.sort((a, b) => Math.hypot(b.x - PUEBLO.x, b.z - PUEBLO.z) - Math.hypot(a.x - PUEBLO.x, a.z - PUEBLO.z))[0];
-  return { x: l.x, z: l.z, y: PISTA.y + 1.5, k: l.k, rot: Math.atan2(-s * l.k, c * l.k) }; // la casa mira hacia la pista
+  let mejor = null;
+  for (let x = -MITAD + 1400; x <= MITAD - 1400; x += 50) for (let z = -MITAD + 1400; z <= MITAD - 1400; z += 50) {
+    const h = altura(x, z); if (h < 2150 || h > 2560) continue;
+    let mn = h, mx = h, suma = h, n = 1;
+    for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; for (const r of [70, 140, 210]) { const v = altura(x + Math.cos(a) * r, z + Math.sin(a) * r); mn = Math.min(mn, v); mx = Math.max(mx, v); suma += v; n++; } }
+    const nota = (mx - mn) - (h - 2150) * .35; // parejo y alto
+    if (!mejor || nota < mejor.nota) mejor = { x, z, y: suma / n, nota };
+  }
+  if (!mejor) mejor = { x: PISTA.x, z: PISTA.z + 200, y: PISTA.y };
+  // la casa mira hacia donde el terreno baja (la vista sobre el mar de nubes)
+  let ang = 0, bajo = 1e9; for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, v = altura(mejor.x + Math.cos(a) * 500, mejor.z + Math.sin(a) * 500); if (v < bajo) { bajo = v; ang = a; } }
+  return { x: mejor.x, z: mejor.z, y: mejor.y + 1.5, k: 1, rot: Math.atan2(Math.cos(ang), Math.sin(ang)) - Math.PI / 2 };
 })();
-const mascaraFinca = (x, z) => clamp(1 - (Math.hypot(x - FINCA.x, z - FINCA.z) - 80) / 170, 0, 1);
+const mascaraFinca = (x, z) => clamp(1 - (Math.hypot(x - FINCA.x, z - FINCA.z) - 150) / 220, 0, 1); // meseta de la finca en la cumbre
 /* ruido de valor (para microrelieve y texturas) */
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); return lerp(lerp(hash(xi, yi), hash(xi + 1, yi), u), lerp(hash(xi, yi + 1), hash(xi + 1, yi + 1), u), v); };
@@ -81,7 +90,7 @@ const NIVEL_AGUA = new Float32Array(N * N).fill(-1e4), LAGO = new Float32Array(N
     const d = .5 + clamp((rr - .3) / .7, 0, 1) * 2.6; NIVEL_AGUA[i] = ALT[i] - .25; ALT[i] -= .25 + d; }
   // lagunas: busca una hondonada suave (pendiente baja) en cada rango de altura
   const buscar = (hMin, hMax, cx, cz, rMax) => { let best = null; for (let k = 0; k < 4000; k++) { const a = hash(k, 3) * 6.283, r = Math.sqrt(hash(k, 7)) * rMax, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (Math.abs(x) > MITAD - 600 || Math.abs(z) > MITAD - 600) continue; const h = altura(x, z); if (h < hMin || h > hMax || mascaraFinca(x, z) > .05 || mascaraPista(x, z) > 0 || Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 420) continue; let v = 0; for (let j = 0; j < 8; j++) { const b = j / 8 * 6.283; v += Math.abs(altura(x + Math.cos(b) * 60, z + Math.sin(b) * 60) - h); } if (!best || v < best.v) best = { x, z, h, v }; } return best; };
-  const defs = [['Laguna de la Finca', buscar(900, 1500, FINCA.x, FINCA.z, 900), 55, 6], ['La Laguna', buscar(1850, 2500, 0, 0, 5200), 75, 9], ['Poza del río', buscar(600, 1300, PUEBLO.x, PUEBLO.z, 2500), 30, 4]];
+  const defs = [['Laguna de la Finca', buscar(FINCA.y - 480, FINCA.y - 60, FINCA.x, FINCA.z, 1300), 55, 6], ['La Laguna', buscar(1850, 2500, 0, 0, 5200), 75, 9], ['Poza del río', buscar(600, 1300, PUEBLO.x, PUEBLO.z, 2500), 30, 4]];
   for (const [nombre, c, R, D] of defs) { if (!c) continue; const nivel = c.h + 1.2; LAGUNAS.push({ nombre, x: c.x, z: c.z, y: nivel, r: R });
     const r0 = Math.floor((c.z - R * 2.5 + MITAD) / CELDA), r1 = Math.ceil((c.z + R * 2.5 + MITAD) / CELDA), c0 = Math.floor((c.x - R * 2.5 + MITAD) / CELDA), c1 = Math.ceil((c.x + R * 2.5 + MITAD) / CELDA);
     for (let r = Math.max(0, r0); r <= Math.min(N - 1, r1); r++) for (let cc = Math.max(0, c0); cc <= Math.min(N - 1, c1); cc++) {
@@ -91,6 +100,11 @@ const NIVEL_AGUA = new Float32Array(N * N).fill(-1e4), LAGO = new Float32Array(N
     } }
 }
 const PROF = new Float32Array(N * N); for (let i = 0; i < N * N; i++) PROF[i] = NIVEL_AGUA[i] - ALT[i];
+// cauces limpios: 2 = agua (ahí no crece nada), 1 = orilla o cauce seco (solo helechos y matorral de río)
+const ORILLA = new Uint8Array(N * N);
+for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const i = r * N + c;
+  if (PROF[i] > 0) { ORILLA[i] = 2; for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) { const rr = r + dr, cc = c + dc; if (rr < 0 || cc < 0 || rr >= N || cc >= N) continue; const j = rr * N + cc; if (ORILLA[j] < 1) ORILLA[j] = 1; } }
+  else if (RIO[i] > .16 && ORILLA[i] < 1) ORILLA[i] = 1; }
 /* reglas de biomas (las mismas que usa el worker de vegetación) */
 const NOMBRE_PUEBLO = 'El Papayo'; // el pueblo con tiendas está donde queda el caserío real El Papayo
 // caseríos reales alrededor de Lalaquiz (OpenStreetMap; posición convertida a metros desde el centro del mapa)
@@ -100,7 +114,7 @@ const CASERIOS = [['Tunal', 'village', -3867, -1317], ['La Laguna', 'village', -
   .map(([nombre, tipo, x, z]) => ({ nombre, tipo, x, z, r: tipo === 'village' ? 80 : 50 }))
   .filter(c => Math.hypot(c.x - FINCA.x, c.z - FINCA.z) > 420 && Math.hypot(c.x - PUEBLO.x, c.z - PUEBLO.z) > 380 && Math.hypot(c.x - PISTA.x, c.z - PISTA.z) > PISTA.largo / 2 + 150);
 const EXC = { circulos: [{ x: FINCA.x, z: FINCA.z, r: 290 }, { x: PUEBLO.x, z: PUEBLO.z, r: 235 }, ...CASERIOS.map(c => ({ x: c.x, z: c.z, r: c.r + 15 }))], rects: [{ x: PISTA.x, z: PISTA.z, w: PISTA.largo / 2 + 45, d: 75, c: Math.cos(PISTA.ang), s: Math.sin(PISTA.ang) }] };
-const DATOS_MUNDO = { N, CELDA, MITAD, ALT, PROF, EXC };
+const DATOS_MUNDO = { N, CELDA, MITAD, ALT, PROF, ORILLA, EXC };
 const BIOMA = crearBioma(DATOS_MUNDO);
 let CUMBRE = new THREE.Vector3(); { let m = -1; for (let i = 0; i < N * N; i++) if (ALT[i] > m) { m = ALT[i]; CUMBRE.set((i % N) * CELDA - MITAD, m, Math.floor(i / N) * CELDA - MITAD); } }
 const enPista = (x, z) => { const dx = x - PISTA.x, dz = z - PISTA.z, c = Math.cos(PISTA.ang), s = Math.sin(PISTA.ang); const u = dx * c + dz * s, v = -dx * s + dz * c; return Math.abs(u) < PISTA.largo / 2 && Math.abs(v) < PISTA.ancho; };
@@ -368,19 +382,24 @@ var CESPED_EXCLUIR = [];
 /* ───────────── nubes: mar de nubes en los valles y nubes en las cumbres ───────────── */
 const texNube = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
-  c.width = c.height = 256; for (let i = 0; i < 26; i++) { const x = 70 + azar() * 116, y = 95 + azar() * 80, r = 42 + azar() * 46, sombra = clamp((y - 80) / 110, 0, 1), v = Math.round(255 - sombra * 58), gr = g.createRadialGradient(x, y - r * .25, 0, x, y, r); gr.addColorStop(0, `rgba(255,255,255,.42)`); gr.addColorStop(.5, `rgba(${v},${v + 2},${v + 8},.22)`); gr.addColorStop(1, `rgba(${v},${v + 2},${v + 8},0)`); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }
+  c.width = c.height = 256; for (let i = 0; i < 26; i++) { const x = 70 + azar() * 116, y = 95 + azar() * 80, r = 42 + azar() * 46, sombra = clamp((y - 80) / 110, 0, 1), v = Math.round(255 - sombra * 58), gr = g.createRadialGradient(x, y - r * .25, 0, x, y, r); gr.addColorStop(0, `rgba(255,255,255,.58)`); gr.addColorStop(.5, `rgba(${v},${v + 2},${v + 8},.32)`); gr.addColorStop(1, `rgba(${v},${v + 2},${v + 8},0)`); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }
   const t = new THREE.CanvasTexture(c); return t;
 })();
-function capaNubes(puntos) {
+// viento de las nubes: avanzan despacio (unos 4 m/s) y el rumbo gira poco a poco, como en la sierra
+const NUBE = { off: new THREE.Vector2(), dom: MITAD * 1.3, t: 0 }, tmp2 = new THREE.Vector3();
+const posNube = (n, v = new THREE.Vector3()) => { const D = NUBE.dom, w = a => ((a + D) % (2 * D) + 2 * D) % (2 * D) - D; return v.set(w(n[0] + NUBE.off.x), n[1], w(n[2] + NUBE.off.y)); };
+function capaNubes(puntos, mueve = true) {
   const base = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeometry(); geo.index = base.index; geo.attributes.position = base.attributes.position; geo.attributes.uv = base.attributes.uv;
   geo.setAttribute('iPos', new THREE.InstancedBufferAttribute(new Float32Array(puntos.flatMap(p => [p[0], p[1], p[2]])), 3));
   geo.setAttribute('iTam', new THREE.InstancedBufferAttribute(new Float32Array(puntos.map(p => p[3])), 1));
   geo.instanceCount = puntos.length;
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true,
-    uniforms: { mapa: { value: texNube }, uOpac: { value: 1 }, uLuz: { value: new THREE.Color(1, 1, 1) }, ...THREE.UniformsLib.fog },
-    vertexShader: `attribute vec3 iPos; attribute float iTam; varying vec2 vUv; varying float vA;
+    uniforms: { mapa: { value: texNube }, uOpac: { value: 1 }, uLuz: { value: new THREE.Color(1, 1, 1) }, uOff: { value: mueve ? NUBE.off : new THREE.Vector2() }, uDom: { value: mueve ? NUBE.dom : 1e7 }, uT: { value: 0 }, ...THREE.UniformsLib.fog },
+    vertexShader: `attribute vec3 iPos; attribute float iTam; uniform vec2 uOff; uniform float uDom, uT; varying vec2 vUv; varying float vA;
 #include <fog_pars_vertex>
-      void main(){ vUv=uv; vec4 mvPosition=modelViewMatrix*vec4(iPos,1.); mvPosition.xy+=position.xy*vec2(iTam,iTam*.55); gl_Position=projectionMatrix*mvPosition; vA=smoothstep(iTam*.15,iTam*.7,-mvPosition.z);
+      void main(){ vUv=uv; vec3 p = iPos; p.xz = mod(p.xz + uOff + uDom, 2. * uDom) - uDom;
+        float resp = 1. + .14 * sin(uT * .05 + iPos.x * .013 + iPos.z * .007); // crecen y se deshacen despacio
+        vec4 mvPosition=modelViewMatrix*vec4(p,1.); float tam = iTam * resp; mvPosition.xy+=position.xy*vec2(tam,tam*.55); gl_Position=projectionMatrix*mvPosition; vA=smoothstep(tam*.15,tam*.7,-mvPosition.z);
 #include <fog_vertex>
 }`,
     fragmentShader: `uniform sampler2D mapa; uniform float uOpac; uniform vec3 uLuz; varying vec2 vUv; varying float vA;
@@ -390,8 +409,12 @@ function capaNubes(puntos) {
 }` });
   const malla = new THREE.Mesh(geo, m); malla.frustumCulled = false; escena.add(malla); return { malla, puntos };
 }
-const nubesAltas = capaNubes(Array.from({ length: 200 }, () => { const x = (azar() * 2 - 1) * MITAD * 1.2, z = (azar() * 2 - 1) * MITAD * 1.2; return [x, 2500 + azar() * 450, z, 520 + azar() * 520]; }));
-const marNubes = capaNubes((() => { const r = []; let k = 0; while (r.length < (MOVIL ? 160 : 300) && k++ < 20000) { const x = (azar() * 2 - 1) * MITAD, z = (azar() * 2 - 1) * MITAD, h = altura(x, z); if (h < 820) r.push([x, 860 + azar() * 70, z, 220 + azar() * 220]); } return r; })());
+// nubes de altura: grandes y densas, en racimos (como cúmulos), a la altura de la cumbre de la finca
+const nubesAltas = capaNubes((() => { const r = []; while (r.length < 380) { const x = (azar() * 2 - 1) * NUBE.dom, z = (azar() * 2 - 1) * NUBE.dom, y = FINCA.y + 40 + azar() * 520, t = 760 + azar() * 820, n = 1 + Math.floor(azar() * 3);
+  for (let k = 0; k < n && r.length < 380; k++) r.push([x + (azar() - .5) * t * .9, y + (azar() - .5) * 60, z + (azar() - .5) * t * .6, t * (.75 + azar() * .4)]); } return r; })());
+const marNubes = capaNubes((() => { const r = []; let k = 0; while (r.length < (MOVIL ? 220 : 420) && k++ < 30000) { const x = (azar() * 2 - 1) * MITAD, z = (azar() * 2 - 1) * MITAD, h = altura(x, z); if (h < 980) r.push([x, 900 + azar() * 110, z, 320 + azar() * 360]); } return r; })());
+// la cumbre de la finca toca las nubes: un anillo que abraza la montaña (no tapa la casa)
+const nubesFinca = capaNubes(Array.from({ length: MOVIL ? 26 : 44 }, () => { const a = azar() * 6.283, d = 300 + azar() * 900; return [FINCA.x + Math.cos(a) * d, FINCA.y - 140 + azar() * 190, FINCA.z + Math.sin(a) * d, 300 + azar() * 380]; }), false);
 
 /* ───────────── pista de aterrizaje ───────────── */
 {
@@ -502,9 +525,6 @@ const TIENDAS = [];
   // postes de luz amarilla
   window.LUCES = [];
   for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28, x = P.x + Math.sin(a) * 33, z = P.z + Math.cos(a) * 33, g = new THREE.Group(), po = cil(.1, .12, 5, 0x333333); po.position.y = 2.5; const fo = new THREE.Mesh(new THREE.SphereGeometry(.35, 8, 6), new THREE.MeshBasicMaterial({ color: 0x332a10 })); fo.position.y = 5.1; g.add(po, fo); ponerEn(g, x, z); LUCES.push(fo); }
-  // letrero de caserío (verde, como en las fotos)
-  const lt = new THREE.Group(), pa = cil(.08, .08, 3, 0x666666); pa.position.y = 1.5; const pl = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: cartel('Caserío ' + NOMBRE_PUEBLO, 512, 128, '#1f6b3a'), side: THREE.DoubleSide })); pl.position.y = 3; lt.add(pa, pl);
-  const lx = lerp(P.x, PISTA.x, .45), lz = lerp(P.z, PISTA.z, .45); ponerEn(lt, lx + 12, lz).lookAt(PISTA.x, altura(lx, lz) + 3, PISTA.z);
   // cruz en la cumbre (mirador)
   const cz = new THREE.Group(), c1 = caja(.5, 6, .5, 0xeeeeee); c1.position.y = 3; const c2 = caja(3, .5, .5, 0xeeeeee); c2.position.y = 4.5; cz.add(c1, c2); ponerEn(cz, CUMBRE.x, CUMBRE.z);
 }
@@ -532,8 +552,6 @@ for (const c of CASERIOS) {
   for (let k = 0; k < (c.tipo === 'village' ? 5 : 2); k++) { // postes de luz
     const a = k / 5 * 6.28 + .4, x = c.x + Math.sin(a) * 22, z = c.z + Math.cos(a) * 22, g = new THREE.Group(), po = cil(.08, .1, 4.5, 0x333333); po.position.y = 2.25;
     const fo = new THREE.Mesh(new THREE.SphereGeometry(.3, 8, 6), new THREE.MeshBasicMaterial({ color: 0x332a10 })); fo.position.y = 4.6; g.add(po, fo); ponerEn(g, x, z); LUCES.push(fo); HALOS.push([x, altura(x, z) + 4.6, z]); }
-  const lt = new THREE.Group(), pa = cil(.08, .08, 3, 0x666666); pa.position.y = 1.5; const pl = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1), new THREE.MeshBasicMaterial({ map: cartel('Caserío ' + c.nombre, 640, 128, '#1f6b3a'), side: THREE.DoubleSide })); pl.position.y = 3; lt.add(pa, pl);
-  ponerEn(lt, c.x + c.r * .9, c.z + 6);
 }
 { // el pueblo principal también brilla de noche
   for (const l of LUCES) { l.updateMatrixWorld(true); const p = new THREE.Vector3(); l.getWorldPosition(p); if (Math.hypot(p.x - PUEBLO.x, p.z - PUEBLO.z) < 300) HALOS.push([p.x, p.y, p.z]); }
@@ -600,6 +618,7 @@ const factorPrecio = () => (E.hora >= 6 && E.hora < 10 ? .88 : 1) * (E.rep >= 70
 
 const ENCARGOS = [
   { id: 'aterriza', t: 'Aterriza en la pista de El Papayo' },
+  { id: 'finca', t: 'Vuela a tu finca en la cumbre de las nubes y aterriza' },
   { id: 'queso', t: 'Compra queso mantecoso en la quesería' },
   { id: 'trueque', t: 'Cambia café por panela con alguien del pueblo' },
   { id: 'cumbre', t: 'Sube a pie hasta la cruz de la cumbre' },
@@ -634,6 +653,10 @@ function animal(tipo) {
   const g = new THREE.Group(); let alto = 1;
   if (tipo === 'vaca') { const c = caja(2, 1.1, .9, azar() < .5 ? 0x6a4a3a : 0xe8e0d0); c.position.y = 1.2; const h = caja(.6, .6, .6, 0x5a3a2a); h.position.set(1.2, 1.5, 0); g.add(c, h); for (const [x, z] of [[.7, .3], [.7, -.3], [-.7, .3], [-.7, -.3]]) { const p = caja(.2, .7, .2, 0x2a2a2a); p.position.set(x, .35, z); g.add(p); } }
   if (tipo === 'burro') { const c = caja(1.4, .8, .6, 0x8a8478); c.position.y = 1; const h = caja(.5, .5, .4, 0x8a8478); h.position.set(.9, 1.45, 0); const o1 = caja(.08, .4, .1, 0x8a8478); o1.position.set(.95, 1.85, .12); const al = caja(.8, .5, .8, 0xb59a6a); al.position.y = 1.5; g.add(c, h, o1, al); for (const [x, z] of [[.5, .2], [.5, -.2], [-.5, .2], [-.5, -.2]]) { const p = caja(.14, .6, .14, 0x4a4a4a); p.position.set(x, .3, z); g.add(p); } }
+  if (tipo === 'garza') { const bl = mat(0xf4f2ec), pi = mat(0xe0a020), pa = mat(0x2a2a2a); const c = new THREE.Mesh(new THREE.SphereGeometry(.28, 8, 6), bl); c.scale.set(1.5, .8, .8); c.position.y = .95;
+    const cu = new THREE.Mesh(new THREE.CylinderGeometry(.05, .07, .7, 6), bl); cu.position.set(.3, 1.35, 0); cu.rotation.z = -.35; const ca = new THREE.Mesh(new THREE.SphereGeometry(.1, 8, 6), bl); ca.position.set(.42, 1.7, 0);
+    const pico = new THREE.Mesh(new THREE.ConeGeometry(.035, .32, 6), pi); pico.rotation.z = -Math.PI / 2; pico.position.set(.62, 1.68, 0);
+    g.add(c, cu, ca, pico); for (const z of [-.08, .08]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .8, 4), pa); p.position.set(-.02, .4, z); g.add(p); } alto = 1.7; }
   if (tipo === 'perro') { const c = caja(.8, .35, .3, 0xc8a070); c.position.y = .45; const h = caja(.3, .3, .3, 0xc8a070); h.position.set(.5, .65, 0); g.add(c, h); alto = .5; }
   if (tipo === 'gallina') { const c = new THREE.Mesh(new THREE.SphereGeometry(.22, 6, 5), mat(azar() < .5 ? 0xf2efe8 : 0x8a4a2a)); c.position.y = .3; const cr = caja(.06, .1, .1, 0xc02a2a); cr.position.set(.18, .5, 0); g.add(c, cr); alto = .3; }
   g.traverse(o => o.castShadow = true); return { g, tipo, alto };
@@ -642,6 +665,10 @@ for (const [tipo, n, rmin, rmax] of [['vaca', 6, 120, 320], ['burro', 4, 60, 260
   const a = animal(tipo), ang = azar() * 6.28, r = rmin + azar() * (rmax - rmin), x = PUEBLO.x + Math.sin(ang) * r, z = PUEBLO.z + Math.cos(ang) * r;
   ponerEn(a.g, x, z); FAUNA.push({ ...a, base: new THREE.Vector3(x, 0, z), dest: new THREE.Vector3(x, 0, z), vel: tipo === 'gallina' ? 1.2 : tipo === 'perro' ? 2.5 : .8, espera: azar() * 6 });
 }
+{ // garzas en las orillas de los ríos (fauna del cauce)
+  let n = 0; for (let k = 0; k < 40000 && n < (MOVIL ? 10 : 18); k++) { const x = (azar() * 2 - 1) * (MITAD - 300), z = (azar() * 2 - 1) * (MITAD - 300), r = Math.round((z + MITAD) / CELDA), c = Math.round((x + MITAD) / CELDA), i = r * N + c;
+    if (ORILLA[i] !== 1 || PROF[i] > 0 || altura(x, z) > 2100 || pendiente(x, z) > .35) continue; let junto = false; for (const j of [i + 1, i - 1, i + N, i - N]) if (ORILLA[j] === 2) junto = true; if (!junto) continue;
+    const a = animal('garza'); ponerEn(a.g, x, z); a.g.rotation.y = azar() * 6.28; FAUNA.push({ ...a, base: new THREE.Vector3(x, 0, z), dest: new THREE.Vector3(x, 0, z), vel: .35, espera: 4 + azar() * 10 }); n++; } }
 { const a = animal('burro'), x = FINCA.x + 40, z = FINCA.z + 25; ponerEn(a.g, x, z); FAUNA.push({ ...a, base: new THREE.Vector3(x, 0, z), dest: new THREE.Vector3(x, 0, z), vel: .8, espera: 3 }); }
 // gavilanes planeando sobre las crestas y loros
 const AVES = [];
@@ -902,8 +929,8 @@ function cielos() {
   hemi.intensity = 1.25 + .4 * dia; renderer.toneMappingExposure = lerp(.78, .95, dia);
   escena.fog.color.setRGB(lerp(.12, .66, dia) + dorado * .1, lerp(.16, .76, dia), lerp(.28, .84, dia) - dorado * .05); if (dia < .3) hemi.color.setRGB(.6, .72, 1); else hemi.color.setHex(0xcfe3ff);
   const luz = new THREE.Color().setRGB(lerp(.25, 1, dia), lerp(.27, lerp(1, .85, dorado), dia), lerp(.35, lerp(1, .78, dorado), dia));
-  nubesAltas.malla.material.uniforms.uLuz.value.copy(luz); marNubes.malla.material.uniforms.uLuz.value.copy(luz);
-  marNubes.malla.material.uniforms.uOpac.value = clamp(1 - (E.hora - 8) / 2.5, 0, 1) + clamp((E.hora - 18.5) / 2, 0, .6);
+  nubesAltas.malla.material.uniforms.uLuz.value.copy(luz); marNubes.malla.material.uniforms.uLuz.value.copy(luz); nubesFinca.malla.material.uniforms.uLuz.value.copy(luz);
+  marNubes.malla.material.uniforms.uOpac.value = Math.max(.5, clamp(1 - (E.hora - 8) / 2.5, 0, 1) + clamp((E.hora - 18.5) / 2, 0, .6)); // el mar de nubes nunca se va del todo
   for (const l of LUCES) l.material.color.setHex(dia < .35 ? 0xffc46a : 0x332a10); HALO.U.uNoche.value = clamp((.45 - dia) / .3, 0, 1);
   for (const m of LUZ_CASA) m.emissive?.setHex(dia < .4 ? (m.transparent ? 0x6a4a1c : 0xffc46a) : 0x000000);
   if (POST) { POST.bloom.strength = lerp(.55, .32, dia); POST.grado.uniforms.uNoche.value = 1 - dia; }
@@ -1163,7 +1190,7 @@ function pasoAvion(dt) {
     const vVert = -(fwd.y * A.vel - A.caida), alab = Math.abs(Math.asin(clamp(derecha.y, -1, 1))), plano = pendiente(x, z) < .15;
     if (!A.enSuelo && (vVert > 6 || alab > .4 || fwd.y < -.22 || !plano || A.vel > 58)) return choque();
     if (A.enSuelo && !plano && A.vel > 6) return choque();
-    if (!A.enSuelo) { aviso(enPista(x, z) ? 'Buen aterrizaje' : 'Aterrizaje fuera de pista', 1800); if (enPista(x, z)) logro('aterrizaje', 'Manos de piloto'); }
+    if (!A.enSuelo) { const fi = Math.hypot(x - FINCA.x, z - FINCA.z) < 260; aviso(enPista(x, z) ? 'Buen aterrizaje' : fi ? 'Aterrizaste en tu finca, entre las nubes' : 'Aterrizaje fuera de pista', 1800); if (enPista(x, z)) logro('aterrizaje', 'Manos de piloto'); if (fi) cumplir('finca'); }
     A.enSuelo = true; avion.position.y = suelo + (fwd.y > .02 && A.vel > 28 ? .9 : 0);
     // nivelar sobre el terreno
     const e = new THREE.Euler().setFromQuaternion(avion.quaternion, 'YXZ'); e.z = lerp(e.z, 0, 1 - Math.exp(-dt * 6)); e.x = Math.min(e.x, 0); if (A.vel < 24) e.x = lerp(e.x, 0, 1 - Math.exp(-dt * 4)); avion.quaternion.setFromEuler(e);
@@ -1171,7 +1198,7 @@ function pasoAvion(dt) {
   if (Math.abs(x) > MITAD - 50 || Math.abs(z) > MITAD - 50) { aviso('Fin del territorio: da la vuelta', 1500); tmpQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), dt * 1.2); avion.quaternion.premultiply(tmpQ); }
   avion.userData.helice.rotation.z += dt * (8 + A.acel * 60); avion.userData.disco.material.opacity = clamp(A.acel * .35, 0, .3);
   $('#vel').textContent = Math.round(A.vel * 3.6); $('#acel').style.width = A.acel * 100 + '%'; $('#perdida').hidden = !(A.vel < PERDIDA && !A.enSuelo);
-  if (avion.position.y > 2450) for (const n of nubesAltas.puntos) if (Math.hypot(n[0] - x, n[2] - z) < n[3] * .35 && Math.abs(n[1] - avion.position.y) < n[3] * .2) { cumplir('nubes'); logro('nubes', 'Tocaste las nubes'); break; }
+  if (avion.position.y > FINCA.y) for (const n of nubesAltas.puntos) if (posNube(n, tmp2), Math.hypot(tmp2.x - x, tmp2.z - z) < n[3] * .35 && Math.abs(n[1] - avion.position.y) < n[3] * .2) { cumplir('nubes'); logro('nubes', 'Tocaste las nubes'); break; }
   // cámara de persecución o cabina
   if (A.cam === 0) { tmp.copy(fwd).setY(0).normalize(); objetivoCam.copy(avion.position).addScaledVector(tmp, -16).add(new THREE.Vector3(0, 4.5, 0)); objetivoCam.y = Math.max(objetivoCam.y, altura(objetivoCam.x, objetivoCam.z) + 1); camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * 5)); camara.up.set(0, 1, 0).lerp(arriba, .35).normalize(); tmp.copy(avion.position).addScaledVector(fwd, 12); camara.lookAt(tmp); }
   else { camara.position.copy(avion.position).addScaledVector(arriba, 2.6).addScaledVector(fwd, 1.1); camara.quaternion.copy(avion.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0))); }
@@ -1238,9 +1265,11 @@ function cuadro(ahora) {
     const a = tiempo * .04; camara.position.set(FINCA.x + Math.cos(a) * 140, FINCA.y + 45, FINCA.z + Math.sin(a) * 140); camara.lookAt(FINCA.x, FINCA.y + 4, FINCA.z);
   } else if (modoFoto && E.modo === 'pie') { camAng.yaw += dt * .05; pasoJugador(0); }
   if (window.__camFija) { const c = window.__camFija; camara.position.set(c[0], c[1], c[2]); camara.up.set(0, 1, 0); camara.lookAt(c[3], c[4], c[5]); } // solo para pruebas
+  // las nubes viajan con el viento, despacio
+  { const rumbo = tiempo * .0009 + .6; NUBE.off.x += Math.cos(rumbo) * 4 * dt; NUBE.off.y += Math.sin(rumbo) * 4 * dt; for (const c of [nubesAltas, marNubes, nubesFinca]) c.malla.material.uniforms.uT.value = tiempo; }
   // dentro de una nube
   let dentro = 0; const cp = camara.position;
-  for (let k = 0; k < nubesAltas.malla.geometry.instanceCount; k++) { const n = nubesAltas.puntos[k]; const d = Math.hypot(n[0] - cp.x, (n[1] - cp.y) * 2.2, n[2] - cp.z) / (n[3] * .42); if (d < 1) dentro = Math.max(dentro, 1 - d); }
+  for (let k = 0; k < nubesAltas.malla.geometry.instanceCount; k++) { const n = posNube(nubesAltas.puntos[k], tmp2); const d = Math.hypot(n.x - cp.x, (n.y - cp.y) * 2.2, n.z - cp.z) / (nubesAltas.puntos[k][3] * .42); if (d < 1) dentro = Math.max(dentro, 1 - d); }
   $('#nube-velo').style.opacity = clamp(dentro * 2.2, 0, .9).toFixed(2);
   TERRENO_U.uT.value = tiempo; if (window.AGUA_PISCINA) { AGUA_PISCINA.material.map.offset.set(tiempo * .01, tiempo * .006); }
   VEG?.update(camara.position, camara.position.y - altura(camara.position.x, camara.position.z), tiempo);

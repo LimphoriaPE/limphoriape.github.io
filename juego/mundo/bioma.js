@@ -27,12 +27,14 @@ const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t 
 const banda = (h, a, b, borde = 120) => suave(a - borde, a + borde, h) * (1 - suave(b - borde, b + borde, h));
 
 export function crearBioma(P) {
-  const { N, CELDA, MITAD, ALT, PROF, EXC } = P;
+  const { N, CELDA, MITAD, ALT, PROF, ORILLA, EXC } = P;
   const muestra = (arr, x, z) => {
     const fx = clamp((x + MITAD) / CELDA, 0, N - 1.001), fz = clamp((z + MITAD) / CELDA, 0, N - 1.001), c = Math.floor(fx), r = Math.floor(fz), u = fx - c, v = fz - r, i = r * N + c;
     return arr[i] * (1 - u) * (1 - v) + arr[i + 1] * u * (1 - v) + arr[i + N] * (1 - u) * v + arr[i + N + 1] * u * v;
   };
   const altura = (x, z) => muestra(ALT, x, z), prof = (x, z) => muestra(PROF, x, z);
+  // agua y orillas: el máximo de las 4 esquinas de la celda (la malla del agua cubre la celda entera si una esquina está mojada)
+  const orilla = (x, z) => { if (!ORILLA) return 0; const fx = clamp((x + MITAD) / CELDA, 0, N - 1.001), fz = clamp((z + MITAD) / CELDA, 0, N - 1.001), i = Math.floor(fz) * N + Math.floor(fx); return Math.max(ORILLA[i], ORILLA[i + 1], ORILLA[i + N], ORILLA[i + N + 1]); };
   const pendiente = (x, z) => { const e = 8; return Math.atan(Math.hypot(altura(x + e, z) - altura(x - e, z), altura(x, z + e) - altura(x, z - e)) / (2 * e)); };
   const excluido = (x, z) => {
     if (Math.abs(x) > MITAD - 40 || Math.abs(z) > MITAD - 40) return true;
@@ -43,6 +45,8 @@ export function crearBioma(P) {
   // probabilidad de que una planta de la especie crezca aquí (0–1)
   function probabilidad(id, x, z, h, sl, p) {
     if (p > -.4) return 0; // agua y orillas mojadas
+    const o = orilla(x, z); if (o === 2) return 0; // el cauce queda limpio
+    if (o === 1) return id === 'helecho' ? .55 : id === 'arbusto' ? .6 : 0; // en la orilla solo flora de río
     const bosque = ruido(x / 420, z / 420), claro = ruido(x / 140 + 7, z / 140);
     switch (id) {
       case 'arbol': return sl > .9 ? 0 : banda(h, 650, 2650, 150) * (h > 1850 ? .95 : .62 + .4 * bosque) * (claro > .72 ? .25 : 1);
@@ -74,5 +78,5 @@ export function crearBioma(P) {
   }
   // densidad de bosque (para la capa lejana de copas y el color del terreno)
   const bosque = (x, z) => { const h = altura(x, z), sl = pendiente(x, z), p = prof(x, z); if (excluido(x, z)) return 0; return Math.max(probabilidad('arbol', x, z, h, sl, p), probabilidad('eucalipto', x, z, h, sl, p) * .6, probabilidad('helecho', x, z, h, sl, p) * .5); };
-  return { altura, prof, pendiente, excluido, probabilidad, celda, bosque };
+  return { altura, prof, orilla, pendiente, excluido, probabilidad, celda, bosque };
 }

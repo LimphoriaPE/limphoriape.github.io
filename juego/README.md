@@ -60,3 +60,9 @@ Se juega en https://limphoriape.github.io/juego/
 - **Avioneta realista** (por defecto): el motor lo manejas tú con una palanca a la derecha (en PC: Shift sube, Ctrl baja). Hay que coger unos 100 km/h y levantar la nariz para despegar; las alas no se nivelan solas tan rápido; en virajes cerrados se pierde altura; botón de **Frenos** (B o Espacio en PC); timón con Q/E. El modo **Sencillo** sigue disponible en Ajustes.
 - **Inclinar el celular** (Ajustes → Controles en el celular): girar el teléfono como un volante gira la avioneta e inclinarlo hacia ti sube la nariz. El botón **Centrar** guarda tu posición cómoda. En iPhone el teléfono pide permiso la primera vez.
 - Opción para **invertir subir/bajar**, como en un avión real.
+
+## Versión 3.3: cumbre de las nubes y ríos limpios
+- **La finca Limphoria está en una cumbre** (≈2 300 m), en el sitio alto más parejo del territorio, con una meseta para la casa y las siembras y un anillo de nubes que abraza la montaña. Se puede aterrizar en la meseta (encargo «Vuela a tu finca en la cumbre de las nubes»).
+- **Ríos limpios**: donde corre el agua no crece nada; en las orillas y cauces secos solo helechos y matorral de río, y hay **garzas** en las orillas.
+- **Nubes más grandes y densas**, en racimos a la altura de la cumbre, que **viajan despacio con el viento** (unos 4 m/s, con el rumbo girando poco a poco) y crecen y se deshacen lentamente. El mar de nubes de los valles ya no desaparece del todo de día.
+- Se quitaron los letreros con los nombres de los caseríos.

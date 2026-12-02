@@ -9,25 +9,25 @@ export const TABLA = {
     nombre: 'Baja', terrenoCeldas: 321,
     vegMalla: 60, vegBillboard: 600, bosqueLejano: true, pastoRadio: 45,
     sombra: { mapa: 1024, extension: 40, blob: true }, agua: 'color', post: { aa: 'fxaa', bloom: false, ao: false, rayos: false },
-    fpsMax: 30, msObjetivo: 33.3, escalaMin: .6, pixelMax: 1.25, nubes: 70,
+    fpsMax: 30, msObjetivo: 33.3, escalaMin: .6, pixelMax: 1.25, nubes: 150,
   },
   media: {
     nombre: 'Media', terrenoCeldas: 449,
     vegMalla: 120, vegBillboard: 1200, bosqueLejano: true, pastoRadio: 70,
     sombra: { mapa: 1024, extension: 60, blob: true }, agua: 'cielo', post: { aa: 'smaa', bloom: true, ao: false, rayos: false },
-    fpsMax: 60, fpsMaxMovil: 30, msObjetivo: 33.3, escalaMin: .65, pixelMax: 1.3, nubes: 110,
+    fpsMax: 60, fpsMaxMovil: 30, msObjetivo: 33.3, escalaMin: .65, pixelMax: 1.3, nubes: 220,
   },
   alta: {
     nombre: 'Alta', terrenoCeldas: 513,
     vegMalla: 220, vegBillboard: 2500, bosqueLejano: true, pastoRadio: 110,
     sombra: { mapa: 2048, extension: 80, blob: false }, agua: 'refraccion', post: { aa: 'smaa', bloom: true, ao: true, rayos: false },
-    fpsMax: 60, msObjetivo: 16.6, escalaMin: .7, pixelMax: 1.5, nubes: 160,
+    fpsMax: 60, msObjetivo: 16.6, escalaMin: .7, pixelMax: 1.5, nubes: 300,
   },
   ultra: {
     nombre: 'Ultra', terrenoCeldas: 641,
     vegMalla: 350, vegBillboard: 4000, bosqueLejano: true, pastoRadio: 160,
     sombra: { mapa: 2048, extension: 120, blob: false }, agua: 'reflejo', post: { aa: 'smaa', bloom: true, ao: true, rayos: true },
-    fpsMax: 0, msObjetivo: 16.6, escalaMin: .75, pixelMax: 1.75, nubes: 200,
+    fpsMax: 0, msObjetivo: 16.6, escalaMin: .75, pixelMax: 1.75, nubes: 380,
   },
 };
 
