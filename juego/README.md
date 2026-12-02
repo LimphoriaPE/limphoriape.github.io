@@ -66,3 +66,9 @@ Se juega en https://limphoriape.github.io/juego/
 - **Ríos limpios**: donde corre el agua no crece nada; en las orillas y cauces secos solo helechos y matorral de río, y hay **garzas** en las orillas.
 - **Nubes más grandes y densas**, en racimos a la altura de la cumbre, que **viajan despacio con el viento** (unos 4 m/s, con el rumbo girando poco a poco) y crecen y se deshacen lentamente. El mar de nubes de los valles ya no desaparece del todo de día.
 - Se quitaron los letreros con los nombres de los caseríos.
+
+## Versión 3.4: sin pista, partida en la montaña
+- Se eliminó la pista de aterrizaje de El Papayo (franja, marcas y mangas de viento) y el camino hacia ella.
+- Empiezas **a pie en un claro natural de una zona montañosa** (≈1 630 m), con la avioneta esperando a tu lado; el claro se elige solo como el sitio de montaña más parejo, lejos de la finca y del pueblo.
+- Puedes aterrizar en cualquier terreno parejo; el encargo ahora es «Aterriza junto al pueblo de El Papayo».
+- El mapa ya no muestra la finca ni la pista; los caseríos conservan sus nombres reales.

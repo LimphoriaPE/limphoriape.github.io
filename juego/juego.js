@@ -45,7 +45,6 @@ const muestra = (arr, x, z) => {
 const altura = (x, z) => muestra(ALT, x, z);
 const pendiente = (x, z) => { const e = 6; return Math.atan(Math.hypot(altura(x + e, z) - altura(x - e, z), altura(x, z + e) - altura(x, z - e)) / (2 * e)); };
 const PUEBLO = new THREE.Vector3(META.pueblo.xz[0], META.pueblo.alt, META.pueblo.xz[1]);
-const PISTA = { x: META.pista.xz[0], z: META.pista.xz[1], y: META.pista.alt, ang: META.pista.angulo, largo: META.pista.largo, ancho: 26 };
 /* la finca Limphoria: en una cumbre que toca las nubes (el sitio alto más parejo del territorio, lejos de los bordes) */
 const FINCA = (() => {
   let mejor = null;
@@ -56,17 +55,29 @@ const FINCA = (() => {
     const nota = (mx - mn) - (h - 2150) * .35; // parejo y alto
     if (!mejor || nota < mejor.nota) mejor = { x, z, y: suma / n, nota };
   }
-  if (!mejor) mejor = { x: PISTA.x, z: PISTA.z + 200, y: PISTA.y };
+  if (!mejor) mejor = { x: 0, z: 0, y: altura(0, 0) };
   // la casa mira hacia donde el terreno baja (la vista sobre el mar de nubes)
   let ang = 0, bajo = 1e9; for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, v = altura(mejor.x + Math.cos(a) * 500, mejor.z + Math.sin(a) * 500); if (v < bajo) { bajo = v; ang = a; } }
   return { x: mejor.x, z: mejor.z, y: mejor.y + 1.5, k: 1, rot: Math.atan2(Math.cos(ang), Math.sin(ang)) - Math.PI / 2 };
+})();
+/* punto de partida: un claro natural en una zona montañosa (sin pista), lejos de la finca y del pueblo; la avioneta espera ahí */
+const PISTA = (() => {
+  let mejor = null;
+  for (let x = -MITAD + 1500; x <= MITAD - 1500; x += 70) for (let z = -MITAD + 1500; z <= MITAD - 1500; z += 70) {
+    const h = altura(x, z); if (h < 1600 || h > 2150 || Math.hypot(x - FINCA.x, z - FINCA.z) < 2500 || Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 1300) continue;
+    for (let k = 0; k < 8; k++) { const ang = k / 8 * Math.PI, c = Math.cos(ang), s = Math.sin(ang); let mn = 1e9, mx = -1e9, suma = 0, n = 0;
+      for (let u = -130; u <= 130; u += 26) for (const v of [-30, 0, 30]) { const y = altura(x + c * u - s * v, z + s * u + c * v); mn = Math.min(mn, y); mx = Math.max(mx, y); suma += y; n++; }
+      const nota = (mx - mn) - (h - 1600) * .02; if (!mejor || nota < mejor.nota) mejor = { x, z, y: suma / n, ang, nota }; }
+  }
+  if (!mejor) mejor = { x: PUEBLO.x + 600, z: PUEBLO.z, y: altura(PUEBLO.x + 600, PUEBLO.z), ang: 0 };
+  return { x: mejor.x, z: mejor.z, y: mejor.y, ang: mejor.ang, largo: 260, ancho: 26 };
 })();
 const mascaraFinca = (x, z) => clamp(1 - (Math.hypot(x - FINCA.x, z - FINCA.z) - 150) / 220, 0, 1); // meseta de la finca en la cumbre
 /* ruido de valor (para microrelieve y texturas) */
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); return lerp(lerp(hash(xi, yi), hash(xi + 1, yi), u), lerp(hash(xi, yi + 1), hash(xi + 1, yi + 1), u), v); };
 const fbm = (x, y) => vnoise(x, y) * .55 + vnoise(x * 2.07, y * 2.07) * .28 + vnoise(x * 4.3, y * 4.3) * .17 - .5;
-const mascaraPista = (x, z) => { const dx = x - PISTA.x, dz = z - PISTA.z, c = Math.cos(PISTA.ang), s = Math.sin(PISTA.ang), u = dx * c + dz * s, v = -dx * s + dz * c; return clamp(1 - (Math.abs(u) - PISTA.largo / 2 - 40) / 60, 0, 1) * clamp(1 - (Math.abs(v) - 70) / 60, 0, 1); };
+const mascaraPista = (x, z) => { const dx = x - PISTA.x, dz = z - PISTA.z, c = Math.cos(PISTA.ang), s = Math.sin(PISTA.ang), u = dx * c + dz * s, v = -dx * s + dz * c; return clamp(1 - (Math.abs(u) - PISTA.largo / 2 - 40) / 90, 0, 1) * clamp(1 - (Math.abs(v) - 70) / 60, 0, 1); };
 /* más detalle: remuestreo bicúbico del relieve real y microrelieve fractal (sin tocar el pueblo ni la pista) */
 {
   const N2 = Q.terrenoCeldas, C2 = META.tamano_m / (N2 - 1), A2 = new Float32Array(N2 * N2), R2 = new Float32Array(N2 * N2);
@@ -79,6 +90,7 @@ const mascaraPista = (x, z) => { const dx = x - PISTA.x, dz = z - PISTA.z, c = M
     R2[i] = clamp(bic(RIO, fr, fc), 0, 1);
     const mf = mascaraFinca(x, z), mf2 = mf * mf * (3 - 2 * mf);
     A2[i] = lerp(bic(ALT, fr, fc) + fbm(x / 80, z / 80) * 12 * (1 - Math.max(plano, mf)) * (1 - R2[i] * .8), FINCA.y, mf2); if (mf > .9) R2[i] = 0;
+    { const mp = mascaraPista(x, z), mp2 = mp * mp * (3 - 2 * mp); A2[i] = lerp(A2[i], PISTA.y, mp2); if (mp > .5) R2[i] = 0; } // el claro de partida queda parejo
   }
   ALT = A2; RIO = R2; N = N2; CELDA = C2;
 }
@@ -112,7 +124,7 @@ const CASERIOS = [['Tunal', 'village', -3867, -1317], ['La Laguna', 'village', -
   ['Papayal Bajo', 'hamlet', 120, 650], ['Sapse', 'hamlet', 1247, -2083], ['Chacchacal', 'hamlet', 3948, -2051], ['Shuturume', 'hamlet', 1164, -4888], ['La Santísima Cruz', 'hamlet', -1118, -5582],
   ['Maray', 'hamlet', -4246, -4532], ['Maray Chico', 'hamlet', -4764, -4197], ['San Juan de los Guayaquiles', 'hamlet', -5446, 853]]
   .map(([nombre, tipo, x, z]) => ({ nombre, tipo, x, z, r: tipo === 'village' ? 80 : 50 }))
-  .filter(c => Math.hypot(c.x - FINCA.x, c.z - FINCA.z) > 420 && Math.hypot(c.x - PUEBLO.x, c.z - PUEBLO.z) > 380 && Math.hypot(c.x - PISTA.x, c.z - PISTA.z) > PISTA.largo / 2 + 150);
+  .filter(c => Math.hypot(c.x - FINCA.x, c.z - FINCA.z) > 420 && Math.hypot(c.x - PUEBLO.x, c.z - PUEBLO.z) > 380 && Math.hypot(c.x - PISTA.x, c.z - PISTA.z) > 320);
 const EXC = { circulos: [{ x: FINCA.x, z: FINCA.z, r: 290 }, { x: PUEBLO.x, z: PUEBLO.z, r: 235 }, ...CASERIOS.map(c => ({ x: c.x, z: c.z, r: c.r + 15 }))], rects: [{ x: PISTA.x, z: PISTA.z, w: PISTA.largo / 2 + 45, d: 75, c: Math.cos(PISTA.ang), s: Math.sin(PISTA.ang) }] };
 const DATOS_MUNDO = { N, CELDA, MITAD, ALT, PROF, ORILLA, EXC };
 const BIOMA = crearBioma(DATOS_MUNDO);
@@ -251,7 +263,7 @@ var TERRENO_COL;
   const C = h => new THREE.Color(h);
   const pisos = [[300, C(0x9a8a55)], [700, C(0x7d8a43)], [950, C(0x3f6b2a)], [1900, C(0x2d5a22)], [2300, C(0x244a26)], [2750, C(0x6f7a45)], [3400, C(0x8a8a6a)]];
   const roca = C(0x6d6458), agua = C(0x3f6f86), camino = C(0x8a6a48), cafetal = C(0x1f4a1c), pasto = C(0x6a8a3a), tmp = new THREE.Color();
-  const caminoSeg = [[PUEBLO.x, PUEBLO.z, PISTA.x, PISTA.z]];
+  const caminoSeg = [];
   for (let i = 0; i < pos.count; i++) {
     const h = ALT[i]; pos.setY(i, h);
     let k = 0; while (k < pisos.length - 2 && h > pisos[k + 1][0]) k++;
@@ -416,15 +428,7 @@ const marNubes = capaNubes((() => { const r = []; let k = 0; while (r.length < (
 // la cumbre de la finca toca las nubes: un anillo que abraza la montaña (no tapa la casa)
 const nubesFinca = capaNubes(Array.from({ length: MOVIL ? 26 : 44 }, () => { const a = azar() * 6.283, d = 300 + azar() * 900; return [FINCA.x + Math.cos(a) * d, FINCA.y - 140 + azar() * 190, FINCA.z + Math.sin(a) * d, 300 + azar() * 380]; }), false);
 
-/* ───────────── pista de aterrizaje ───────────── */
-{
-  const pg = new THREE.PlaneGeometry(PISTA.largo, PISTA.ancho * 2), puv = pg.attributes.uv; for (let i = 0; i < puv.count; i++) puv.setXY(i, puv.getX(i) * PISTA.largo / 12, puv.getY(i) * PISTA.ancho * 2 / 12); const p = new THREE.Mesh(pg, matTex(TX.tierra)); p.rotation.set(-Math.PI / 2, 0, -PISTA.ang); p.position.set(PISTA.x, PISTA.y + .08, PISTA.z); p.receiveShadow = true; escena.add(p);
-  for (let k = -6; k <= 6; k++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(14, 1), mat(0xe8e0d0)); l.rotation.set(-Math.PI / 2, 0, -PISTA.ang); l.position.set(PISTA.x + Math.cos(PISTA.ang) * k * 50, PISTA.y + .12, PISTA.z + Math.sin(PISTA.ang) * k * 50); escena.add(l); }
-  for (const lado of [-1, 1]) { // mangas de viento
-    const g = new THREE.Group(), m = cil(.08, .08, 7, 0xdddddd); m.position.y = 3.5; const s = cil(.5, .25, 3, 0xe06a2a, 8); s.rotation.z = Math.PI / 2; s.position.set(1.5, 6.8, 0); g.add(m, s);
-    ponerEn(g, PISTA.x + Math.cos(PISTA.ang) * lado * PISTA.largo / 2.2 - Math.sin(PISTA.ang) * 40, PISTA.z + Math.sin(PISTA.ang) * lado * PISTA.largo / 2.2 + Math.cos(PISTA.ang) * 40);
-  }
-}
+/* (ya no hay pista dibujada: la avioneta parte de un claro natural en la montaña) */
 
 /* ───────────── Finca Limphoria: casa de lujo junto a la pista ───────────── */
 const LUZ_CASA = [];
@@ -617,7 +621,7 @@ const fmt = n => 'S/ ' + n.toFixed(2);
 const factorPrecio = () => (E.hora >= 6 && E.hora < 10 ? .88 : 1) * (E.rep >= 70 ? .9 : E.rep < 30 ? 1.15 : 1);
 
 const ENCARGOS = [
-  { id: 'aterriza', t: 'Aterriza en la pista de El Papayo' },
+  { id: 'aterriza', t: 'Aterriza junto al pueblo de El Papayo' },
   { id: 'finca', t: 'Vuela a tu finca en la cumbre de las nubes y aterriza' },
   { id: 'queso', t: 'Compra queso mantecoso en la quesería' },
   { id: 'trueque', t: 'Cambia café por panela con alguien del pueblo' },
@@ -833,7 +837,7 @@ function bajar() {
     const lado = new THREE.Vector3(1, 0, 0).applyQuaternion(avion.quaternion).setY(0).normalize(); J.pos.copy(avion.position).addScaledVector(lado, 8.5); J.pos.y = altura(J.pos.x, J.pos.z); J.vel.set(0, 0, 0);
     camAng.yaw = Math.atan2(lado.x, lado.z); camAng.pitch = .2; camara.position.set(J.pos.x + lado.x * 6, J.pos.y + 3, J.pos.z + lado.z * 6); }
   E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); A.acel = 0;
-  if (enPista(avion.position.x, avion.position.z)) cumplir('aterriza');
+  if (Math.hypot(avion.position.x - PUEBLO.x, avion.position.z - PUEBLO.z) < 500) cumplir('aterriza');
 }
 
 /* ───────────── comercio ───────────── */
@@ -843,7 +847,7 @@ function cercano() {
   for (const t of TIENDAS) { const d = Math.hypot(t.pos.x - J.pos.x, t.pos.z - J.pos.z); if (d < bd) { bd = d; best = { tipo: 'tienda', t }; } }
   if (best) return best; // la tienda tiene prioridad si estás en su puerta
   for (const n of NPCS) { const d = Math.hypot(n.o.position.x - J.pos.x, n.o.position.z - J.pos.z); if (d < bd) { bd = d; best = { tipo: 'npc', n }; } }
-  if (!best && avion.position.distanceTo(J.pos) < 7) best = { tipo: 'avion' };
+  if (!best && avion.position.distanceTo(J.pos) < 9.5) best = { tipo: 'avion' };
   if (!best && !J.burro) for (const a of FAUNA) if (a.tipo === 'burro' && a.g.position.distanceTo(J.pos) < 3.2) { best = { tipo: 'burro', a }; break; }
   return best;
 }
@@ -903,7 +907,7 @@ function dibujarMapa(cv, zoom) {
   if (zoom) { const esc = W / (2400 / CELDA); g.translate(W / 2, W / 2); g.scale(esc, esc); g.translate(-(yo.x + MITAD) / CELDA, -(yo.z + MITAD) / CELDA); g.drawImage(relieve, 0, 0); g.restore(); g.save(); }
   else g.drawImage(relieve, 0, 0, W, W);
   const pto = (x, z, c, r, t) => { let [px, py] = aMapa(x, z, W); if (zoom) { px = W / 2 + (x - yo.x) / 2400 * W; py = W / 2 + (z - yo.z) / 2400 * W; } g.fillStyle = c; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); if (t) { g.fillStyle = '#f4f4f2'; g.font = '500 13px Jost'; g.fillText(t, px + r + 3, py + 4); } };
-  pto(PUEBLO.x, PUEBLO.z, '#d9b46a', zoom ? 4 : 6, !zoom && NOMBRE_PUEBLO); for (const c of CASERIOS) pto(c.x, c.z, '#cfe3c0', zoom ? 2.5 : 4, !zoom && c.nombre); pto(FINCA.x, FINCA.z, '#f4f4f2', zoom ? 4 : 6, !zoom && 'Finca Limphoria'); pto(PISTA.x, PISTA.z, '#f4f4f2', zoom ? 3 : 5, !zoom && 'Pista'); pto(CUMBRE.x, CUMBRE.z, '#e8e0d0', zoom ? 3 : 5, !zoom && `Cumbre ${Math.round(CUMBRE.y)} m`);
+  pto(PUEBLO.x, PUEBLO.z, '#d9b46a', zoom ? 4 : 6, !zoom && NOMBRE_PUEBLO); for (const c of CASERIOS) pto(c.x, c.z, '#cfe3c0', zoom ? 2.5 : 4, !zoom && c.nombre); pto(CUMBRE.x, CUMBRE.z, '#e8e0d0', zoom ? 3 : 5, !zoom && `Cumbre ${Math.round(CUMBRE.y)} m`);
   let [px, py] = zoom ? [W / 2, W / 2] : aMapa(yo.x, yo.z, W); const dir = E.modo === 'avion' ? fwd : new THREE.Vector3(Math.sin(J.yaw), 0, Math.cos(J.yaw)), a = Math.atan2(dir.x, -dir.z);
   g.translate(px, py); g.rotate(a); g.fillStyle = '#ff5a3c'; g.beginPath(); g.moveTo(0, -8); g.lineTo(5, 6); g.lineTo(-5, 6); g.fill(); g.restore();
 }
@@ -912,7 +916,7 @@ function pintarMapaGrande() { dibujarMapa($('#mapa-grande'), false); }
 /* ───────────── HUD ───────────── */
 let avisoT;
 function aviso(t, ms) { const a = $('#aviso'); a.textContent = t; a.hidden = false; clearTimeout(avisoT); if (ms) avisoT = setTimeout(() => a.hidden = true, ms); }
-const nombreZona = (x, z, h) => { if (Math.hypot(x - FINCA.x, z - FINCA.z) < 130) return 'Finca Limphoria'; for (const c of CASERIOS) if (Math.hypot(x - c.x, z - c.z) < c.r + 60) return c.nombre; const sb = SIEMBRAS.find(p => Math.hypot(x - p.x, z - p.z) < Math.max(p.lu, p.lv) / 2); if (sb) return sb.n; const dp = Math.hypot(x - PUEBLO.x, z - PUEBLO.z); if (dp < 260) return NOMBRE_PUEBLO; if (enPista(x, z)) return 'Pista de ' + NOMBRE_PUEBLO; if (h > 2450) return 'Pajonal de las cumbres'; if (h > 1900) return 'Bosque de neblina'; if (h > 900) return 'Cafetales de Lalaquiz'; return 'Valle del río'; };
+const nombreZona = (x, z, h) => { if (Math.hypot(x - FINCA.x, z - FINCA.z) < 130) return 'Finca Limphoria'; for (const c of CASERIOS) if (Math.hypot(x - c.x, z - c.z) < c.r + 60) return c.nombre; const sb = SIEMBRAS.find(p => Math.hypot(x - p.x, z - p.z) < Math.max(p.lu, p.lv) / 2); if (sb) return sb.n; const dp = Math.hypot(x - PUEBLO.x, z - PUEBLO.z); if (dp < 260) return NOMBRE_PUEBLO; if (h > 2450) return 'Pajonal de las cumbres'; if (h > 1900) return 'Bosque de neblina'; if (h > 900) return 'Cafetales de Lalaquiz'; return 'Valle del río'; };
 function actualizarHUD() {
   const yo = E.modo === 'avion' ? avion.position : J.pos, hh = Math.floor(E.hora), mm = Math.floor((E.hora - hh) * 60);
   $('#dinero').textContent = fmt(E.dinero); $('#hora').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${CLIMA.nombre}`;
@@ -1190,7 +1194,7 @@ function pasoAvion(dt) {
     const vVert = -(fwd.y * A.vel - A.caida), alab = Math.abs(Math.asin(clamp(derecha.y, -1, 1))), plano = pendiente(x, z) < .15;
     if (!A.enSuelo && (vVert > 6 || alab > .4 || fwd.y < -.22 || !plano || A.vel > 58)) return choque();
     if (A.enSuelo && !plano && A.vel > 6) return choque();
-    if (!A.enSuelo) { const fi = Math.hypot(x - FINCA.x, z - FINCA.z) < 260; aviso(enPista(x, z) ? 'Buen aterrizaje' : fi ? 'Aterrizaste en tu finca, entre las nubes' : 'Aterrizaje fuera de pista', 1800); if (enPista(x, z)) logro('aterrizaje', 'Manos de piloto'); if (fi) cumplir('finca'); }
+    if (!A.enSuelo) { const fi = Math.hypot(x - FINCA.x, z - FINCA.z) < 260; const pu = Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 500; aviso(fi ? 'Aterrizaste en tu finca, entre las nubes' : pu ? 'Aterrizaste junto a ' + NOMBRE_PUEBLO : 'Buen aterrizaje', 1800); logro('aterrizaje', 'Manos de piloto'); if (pu) cumplir('aterriza'); if (fi) cumplir('finca'); }
     A.enSuelo = true; avion.position.y = suelo + (fwd.y > .02 && A.vel > 28 ? .9 : 0);
     // nivelar sobre el terreno
     const e = new THREE.Euler().setFromQuaternion(avion.quaternion, 'YXZ'); e.z = lerp(e.z, 0, 1 - Math.exp(-dt * 6)); e.x = Math.min(e.x, 0); if (A.vel < 24) e.x = lerp(e.x, 0, 1 - Math.exp(-dt * 4)); avion.quaternion.setFromEuler(e);
@@ -1206,7 +1210,7 @@ function pasoAvion(dt) {
   else if (/[Bb]ajar/.test($('#aviso').textContent) && !/[Aa]teriza/.test($('#aviso').textContent)) $('#aviso').hidden = true;
 }
 function choque() {
-  $('#fundido').style.opacity = 1; jugando = false; aviso('La avioneta se dañó. Volvemos a la pista.', 2200);
+  $('#fundido').style.opacity = 1; jugando = false; aviso('La avioneta se dañó. Volvemos al claro de la montaña.', 2200);
   setTimeout(() => { avionEnPista(); E.modo = 'avion'; $('#fundido').style.opacity = 0; jugando = true; ultimo = performance.now(); }, 1400);
 }
 
@@ -1292,11 +1296,13 @@ let tAcum2 = 0;
 
 /* ───────────── inicio ───────────── */
 cielos(); avionEnPista(); pintarEncargos(); actualizarHUD();
-if (E.modo === 'pie' && E.pos) { J.pos.fromArray(E.pos); jugador.visible = true; } else { E.modo = 'avion'; jugador.visible = false; }
+if (E.modo === 'pie' && E.pos) { J.pos.fromArray(E.pos); jugador.visible = true; }
+else { // empiezas a pie en el claro de la montaña, junto a la avioneta
+  E.modo = 'pie'; const lado = new THREE.Vector3(1, 0, 0).applyQuaternion(avion.quaternion).setY(0).normalize(); J.pos.copy(avion.position).addScaledVector(lado, 8); J.pos.y = altura(J.pos.x, J.pos.z); jugador.visible = true; camAng.yaw = Math.atan2(lado.x, lado.z); }
 requestAnimationFrame(cuadro);
 await texturasListas;
 VEG = crearVegetacion({ escena, renderer, H, F, datos: DATOS_MUNDO, nivel: NIVEL, terrenoColor: TERRENO_COL, tabla: n => TABLA[n] });
-VEG.exclusiones([...COLISION.map(c => ({ x: c.x, z: c.z, w: c.w, d: c.d, c: c.c, s: c.s })), { x: PUEBLO.x, z: PUEBLO.z, w: 31, d: 31, c: 1, s: 0 }, { x: PISTA.x, z: PISTA.z, w: PISTA.largo / 2 + 2, d: PISTA.ancho, c: Math.cos(PISTA.ang), s: -Math.sin(PISTA.ang) }, ...CESPED_EXCLUIR.map(e => ({ ...e, c: 1, s: 0 }))]);
+VEG.exclusiones([...COLISION.map(c => ({ x: c.x, z: c.z, w: c.w, d: c.d, c: c.c, s: c.s })), { x: PUEBLO.x, z: PUEBLO.z, w: 31, d: 31, c: 1, s: 0 }, ...CESPED_EXCLUIR.map(e => ({ ...e, c: 1, s: 0 }))]);
 /* Fase 4: todo lo estático del pueblo y la finca se funde por material y por zona de 400 m.
    Cientos de piezas (paredes, tejas, ventanas, postes) pasan a unas pocas llamadas de dibujo. */
 const firma = m => [m.type, m.color?.getHex(), m.map?.uuid, m.normalMap?.uuid, m.emissive?.getHex(), m.emissiveMap?.uuid, m.emissiveIntensity, m.shininess, m.specular?.getHex(), m.side, m.flatShading, m.alphaTest, m.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey ? '' : m.uuid].join('/');
