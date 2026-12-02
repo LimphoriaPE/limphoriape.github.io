@@ -54,3 +54,9 @@ Se juega en https://limphoriape.github.io/juego/
 - **Clima**: despejado, nublado, llovizna, lluvia y neblina, con cambios cada pocos minutos.
 - **Burro** junto a la finca para montar.
 - Tocar el minimapa abre el mapa grande.
+
+## Versión 3.2: inicio limpio y avioneta realista
+- La pantalla de inicio solo muestra la marca Limphoria (taza y letras, como la portada de la web) con **Jugar** y **Ajustes**.
+- **Avioneta realista** (por defecto): el motor lo manejas tú con una palanca a la derecha (en PC: Shift sube, Ctrl baja). Hay que coger unos 100 km/h y levantar la nariz para despegar; las alas no se nivelan solas tan rápido; en virajes cerrados se pierde altura; botón de **Frenos** (B o Espacio en PC); timón con Q/E. El modo **Sencillo** sigue disponible en Ajustes.
+- **Inclinar el celular** (Ajustes → Controles en el celular): girar el teléfono como un volante gira la avioneta e inclinarlo hacia ti sube la nariz. El botón **Centrar** guarda tu posición cómoda. En iPhone el teléfono pide permiso la primera vez.
+- Opción para **invertir subir/bajar**, como en un avión real.

@@ -22,19 +22,11 @@
 <!-- pantalla de inicio -->
 <section id="inicio" class="inicio">
   <div class="inicio-in">
-    <p class="sello">Limphoria</p>
-    <h1>Vuelo de Origen</h1>
-    <p class="frase">Origen sin filtro</p>
-    <p class="lugar">Lalaquiz · Huancabamba · Piura · Perú<br><span>Relieve real · 12 × 12 km</span></p>
-    <button id="despegar" class="boton-oro" disabled>Cargando el territorio…</button>
-    <button id="btn-ajustes" class="boton-sec" type="button">Ajustes de calidad</button>
-    <details class="controles-ayuda"><summary>Controles</summary>
-      <div><b>Una sola tecla de acción: E</b> (o «Usar» en el celular) sirve para todo: subir y bajar de la avioneta, montar y bajar del burro, hablar y comerciar.</div>
-      <div><b>A pie y montado</b> WASD o flechas moverse · Shift correr · Espacio saltar · C agacharse · V 1ª/3ª persona · M mapa (o toca el minimapa) · I alforja</div>
-      <div><b>Nadando</b> WASD nadar · C o Ctrl bucear · Espacio subir · bajo el agua vas hacia donde miras · 40 s de aire</div>
-      <div><b>Avioneta</b> W o ↑ despegar y subir · S o ↓ bajar · A/D girar · Shift turbo · el motor se maneja solo</div>
-      <div><b>Celular</b> en horizontal: joystick a la izquierda, arrastra a la derecha para mirar, botones en pantalla.</div>
-    </details>
+    <h1 class="marca-inicio"><span class="logo-taza" aria-hidden="true"></span><span class="logo-nombre" aria-hidden="true"></span><span class="oculto">Limphoria</span></h1>
+    <div class="inicio-botones">
+      <button id="despegar" class="boton-oro" disabled>Cargando…</button>
+      <button id="btn-ajustes" class="boton-sec" type="button">Ajustes</button>
+    </div>
   </div>
 </section>
 
@@ -94,6 +86,13 @@
   <label class="aj-fila"><span>Calidad gráfica</span>
     <select id="aj-calidad"><option value="auto">Automática</option><option value="baja">Baja · celulares sencillos</option><option value="media">Media</option><option value="alta">Alta</option><option value="ultra">Ultra · PC potente</option></select></label>
   <p id="aj-info" class="aj-info"></p>
+  <label class="aj-fila"><span>Manejo de la avioneta</span>
+    <select id="aj-vuelo"><option value="real">Realista · palanca de motor</option><option value="sencillo">Sencillo · el motor va solo</option></select></label>
+  <label class="aj-fila aj-tactil"><span>Controles en el celular</span>
+    <select id="aj-mando"><option value="botones">Botones y joystick</option><option value="inclinar">Inclinar el celular</option></select></label>
+  <p class="aj-info aj-tactil" id="aj-mando-info">Inclina el celular a los lados para girar y hacia ti para subir la nariz.</p>
+  <button id="aj-calibrar" class="boton-sec aj-tactil" type="button" hidden>Calibrar posición</button>
+  <label class="aj-fila aj-check"><input type="checkbox" id="aj-invertir"> <span>Invertir subir/bajar (como un avión real)</span></label>
   <label class="aj-fila aj-check"><input type="checkbox" id="aj-fps"> <span>Mostrar FPS en pantalla</span></label>
   <p id="aj-nota" class="aj-nota" hidden>Este nivel usa otro detalle de relieve. <button id="aj-recargar" class="boton-sec" type="button">Recargar ahora</button></p>
 </aside>
@@ -101,7 +100,8 @@
 <!-- ayuda de teclas en PC -->
 <div id="teclas" class="teclas" hidden>
   <div class="t-pie"><span><kbd>W A S D</kbd>Moverse</span><span><kbd>E</kbd>Usar</span><span><kbd>Espacio</kbd>Saltar · subir</span><span><kbd>Shift</kbd>Correr</span><span><kbd>C</kbd>Agachar · bucear</span><span><kbd>M</kbd>Mapa</span></div>
-  <div class="t-aire"><span><kbd>W</kbd>Subir</span><span><kbd>S</kbd>Bajar</span><span><kbd>A D</kbd>Girar</span><span><kbd>Shift</kbd>Turbo</span><span><kbd>E</kbd>Bajar</span><span><kbd>C</kbd>Cámara</span></div>
+  <div class="t-aire t-real"><span><kbd>Shift</kbd><kbd>Ctrl</kbd>Motor + / −</span><span><kbd>W S</kbd>Nariz</span><span><kbd>A D</kbd>Alabeo</span><span><kbd>Q E</kbd>Timón</span><span><kbd>B</kbd>Frenos</span><span><kbd>F</kbd>Bajar</span><span><kbd>C</kbd>Cámara</span></div>
+  <div class="t-aire t-sencillo"><span><kbd>W</kbd>Subir</span><span><kbd>S</kbd>Bajar</span><span><kbd>A D</kbd>Girar</span><span><kbd>Shift</kbd>Turbo</span><span><kbd>E</kbd>Bajar</span><span><kbd>C</kbd>Cámara</span></div>
 </div>
 
 <!-- controles táctiles -->
@@ -112,10 +112,11 @@
     <button data-k="vista" class="b-vista mini"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg><span>Vista</span></button><button data-k="inv" class="b-inv mini"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Alforja</span></button><button data-k="mapa" class="b-mapa mini"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Mapa</span></button>
   </div>
   <div class="botones en-vuelo">
-    <button data-k="turbo" class="b-turbo grande"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17l7-7 7 7M5 11l7-7 7 7"/></svg><span>Turbo</span></button><button data-k="usar" class="b-usar "><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg><span>Bajar</span></button><button data-k="camara" class="b-camara "><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7l1.5-3h4l1.5 3"/></svg><span>Cámara</span></button>
+    <button data-k="turbo" class="b-turbo grande"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17l7-7 7 7M5 11l7-7 7 7"/></svg><span>Turbo</span></button><button data-k="frenos" class="b-frenos grande"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/></svg><span>Frenos</span></button><button data-k="usar" class="b-usar "><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg><span>Bajar</span></button><button data-k="camara" class="b-camara "><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7l1.5-3h4l1.5 3"/></svg><span>Cámara</span></button>
     <button data-k="mapa" class="b-mapa mini"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Mapa</span></button>
   </div>
-  <div id="acel-t" class="acel-t" role="slider" aria-label="Acelerador"><i></i><b>0%</b><span>Acelerar</span></div>
+  <div id="acel-t" class="palanca" role="slider" aria-label="Palanca del motor" aria-valuemin="0" aria-valuemax="100"><b>0%</b><div class="pal-riel"><i></i><u></u><em></em></div><span>Motor</span></div>
+  <button id="centrar" class="centrar" type="button" hidden>Centrar</button>
 </div>
 <div id="girar" class="girar"><p>Gira tu teléfono<br><small>Vuelo de Origen se juega en horizontal</small></p></div>
 

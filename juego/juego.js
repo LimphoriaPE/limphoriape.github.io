@@ -735,6 +735,33 @@ const JOY = { x: 0, y: 0, id: null };
   j.addEventListener('pointerup', soltar); j.addEventListener('pointercancel', soltar);
   function mover(e) { const r = j.getBoundingClientRect(), dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2), m = Math.min(1, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); JOY.x = Math.cos(a) * m; JOY.y = Math.sin(a) * m; p.style.transform = `translate(${JOY.x * 44}px,${JOY.y * 44}px)`; }
 }
+// opciones de manejo (se guardan en el navegador)
+const OPC = (() => { try { return Object.assign({ vuelo: 'real', mando: 'botones', invertir: false }, JSON.parse(localStorage.getItem('limphoria-opc')) || {}); } catch { return { vuelo: 'real', mando: 'botones', invertir: false }; } })();
+const guardarOpc = () => { try { localStorage.setItem('limphoria-opc', JSON.stringify(OPC)); } catch {} };
+// inclinar el celular: la gravedad, pasada a coordenadas de pantalla, da el giro (como un volante) y la nariz (hacia ti = subir)
+const INCL = { on: false, x: 0, y: 0, p0: 0, s: 1, g: null, pend: false };
+addEventListener('devicemotion', e => {
+  const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
+  const th = (screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180;
+  INCL.g = [a.x * Math.cos(th) - a.y * Math.sin(th), a.x * Math.sin(th) + a.y * Math.cos(th), a.z];
+  if (INCL.pend) calibrar();
+});
+function calibrar() { if (!INCL.g) { INCL.pend = true; return; } const [, sy, sz] = INCL.g; INCL.s = sy < 0 ? -1 : 1; INCL.p0 = Math.atan2(sz * INCL.s, sy * INCL.s); INCL.pend = false; }
+function leerInclinacion() {
+  if (!INCL.on || !INCL.g) { INCL.x = INCL.y = 0; return; }
+  const [sx, sy, sz] = INCL.g.map(v => v * INCL.s), dz = (v, d, m) => Math.sign(v) * clamp((Math.abs(v) - d) / (m - d), 0, 1);
+  INCL.x = dz(Math.atan2(sx, sy), .05, .6); INCL.y = -dz(Math.atan2(sz, sy) - INCL.p0, .06, .5);
+}
+async function pedirInclinacion() {
+  const DM = window.DeviceMotionEvent; if (!DM) return false;
+  if (typeof DM.requestPermission === 'function') { try { return (await DM.requestPermission()) === 'granted'; } catch { return false; } }
+  return true;
+}
+function aplicarOpc() {
+  INCL.on = TACTIL && OPC.mando === 'inclinar';
+  const t = $('#tactil'); t.classList.toggle('real', OPC.vuelo === 'real'); t.classList.toggle('inclinar', INCL.on);
+  $('#teclas').classList.toggle('real', OPC.vuelo === 'real'); $('#centrar').hidden = !INCL.on;
+}
 const BOT = {};
 document.querySelectorAll('#tactil button').forEach(b => {
   b.addEventListener('pointerdown', e => { e.preventDefault(); BOT[b.dataset.k] = true; navigator.vibrate?.(12); ({ salto: () => T.Space = true, turbo: () => {}, agachar: () => tecla('KeyC'), usar: () => tecla('usar'), vista: () => tecla('KeyV'), inv: () => tecla('KeyI'), mapa: () => tecla('KeyM'), camara: () => tecla('KeyC') })[b.dataset.k]?.(); });
@@ -742,7 +769,8 @@ document.querySelectorAll('#tactil button').forEach(b => {
 });
 { // acelerador táctil vertical
   const t = $('#acel-t'); let id = null;
-  const mover = e => { const r = t.getBoundingClientRect(); A.acel = clamp(1 - (e.clientY - r.top) / r.height, 0, 1); };
+  const riel = t.querySelector('.pal-riel');
+  const mover = e => { const r = riel.getBoundingClientRect(); let v = clamp(1 - (e.clientY - r.top) / r.height, 0, 1); if (v < .04) v = 0; if (Math.abs(v - A.acel) > .1) navigator.vibrate?.(6); A.acel = v; };
   t.addEventListener('pointerdown', e => { id = e.pointerId; t.setPointerCapture(id); mover(e); navigator.vibrate?.(10); });
   t.addEventListener('pointermove', e => e.pointerId === id && mover(e));
   t.addEventListener('pointerup', () => id = null); t.addEventListener('pointercancel', () => id = null);
@@ -763,7 +791,7 @@ function tecla(k) {
     if (k === 'KeyP') modoFoto = !modoFoto;
   } else {
     if (k === 'KeyC') A.cam = (A.cam + 1) % 2;
-    if (k === 'KeyE' || k === 'KeyF' || k === 'Enter' || k === 'usar') { if (A.enSuelo && A.vel < 3) bajar(); else aviso('Aterriza y frena para bajar', 1600); }
+    if ((k === 'KeyE' && OPC.vuelo !== 'real') || k === 'KeyF' || k === 'Enter' || k === 'usar') { if (A.enSuelo && A.vel < 3) bajar(); else aviso('Aterriza y frena para bajar', 1600); }
   }
 }
 let modoFoto = false;
@@ -771,7 +799,8 @@ function montar(a) { J.burro = a; a.montado = true; J.agachado = false; aviso('M
 function desmontar() { const a = J.burro; if (!a) return; a.montado = false; a.dest.copy(a.g.position); a.base.copy(a.g.position); J.burro = null; J.pos.x += Math.cos(J.yaw) * 1.4; J.pos.z -= Math.sin(J.yaw) * 1.4; jugador.position.y = J.pos.y; }
 
 /* ───────────── subir y bajar ───────────── */
-function subir() { E.modo = 'avion'; jugador.visible = false; $('#vuelo').hidden = false; $('#tactil').classList.add('en-aire'); $('#teclas').classList.add('en-aire'); document.exitPointerLock?.(); aviso(TACTIL ? 'Joystick arriba: despegar y subir · a los lados: girar' : 'W o ↑ despega y sube · S baja · A/D gira · Shift turbo · E bajar', 4200); }
+function subir() { E.modo = 'avion'; jugador.visible = false; $('#vuelo').hidden = false; $('#tactil').classList.add('en-aire'); $('#teclas').classList.add('en-aire'); document.exitPointerLock?.(); aplicarOpc(); if (INCL.on) calibrar();
+  aviso(OPC.vuelo === 'real' ? (TACTIL ? (INCL.on ? 'Sube la palanca del motor y, pasando 100 km/h, inclina el celular hacia ti para despegar' : 'Sube la palanca del motor y, pasando 100 km/h, joystick arriba para despegar') : 'Shift sube el motor · pasando 100 km/h sube la nariz con ' + (OPC.invertir ? 'S' : 'W') + ' · B frenos') : (TACTIL ? 'Joystick arriba: despegar y subir · a los lados: girar' : 'W o ↑ despega y sube · S baja · A/D gira · Shift turbo · E bajar'), 4800); }
 function bajar() {
   { // bajas por el costado izquierdo, lejos del ala, y la cámara mira desde afuera
     const lado = new THREE.Vector3(1, 0, 0).applyQuaternion(avion.quaternion).setY(0).normalize(); J.pos.copy(avion.position).addScaledVector(lado, 8.5); J.pos.y = altura(J.pos.x, J.pos.z); J.vel.set(0, 0, 0);
@@ -961,6 +990,20 @@ function pintarAjustes() {
   $('#aj-recargar').addEventListener('click', () => location.reload());
   const verFps = (() => { try { return localStorage.getItem('limphoria-fps') === '1'; } catch { return false; } })(); $('#aj-fps').checked = verFps; $('#fps').hidden = !verFps;
   $('#aj-fps').addEventListener('change', e => { $('#fps').hidden = !e.target.checked; try { localStorage.setItem('limphoria-fps', e.target.checked ? '1' : '0'); } catch {} });
+  { // manejo de la avioneta
+    const v = $('#aj-vuelo'), m = $('#aj-mando'), iv = $('#aj-invertir'), cal = $('#aj-calibrar');
+    v.value = OPC.vuelo; m.value = OPC.mando; iv.checked = OPC.invertir; cal.hidden = OPC.mando !== 'inclinar';
+    document.querySelectorAll('.aj-tactil').forEach(el => { if (!TACTIL) el.hidden = true; });
+    v.addEventListener('change', () => { OPC.vuelo = v.value; guardarOpc(); aplicarOpc(); });
+    iv.addEventListener('change', () => { OPC.invertir = iv.checked; guardarOpc(); });
+    m.addEventListener('change', async () => {
+      if (m.value === 'inclinar' && !(await pedirInclinacion())) { m.value = 'botones'; $('#aj-mando-info').textContent = 'Tu celular no dio permiso para usar la inclinación.'; }
+      OPC.mando = m.value; guardarOpc(); aplicarOpc(); cal.hidden = OPC.mando !== 'inclinar'; if (INCL.on) calibrar();
+    });
+    cal.addEventListener('click', () => { calibrar(); cal.textContent = 'Listo · posición guardada'; setTimeout(() => cal.textContent = 'Calibrar posición', 1600); });
+    $('#centrar').addEventListener('click', async () => { if (!INCL.g) await pedirInclinacion(); calibrar(); navigator.vibrate?.(15); aviso('Posición centrada', 1000); });
+    aplicarOpc();
+  }
   for (const b of ['#btn-ajustes', '#hud-ajustes']) $(b).addEventListener('click', () => abrir('#ajustes', pintarAjustes));
 }
 
@@ -1057,15 +1100,31 @@ function pasoAvion(dt) {
   // controles
   // modo sencillo: arriba = subir, abajo = bajar, izquierda/derecha = girar. El motor se maneja solo:
   // en tierra, arriba acelera y despega; en el aire va a crucero (Shift o «Turbo» más rápido, Ctrl más lento).
-  const sube = (pulsado('KeyW') || pulsado('ArrowUp') ? 1 : 0) - (pulsado('KeyS') || pulsado('ArrowDown') ? 1 : 0) - JOY.y;
-  let p = sube, r = (pulsado('KeyA') || pulsado('ArrowLeft') ? 1 : 0) - (pulsado('KeyD') || pulsado('ArrowRight') ? 1 : 0) - JOY.x, y = 0;
-  const gp = navigator.getGamepads?.()[0]; if (gp) { p -= gp.axes[1] || 0; r -= gp.axes[0] || 0; }
+  const REAL = OPC.vuelo === 'real', inv = OPC.invertir ? -1 : 1; leerInclinacion();
+  const gp = navigator.getGamepads?.()[0];
+  let sube = ((pulsado('KeyW') || pulsado('ArrowUp') ? 1 : 0) - (pulsado('KeyS') || pulsado('ArrowDown') ? 1 : 0) - JOY.y - (gp ? gp.axes[1] || 0 : 0)) * inv + INCL.y;
+  let r = (pulsado('KeyA') || pulsado('ArrowLeft') ? 1 : 0) - (pulsado('KeyD') || pulsado('ArrowRight') ? 1 : 0) - JOY.x - (gp ? gp.axes[0] || 0 : 0) + INCL.x, y = 0;
+  sube = clamp(sube, -1, 1); r = clamp(r, -1, 1);
   const turbo = pulsado('ShiftLeft') || pulsado('ShiftRight') || pulsado('Space') || BOT.turbo || (gp?.buttons[7]?.value > .5), lento = pulsado('ControlLeft') || pulsado('ControlRight') || (gp?.buttons[6]?.value > .5);
-  const objetivo = A.enSuelo ? (sube > .2 || turbo ? 1 : sube < -.2 ? 0 : A.vel > 3 ? A.acel : 0) : turbo ? 1 : lento ? .4 : .72;
-  A.acel = lerp(A.acel, objetivo, 1 - Math.exp(-dt * (A.enSuelo && objetivo === 0 ? 4 : 1.2)));
-  if (A.enSuelo) { y = r; if (sube < -.2) A.vel = Math.max(0, A.vel - dt * 9); } // en tierra: girar es timón y abajo frena
-  if (A.enSuelo && A.vel < 1 && sube <= .2 && !turbo) aviso(TACTIL ? 'Empuja el joystick hacia arriba para despegar' : 'Mantén W o ↑ para despegar', 1800);
-  $('#acel-t i').style.height = (A.acel * 100) + '%'; $('#acel-t b').textContent = Math.round(A.acel * 100) + '%';
+  let frenos = false;
+  if (REAL) {
+    // simulador: el motor es tuyo (palanca, Shift/Ctrl o gatillos); los mandos tienen inercia como una avioneta de verdad
+    A.acel = clamp(A.acel + ((turbo && !pulsado('Space') ? 1 : 0) - (lento ? 1 : 0)) * dt * .7, 0, 1);
+    frenos = BOT.frenos || pulsado('KeyB') || pulsado('Space') || (gp?.buttons[0]?.pressed);
+    y = (pulsado('KeyQ') ? 1 : 0) - (pulsado('KeyE') ? 1 : 0);
+    A.cp = lerp(A.cp || 0, sube, 1 - Math.exp(-dt * 4)); A.cr = lerp(A.cr || 0, r, 1 - Math.exp(-dt * 4));
+    sube = A.cp; r = A.cr;
+    if (A.enSuelo && A.vel < 1 && A.acel < .1) aviso(TACTIL ? 'Sube la palanca del motor para rodar' : 'Mantén Shift para subir el motor', 1800);
+  } else {
+    // modo sencillo: arriba = subir, abajo = bajar, izquierda/derecha = girar; el motor se maneja solo
+    const objetivo = A.enSuelo ? (sube > .2 || turbo ? 1 : sube < -.2 ? 0 : A.vel > 3 ? A.acel : 0) : turbo ? 1 : lento ? .4 : .72;
+    A.acel = lerp(A.acel, objetivo, 1 - Math.exp(-dt * (A.enSuelo && objetivo === 0 ? 4 : 1.2)));
+    if (A.enSuelo && sube < -.2) frenos = true;
+    if (A.enSuelo && A.vel < 1 && sube <= .2 && !turbo) aviso(TACTIL ? 'Empuja el joystick hacia arriba para despegar' : 'Mantén W o ↑ para despegar', 1800);
+  }
+  let p = sube;
+  if (A.enSuelo) { y = clamp(y + r, -1, 1); if (frenos) A.vel = Math.max(0, A.vel - dt * (REAL ? 11 : 9)); } // en tierra: girar es la rueda de nariz
+  $('#acel-t i').style.height = (A.acel * 100) + '%'; $('#acel-t em').style.bottom = (A.acel * 100) + '%'; $('#acel-t b').textContent = Math.round(A.acel * 100) + '%';
   fwd.set(0, 0, 1).applyQuaternion(avion.quaternion); arriba.set(0, 1, 0).applyQuaternion(avion.quaternion); derecha.set(1, 0, 0).applyQuaternion(avion.quaternion);
   const autoridad = clamp(A.vel / 30, 0, 1), pitchA = Math.asin(clamp(fwd.y, -1, 1));
   // velocidad: empuje − arrastre − gravedad en la trayectoria
@@ -1073,19 +1132,23 @@ function pasoAvion(dt) {
   if (A.enSuelo) {
     // rodaje: solo timón y levantar la nariz cuando hay velocidad
     tmpQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), y * dt * .8 * clamp(A.vel / 8, .2, 1)); avion.quaternion.premultiply(tmpQ);
-    if (A.vel > 30 && p >= 0 && fwd.y < .12) { tmpQ.setFromAxisAngle(derecha, -dt * .25); avion.quaternion.premultiply(tmpQ); } // rota solo al llegar a velocidad
+    if (REAL) { if (A.vel > 27 && p > .25 && fwd.y < .2) { tmpQ.setFromAxisAngle(derecha, -dt * .32 * p); avion.quaternion.premultiply(tmpQ); } } // rotación: tú levantas la nariz
+    else if (A.vel > 30 && p >= 0 && fwd.y < .12) { tmpQ.setFromAxisAngle(derecha, -dt * .25); avion.quaternion.premultiply(tmpQ); } // rota solo al llegar a velocidad
   } else {
-    if (p > 0 && fwd.y > .42) p = 0; if (p < 0 && fwd.y < -.5) p = 0; // límites de cabeceo (arcade)
-    tmpQ.setFromAxisAngle(derecha, -p * dt * .6 * autoridad); avion.quaternion.premultiply(tmpQ);
-    if (Math.abs(p) < .1) { tmpQ.setFromAxisAngle(derecha, (fwd.y - .04) * dt * .6); avion.quaternion.premultiply(tmpQ); } // sin mando, la nariz vuelve a un ascenso suave
-    if ((r > 0 && derecha.y < -.75) || (r < 0 && derecha.y > .75)) r = 0; // alabeo máximo ~50°
-    tmpQ.setFromAxisAngle(fwd, -r * dt * 1.2 * autoridad); avion.quaternion.premultiply(tmpQ);
-    // arcade amable: sin mando, las alas vuelven a nivel y la nariz no pasa de ~28°
-    if (Math.abs(r) < .1) { tmpQ.setFromAxisAngle(fwd, -Math.asin(clamp(derecha.y, -1, 1)) * dt * 1.4); avion.quaternion.premultiply(tmpQ); }
-    const alabeo = Math.asin(clamp(derecha.y, -1, 1)); // viraje coordinado
-    tmpQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (y * .5 - alabeo * 1.1) * dt * autoridad); avion.quaternion.premultiply(tmpQ);
+    const lim = REAL ? [.7, -.7, .94] : [.42, -.5, .75];
+    if (p > 0 && fwd.y > lim[0]) p = 0; if (p < 0 && fwd.y < lim[1]) p = 0; // límites de cabeceo
+    tmpQ.setFromAxisAngle(derecha, -p * dt * (REAL ? .75 : .6) * autoridad); avion.quaternion.premultiply(tmpQ);
+    if (Math.abs(p) < .1) { tmpQ.setFromAxisAngle(derecha, (fwd.y - .04) * dt * (REAL ? .12 : .6)); avion.quaternion.premultiply(tmpQ); } // estabilidad: la nariz busca un ascenso suave
+    if ((r > 0 && derecha.y < -lim[2]) || (r < 0 && derecha.y > lim[2])) r = 0; // alabeo máximo
+    tmpQ.setFromAxisAngle(fwd, -r * dt * (REAL ? 1.05 : 1.2) * autoridad); avion.quaternion.premultiply(tmpQ);
+    // sin mando, las alas vuelven a nivel (en realista, despacio, como el diedro de una avioneta)
+    if (Math.abs(r) < .1) { tmpQ.setFromAxisAngle(fwd, -Math.asin(clamp(derecha.y, -1, 1)) * dt * (REAL ? .3 : 1.4)); avion.quaternion.premultiply(tmpQ); }
+    const alabeo = Math.asin(clamp(derecha.y, -1, 1)); // viraje coordinado + timón
+    tmpQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (y * (REAL ? .3 : .5) - alabeo * 1.1) * dt * autoridad); avion.quaternion.premultiply(tmpQ);
+    // en virajes cerrados se pierde altura si no tiras de la nariz
+    if (REAL) avion.position.y -= Math.abs(alabeo) * Math.abs(alabeo) * 3 * dt;
     // pérdida: si va lento la nariz cae
-    if (A.vel < PERDIDA) { tmpQ.setFromAxisAngle(derecha, dt * .7 * (1 - A.vel / PERDIDA)); avion.quaternion.premultiply(tmpQ); }
+    if (A.vel < PERDIDA) { tmpQ.setFromAxisAngle(derecha, dt * (REAL ? 1.1 : .7) * (1 - A.vel / PERDIDA)); avion.quaternion.premultiply(tmpQ); }
     // turbulencia leve sobre las crestas
     const sobre = avion.position.y - altura(avion.position.x, avion.position.z); if (sobre < 220 && A.vel > 20) { tmpQ.setFromAxisAngle(fwd, Math.sin(tiempo * 7.3) * .004); avion.quaternion.premultiply(tmpQ); }
   }
@@ -1113,7 +1176,7 @@ function pasoAvion(dt) {
   if (A.cam === 0) { tmp.copy(fwd).setY(0).normalize(); objetivoCam.copy(avion.position).addScaledVector(tmp, -16).add(new THREE.Vector3(0, 4.5, 0)); objetivoCam.y = Math.max(objetivoCam.y, altura(objetivoCam.x, objetivoCam.z) + 1); camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * 5)); camara.up.set(0, 1, 0).lerp(arriba, .35).normalize(); tmp.copy(avion.position).addScaledVector(fwd, 12); camara.lookAt(tmp); }
   else { camara.position.copy(avion.position).addScaledVector(arriba, 2.6).addScaledVector(fwd, 1.1); camara.quaternion.copy(avion.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0))); }
   if (A.enSuelo && A.vel < 3) aviso(TACTIL ? 'Toca «Bajar» para salir de la avioneta' : 'Presiona E para bajar');
-  else if (!A.enSuelo && /bajar/.test($('#aviso').textContent)) $('#aviso').hidden = true;
+  else if (/[Bb]ajar/.test($('#aviso').textContent) && !/[Aa]teriza/.test($('#aviso').textContent)) $('#aviso').hidden = true;
 }
 function choque() {
   $('#fundido').style.opacity = 1; jugando = false; aviso('La avioneta se dañó. Volvemos a la pista.', 2200);
@@ -1270,8 +1333,9 @@ if (!forzada() && guardada() === 'auto') { // prueba de 3 s con la escena de ini
   await new Promise(r => setTimeout(r, 1200)); CAL.muestras = []; await new Promise(r => setTimeout(r, 3000));
   const r = ajustarPorPrueba(NIVEL, CAL.muestras, MOVIL); CAL.muestras = null; CAL.prueba = r; if (r.nivel !== NIVEL) aplicarCalidad(r.nivel);
 }
-const btn = $('#despegar'); btn.disabled = false; btn.textContent = E.pos || Object.keys(E.encargos).length ? 'Continuar' : 'Despegar';
+const btn = $('#despegar'); btn.disabled = false; btn.textContent = 'Jugar';
 btn.addEventListener('click', async () => {
+  if (TACTIL && OPC.mando === 'inclinar' && !INCL.g) pedirInclinacion();
   audio(); $('#inicio').classList.add('fuera'); setTimeout(() => $('#inicio').hidden = true, 1200);
   $('#hud').hidden = false; $('#teclas').hidden = TACTIL; if (TACTIL) { $('#tactil').hidden = false; // pantalla completa y horizontal sin bloquear el arranque si el teléfono no responde
     Promise.resolve().then(() => document.documentElement.requestFullscreen?.()).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); }
@@ -1281,5 +1345,5 @@ btn.addEventListener('click', async () => {
 });
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
-window.__juego = { cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
+window.__juego = { OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

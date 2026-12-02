@@ -11,13 +11,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* inicio */
 .inicio{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,rgba(10,10,10,.15),rgba(10,10,10,.65));text-align:center;padding:20px;transition:opacity 1.2s}
 .inicio.fuera{opacity:0;pointer-events:none}
-.sello{margin:0;font:700 18px Overlock,sans-serif;letter-spacing:.4em;text-transform:uppercase;color:var(--oro)}
-.inicio h1{margin:6px 0 0;font:900 clamp(44px,8vw,110px)/.95 Overlock,sans-serif;letter-spacing:-.02em;text-shadow:0 4px 40px rgba(0,0,0,.4)}
-.frase{margin:10px 0 0;font:italic 400 clamp(20px,2.4vw,30px) "Bodoni Moda",serif}
-.lugar{margin:18px 0 26px;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:rgba(244,244,242,.8)}.lugar span{color:var(--oro)}
-.controles-ayuda{margin:22px auto 0;max-width:640px;font-size:13px;color:rgba(244,244,242,.85);text-align:left;background:rgba(10,10,10,.45);border:1px solid var(--linea);border-radius:12px;padding:10px 16px}
-.controles-ayuda summary{cursor:pointer;letter-spacing:.2em;text-transform:uppercase;font-size:11px;text-align:center}
-.controles-ayuda div{margin-top:8px}.controles-ayuda b{color:var(--oro);font-weight:500}
 /* HUD */
 .hud-sup{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;flex-wrap:wrap}
 .chip{padding:7px 14px;border-radius:999px;background:rgba(10,10,10,.55);box-shadow:inset 0 0 0 1px rgba(255,210,122,.25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--linea);font-size:13px;letter-spacing:.04em}
@@ -71,17 +64,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 #tactil .botones .mini{width:46px;height:46px;font-size:0}#tactil .botones .mini svg{width:20px;height:20px}
 #tactil .a-pie .b-vista{right:4px;bottom:150px}#tactil .a-pie .b-inv{right:56px;bottom:144px}#tactil .a-pie .b-mapa{right:150px;bottom:92px}
 #tactil .en-vuelo .b-usar{right:108px;bottom:10px}#tactil .en-vuelo .b-camara{right:84px;bottom:84px}#tactil .en-vuelo .b-mapa{right:6px;bottom:108px}
-#tactil .en-vuelo{display:none}#tactil.en-aire .a-pie{display:none}#tactil.en-aire .en-vuelo{display:block}#tactil.en-aire .acel-t{display:none!important}
+#tactil .en-vuelo{display:none}#tactil.en-aire .a-pie{display:none}#tactil.en-aire .en-vuelo{display:block}
 /* PC: teclas en redondo abajo a la izquierda */
 .teclas{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:16px;display:flex;font:500 12px Jost,sans-serif;color:rgba(255,255,255,.85);pointer-events:none}
-.teclas>div{display:flex;flex-wrap:wrap;gap:8px 14px;max-width:560px}.teclas .t-aire{display:none}.teclas.en-aire .t-aire{display:flex}.teclas.en-aire .t-pie{display:none}
+.teclas>div{display:flex;flex-wrap:wrap;gap:8px 14px;max-width:560px}.teclas .t-aire{display:none}.teclas.en-aire .t-pie{display:none}
 .teclas span{display:flex;align-items:center;gap:7px;padding:4px 12px 4px 4px;border-radius:999px;background:rgba(12,12,16,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .teclas kbd{min-width:28px;height:28px;padding:0 9px;display:grid;place-items:center;border-radius:999px;background:var(--aro);color:#1a0f08;font:700 11px Jost,sans-serif;box-shadow:0 2px 8px rgba(255,120,80,.35)}
 @media (pointer:coarse){.teclas{display:none!important}}
-.acel-t{display:none}
-#tactil.en-aire .acel-t{display:block;position:fixed;right:calc(max(16px,env(safe-area-inset-right)) + 182px);bottom:max(16px,env(safe-area-inset-bottom));width:64px;height:min(200px,calc(100svh - 150px));border-radius:16px;border:1px solid var(--oro);background:rgba(10,10,10,.45);overflow:hidden;touch-action:none}
-.acel-t i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,rgba(217,180,106,.85),rgba(217,180,106,.35))}
-.acel-t b{position:absolute;left:0;right:0;top:8px;text-align:center;font:500 13px Jost}.acel-t span{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:10px;letter-spacing:.06em}
 .girar{display:none}
 @media (orientation:portrait) and (pointer:coarse){.girar{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--negro);text-align:center;font:700 26px Overlock,sans-serif}.girar small{font:300 14px Jost;color:var(--gris)}}
 @media (max-height:500px){.encargos{display:none}#minimapa{width:110px;height:110px}.chip{padding:5px 10px;font-size:12px}}
@@ -99,3 +88,33 @@ body:has(.panel:not([hidden])) #tactil{display:none}
 .aj-fila{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px 0}.aj-fila select{flex:1;max-width:240px;padding:8px 10px;border-radius:8px;background:#151515;color:#f4f4f0;border:1px solid rgba(255,255,255,.2);font:inherit}
 .aj-check{justify-content:flex-start}.aj-info{white-space:pre-line;font-size:12px;line-height:1.55;opacity:.75;margin:6px 0 10px}.aj-nota{font-size:13px}
 .fps{position:fixed;left:14px;bottom:max(14px,env(safe-area-inset-bottom));font:500 12px Jost,sans-serif;color:#f4f4f0;background:rgba(0,0,0,.45);padding:4px 9px;border-radius:999px;pointer-events:none;z-index:5}
+
+/* inicio: solo la marca, como la escena 1 de la web */
+.marca-inicio{margin:0;display:flex;flex-direction:column;align-items:center;color:var(--hueso);filter:drop-shadow(0 6px 30px rgba(0,0,0,.45))}
+.logo-taza,.logo-nombre{display:block;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.logo-taza{--m:url(../img/logo-taza.png);aspect-ratio:335/406;height:clamp(54px,9vh,104px);margin-bottom:.6em}
+.logo-nombre{--m:url(../img/logo-nombre.png);aspect-ratio:955/218;width:min(78vw,720px)}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.inicio-botones{margin-top:clamp(26px,6vh,54px);display:flex;flex-direction:column;align-items:center;gap:12px}
+.inicio-botones button{min-width:220px}
+@media (max-height:480px){.logo-taza{height:48px;margin-bottom:.4em}.logo-nombre{width:min(60vw,460px)}.inicio-botones{margin-top:20px;flex-direction:row}}
+
+/* palanca del motor (modo realista) */
+.palanca{display:none}
+#tactil.en-aire.real .palanca{display:flex;flex-direction:column;align-items:center;gap:6px;position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:78px;height:min(250px,calc(100svh - 185px));touch-action:none;color:#fff;font:600 10px Jost,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.palanca b{order:2;font:500 15px Jost;font-variant-numeric:tabular-nums;letter-spacing:0;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.palanca span{order:3;margin-top:-4px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.pal-riel{order:1;margin-top:17px;position:relative;flex:1;width:22px;border-radius:11px;background:rgba(12,12,16,.7);box-shadow:0 0 0 2px rgba(255,210,122,.45),inset 0 2px 8px rgba(0,0,0,.6)}
+.pal-riel i{position:absolute;left:3px;right:3px;bottom:3px;height:0;max-height:calc(100% - 6px);border-radius:8px;background:linear-gradient(0deg,#c2417e,#ff7a59 50%,#ffd27a)}
+.pal-riel u{position:absolute;left:-16px;right:-16px;top:6px;bottom:6px;background:repeating-linear-gradient(0deg,rgba(255,255,255,.35) 0 2px,transparent 2px calc(25% - .5px));-webkit-mask:linear-gradient(90deg,#000 0 12px,transparent 12px calc(100% - 12px),#000 calc(100% - 12px));mask:linear-gradient(90deg,#000 0 12px,transparent 12px calc(100% - 12px),#000 calc(100% - 12px));pointer-events:none}
+.pal-riel em{position:absolute;left:50%;bottom:0;width:74px;height:34px;margin:0 0 -17px -37px;border-radius:12px;background:var(--aro);box-shadow:0 0 0 2px rgba(255,255,255,.45),0 6px 16px rgba(0,0,0,.5),0 0 18px rgba(255,140,90,.45)}
+.pal-riel em::after{content:"";position:absolute;inset:11px 16px;background:repeating-linear-gradient(0deg,rgba(26,15,8,.55) 0 2px,transparent 2px 5px);border-radius:2px}
+#tactil.real .en-vuelo{right:calc(max(12px,env(safe-area-inset-right)) + 86px)}
+#tactil .en-vuelo .b-frenos{display:none}#tactil.real .en-vuelo .b-frenos{display:grid}#tactil.real .en-vuelo .b-turbo{display:none}
+/* inclinar el celular: sin joystick en vuelo */
+#tactil.inclinar.en-aire .joy{display:none}
+.centrar{display:none}
+#tactil.inclinar.en-aire .centrar{display:block;position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));padding:12px 20px;border:0;border-radius:999px;background:radial-gradient(circle at 35% 28%,rgba(70,70,80,.75),rgba(12,12,16,.78));box-shadow:0 0 0 2px rgba(255,210,122,.55),0 6px 16px rgba(0,0,0,.45);color:#fff;font:600 11px Jost,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.teclas .t-real,.teclas .t-sencillo{display:none}.teclas.en-aire.real .t-real{display:flex}.teclas.en-aire:not(.real) .t-sencillo{display:flex}
+.aj-tactil[hidden]{display:none}
+.inicio-botones .boton-sec{margin:0;min-height:52px;padding:0 34px;letter-spacing:.24em;text-transform:uppercase;background:rgba(10,10,10,.25)}
