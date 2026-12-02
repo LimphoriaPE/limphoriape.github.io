@@ -332,11 +332,11 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
         <h3 class="ficha-t revela">Especificaciones</h3>
         <ul class="metodos">
           <li class="revela" style="--d:0s"><span>Especie</span><span>Arábica <i>(Coffea arabica)</i></span></li>
-          <li class="revela" style="--d:.05s"><span>Sabor</span><span>Caramelo</span></li>
+          <li class="revela" style="--d:.05s"><span>Sabor</span><span>Caramelo o chocolate oscuro, según el tostado</span></li>
           <li class="revela" style="--d:.1s"><span>Perfil</span><span>Espresso italiano <a class="enlace-col" href="#coleccion">según su presentación en los lotes</a></span></li>
           <li class="revela" style="--d:.14s"><span>Origen</span><span>Canchaque, Huancabamba · Piura, Perú</span></li>
           <li class="revela" style="--d:.18s"><span>Presentación</span><span>Bolsa de 250 g con cierre zip</span></li>
-          <li class="revela" style="--d:.22s"><span>Tostado</span><span><b class="tueste-n">Alba</b> · tostado medio<br><b class="tueste-n">Medianoche</b> · tostado oscuro</span></li>
+          <li class="revela" style="--d:.22s"><span>Tostado</span><span><b class="tueste-n">Caramelo</b> · tostado medio<br><b class="tueste-n">Chocolate oscuro</b> · tostado oscuro</span></li>
         </ul>
         <h3 class="ficha-t revela">Cómo molerlo</h3>
         <ul class="metodos">
@@ -399,8 +399,8 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   const MONEDA = { simbolo: '', decimales: 2 };   // sin símbolo de moneda
   // una sola bolsa (250 g, 18,90) en dos tostados
   const TUESTES = [
-    { id: 'alba', nombre: 'Alba', tueste: 'Tostado medio' },
-    { id: 'medianoche', nombre: 'Medianoche', tueste: 'Tostado oscuro' },
+    { id: 'caramelo', nombre: 'Caramelo', tueste: 'Tostado medio' },
+    { id: 'chocolate', nombre: 'Chocolate oscuro', tueste: 'Tostado oscuro' },
   ];
   // próximamente: se muestran con nombre y precio, todavía sin venta
   const PROXIMOS = [
