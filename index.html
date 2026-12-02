@@ -335,7 +335,7 @@ a{color:inherit}
 .qr-btn{display:flex;flex-direction:column;align-items:center;gap:10px;text-decoration:none;color:inherit;border-radius:14px;transition:transform .2s var(--ease)}
 .qr-btn:hover{transform:translateY(-3px)}.qr-btn:active{transform:scale(.97)}.qr-btn:focus-visible{outline:2px solid var(--oro);outline-offset:4px}
 .qr-pie{font:500 13px Jost,sans-serif;letter-spacing:.08em;text-transform:uppercase}
-@media (max-width:700px){.compartir{grid-template-columns:1fr}.qrs{justify-content:center}.qr{width:150px;height:150px}}
+@media (max-width:700px){.compartir{grid-template-columns:1fr}.qrs{justify-content:center;flex-wrap:nowrap;gap:14px}.qr{width:min(150px,40vw);height:min(150px,40vw);padding:10px}}
 .compartir h2{margin:0 0 14px;font:900 clamp(40px,5vw,72px)/1 var(--titulo)}
 .compartir h2 .it{text-transform:none;color:var(--oro2)}
 .final .compartir{padding-block:clamp(56px,8vw,100px)}
@@ -480,7 +480,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     <div class="compartir wrap">
       <div class="qrs">
         <a class="qr-btn" id="qr-tienda-a" href="/" aria-label="Abrir la tienda Limphoria"><span class="qr" id="qr"></span><span class="qr-pie">Tienda</span></a>
-        <a class="qr-btn" id="qr-juego-a" href="/juego/" aria-label="Abrir el juego Vuelo de Origen"><span class="qr" id="qr-juego"></span><span class="qr-pie">Juego · Vuelo de Origen</span></a>
+        <a class="qr-btn" id="qr-juego-a" href="/juego/" aria-label="Abrir el juego Vuelo de Origen"><span class="qr" id="qr-juego"></span><span class="qr-pie">Juego</span></a>
       </div>
       <div>
         <h2 id="t-comp">Lleva la casa <span class="it">contigo</span></h2>
