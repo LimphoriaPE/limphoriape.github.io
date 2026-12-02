@@ -3,6 +3,11 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const $ = s => document.querySelector(s);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -32,6 +37,13 @@ const altura = (x, z) => muestra(ALT, x, z);
 const pendiente = (x, z) => { const e = 6; return Math.atan(Math.hypot(altura(x + e, z) - altura(x - e, z), altura(x, z + e) - altura(x, z - e)) / (2 * e)); };
 const PUEBLO = new THREE.Vector3(META.pueblo.xz[0], META.pueblo.alt, META.pueblo.xz[1]);
 const PISTA = { x: META.pista.xz[0], z: META.pista.xz[1], y: META.pista.alt, ang: META.pista.angulo, largo: META.pista.largo, ancho: 26 };
+/* la finca Limphoria: junto a la cabecera de la pista, del lado opuesto al pueblo */
+const FINCA = (() => {
+  const c = Math.cos(PISTA.ang), s = Math.sin(PISTA.ang), x0 = PISTA.x - c * (PISTA.largo / 2 - 40), z0 = PISTA.z - s * (PISTA.largo / 2 - 40);
+  const lados = [1, -1].map(k => ({ x: x0 - s * 105 * k, z: z0 + c * 105 * k, k })), l = lados.sort((a, b) => Math.hypot(b.x - PUEBLO.x, b.z - PUEBLO.z) - Math.hypot(a.x - PUEBLO.x, a.z - PUEBLO.z))[0];
+  return { x: l.x, z: l.z, y: PISTA.y + 1.5, k: l.k, rot: Math.atan2(-s * l.k, c * l.k) }; // la casa mira hacia la pista
+})();
+const mascaraFinca = (x, z) => clamp(1 - (Math.hypot(x - FINCA.x, z - FINCA.z) - 80) / 170, 0, 1);
 /* ruido de valor (para microrelieve y texturas) */
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); return lerp(lerp(hash(xi, yi), hash(xi + 1, yi), u), lerp(hash(xi, yi + 1), hash(xi + 1, yi + 1), u), v); };
@@ -47,7 +59,8 @@ const mascaraPista = (x, z) => { const dx = x - PISTA.x, dz = z - PISTA.z, c = M
     const x = c * C2 - MITAD, z = r * C2 - MITAD, fr = r * C2 / CELDA, fc = c * C2 / CELDA, i = r * N2 + c;
     const plano = Math.max(clamp(1 - (Math.hypot(x - PUEBLO.x, z - PUEBLO.z) - 300) / 200, 0, 1), mascaraPista(x, z));
     R2[i] = clamp(bic(RIO, fr, fc), 0, 1);
-    A2[i] = bic(ALT, fr, fc) + fbm(x / 80, z / 80) * 12 * (1 - plano) * (1 - R2[i] * .8);
+    const mf = mascaraFinca(x, z), mf2 = mf * mf * (3 - 2 * mf);
+    A2[i] = lerp(bic(ALT, fr, fc) + fbm(x / 80, z / 80) * 12 * (1 - Math.max(plano, mf)) * (1 - R2[i] * .8), FINCA.y, mf2); if (mf > .9) R2[i] = 0;
   }
   ALT = A2; RIO = R2; N = N2; CELDA = C2;
 }
@@ -65,6 +78,29 @@ const camara = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .3, 160
 escena.fog = new THREE.FogExp2(0xa9c3d6, .00011);
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix(); });
 
+/* filtro cinematográfico: bloom, gradación de color cálida, destello del sol y viñeta */
+let POST = null;
+{
+  const comp = new EffectComposer(renderer); comp.addPass(new RenderPass(escena, camara));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .35, .6, .82); if (!MOVIL && !BAJA) comp.addPass(bloom);
+  comp.addPass(new OutputPass());
+  const grado = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uSol: { value: new THREE.Vector2(-9, -9) }, uSolI: { value: 0 }, uAsp: { value: 1 }, uNoche: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uSol; uniform float uSolI, uAsp, uNoche; varying vec2 vUv;
+      void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; float l = dot(c, vec3(.2126,.7152,.0722));
+        c = mix(vec3(l), c, 1.22);                                   // más color
+        c = (c - .5) * 1.07 + .5;                                    // contraste
+        c = mix(c, c * vec3(.9, .97, 1.08), (1. - l) * .35);          // sombras frías
+        c = mix(c, c * vec3(1.08, 1.01, .88), l * .35);               // luces cálidas
+        vec2 d = (vUv - uSol) * vec2(uAsp, 1.); float r = length(d);
+        c += vec3(1., .82, .55) * (pow(max(0., 1. - r * 1.2), 5.) * .45 + pow(max(0., 1. - r * 4.), 3.) * .35) * uSolI; // destello del sol
+        c = mix(c, c * vec3(.75, .82, 1.1), uNoche * .35);
+        float v = smoothstep(1.05, .38, length((vUv - .5) * vec2(uAsp * .8, 1.))); c *= mix(.74, 1., v);
+        gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }` });
+  comp.addPass(grado);
+  POST = { comp, bloom, grado };
+  addEventListener('resize', () => comp.setSize(innerWidth, innerHeight));
+}
 const cielo = new Sky(); cielo.scale.setScalar(30000); escena.add(cielo);
 const su = cielo.material.uniforms; su.turbidity.value = 6; su.rayleigh.value = 1.6; su.mieCoefficient.value = .004; su.mieDirectionalG.value = .82;
 const sol = new THREE.DirectionalLight(0xfff1dc, 2.4); sol.castShadow = !MOVIL;
@@ -92,7 +128,15 @@ const texDetalle = (() => {
   for (let i = 0; i < L * L; i++) d.set([ex(a[i]), ex(b[i]), ex(c[i]), 255], i * 4);
   const t = new THREE.DataTexture(d, L, L); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 })();
-const TERRENO_U = { uDet: { value: texDetalle }, uT: { value: 0 } };
+const texturasListas = new Promise(ok => { THREE.DefaultLoadingManager.onLoad = ok; setTimeout(ok, 20000); });
+const cargador = new THREE.TextureLoader();
+const foto = (n, color = true) => { const t = cargador.load('texturas/' + n); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (color) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const hojaTex = n => { const t = cargador.load('texturas/' + n); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const F = { pasto: foto('pasto.jpg'), pastoA: foto('pasto_aereo.jpg'), roca: foto('roca.jpg'), tierra: foto('tierra.jpg'), camino: foto('camino.jpg'), corteza: foto('corteza.jpg'), cortezaE: foto('corteza_eucalipto.jpg'),
+  adobe: foto('adobe.jpg'), adobeN: foto('adobe_n.jpg', false), cal: foto('cal.jpg'), teja: foto('teja.jpg'), tejaN: foto('teja_n.jpg', false), empedrado: foto('empedrado.jpg'), deck: foto('deck.jpg'),
+  tablas: foto('tablas.jpg'), piedra: foto('piedra.jpg'), piedraN: foto('piedra_n.jpg', false), marmol: foto('marmol.jpg') };
+const H = { follaje: hojaTex('follaje.webp'), eucalipto: hojaTex('eucalipto.webp'), mango: hojaTex('mango.webp'), naranjo: hojaTex('naranjo.webp'), cafe: hojaTex('cafe.webp'), platano: hojaTex('platano.webp'), helecho: hojaTex('helecho.webp'), mata: hojaTex('pasto_mata.webp') };
+const TERRENO_U = { uDet: { value: texDetalle }, uT: { value: 0 }, uPasto: { value: F.pasto }, uPastoA: { value: F.pastoA }, uRoca: { value: F.roca } };
 function lienzo(w, h, dibujar, rep = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; dibujar(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
@@ -108,7 +152,9 @@ const TX = {
   empedrado: lienzo(256, 256, (g, w, h) => { g.fillStyle = '#6f675c'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 18) for (let x = (y / 18) % 2 * 12; x < w; x += 24) { const c = 150 + azar() * 50; g.fillStyle = `rgb(${c},${c * .95},${c * .86})`; g.beginPath(); g.roundRect(x + 1, y + 1, 21, 15, 5); g.fill(); } }),
   tierra: lienzo(256, 256, (g, w, h) => { g.fillStyle = '#9a7a55'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { const c = 100 + azar() * 80; g.fillStyle = `rgba(${c},${c * .78},${c * .55},${.3 + azar() * .4})`; g.fillRect(azar() * w, azar() * h, 1 + azar() * 3, 1 + azar() * 3); } for (let i = 0; i < 2; i++) { g.fillStyle = 'rgba(70,50,30,.22)'; g.fillRect(w * (.3 + i * .35), 0, 10, h); } }),
 };
-const matT = {}; const matTex = (tex, color = 0xffffff) => matT[tex.uuid + color] ??= new THREE.MeshLambertMaterial({ map: tex, color });
+Object.assign(TX, { adobe: F.adobe, cal: F.cal, teja: F.teja, madera: F.tablas, empedrado: F.empedrado, tierra: F.tierra });
+const NORMAL = new Map([[F.adobe, F.adobeN], [F.teja, F.tejaN], [F.piedra, F.piedraN]]);
+const matT = {}; const matTex = (tex, color = 0xffffff) => matT[tex.uuid + color] ??= new THREE.MeshLambertMaterial({ map: tex, color, normalMap: NORMAL.get(tex) || null });
 // caja con UV en metros (la textura no se estira)
 function cajaT(w, h, d, tex, color, escala = 3) {
   const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
@@ -149,16 +195,20 @@ function ventana() { const g = new THREE.Group(), v = new THREE.Mesh(new THREE.B
   const mt = new THREE.MeshLambertMaterial({ vertexColors: true });
   mt.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, TERRENO_U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRio; attribute float aPend; varying float vRio; varying float vPend; varying vec3 vW;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRio = aRio; vPend = aPend; vW = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uDet; uniform float uT; varying float vRio; varying float vPend; varying vec3 vW;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRio; attribute float aPend; varying float vRio; varying float vPend; varying vec3 vW; varying vec3 vNw;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRio = aRio; vPend = aPend; vW = position; vNw = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uDet, uPasto, uPastoA, uRoca; uniform float uT; varying float vRio; varying float vPend; varying vec3 vW; varying vec3 vNw;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float d1 = texture2D(uDet, vW.xz / 6.).r, d2 = texture2D(uDet, vW.xz / 37.).g, d3 = texture2D(uDet, vW.xz / 210.).b;
-        float det = d1 * .42 + d2 * .36 + d3 * .22;
-        diffuseColor.rgb *= .58 + .84 * det;
-        float rk = texture2D(uDet, vW.xz / 13. + vec2(0., vW.y / 29.)).r;
-        vec3 roca = vec3(.4, .36, .3) * (.55 + .7 * rk);
-        diffuseColor.rgb = mix(diffuseColor.rgb, roca, smoothstep(.7, 1., vPend) * .7);
+        float dc = distance(vW, cameraPosition), d3 = texture2D(uDet, vW.xz / 210.).b;
+        vec3 cerca = (texture2D(uPasto, vW.xz / 3.2).rgb * .55 + texture2D(uPasto, vW.xz / 13.).rgb * .45) / vec3(.316, .233, .104);
+        vec3 lejos = texture2D(uPastoA, vW.xz / 85.).rgb / vec3(.17, .122, .026);
+        vec3 det = mix(cerca, mix(lejos, vec3(1.), .35), smoothstep(35., 420., dc));
+        det = mix(vec3(dot(det, vec3(.33))), det, .3); // usa el detalle de la foto y el color del piso ecológico
+        diffuseColor.rgb *= clamp(det, .35, 2.) * (.9 + .36 * d3) * 1.18;
+        vec3 bw = pow(abs(normalize(vNw)), vec3(4.)); bw /= bw.x + bw.y + bw.z; // triplanar: la roca no se estira en los barrancos
+        vec3 roca = (texture2D(uRoca, vW.zy / 9.).rgb * bw.x + texture2D(uRoca, vW.xz / 9.).rgb * bw.y + texture2D(uRoca, vW.xy / 9.).rgb * bw.z) * 1.2;
+        diffuseColor.rgb = mix(diffuseColor.rgb, roca, smoothstep(.68, 1., vPend) * .8);
+        diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))), diffuseColor.rgb, .72) * vec3(1.04, 1., .92); // verde natural, menos neón
         float w = smoothstep(.32, .68, vRio);
         vec3 agua = vec3(.13, .27, .32) + vec3(.12, .17, .17) * texture2D(uDet, vW.xz / 16. + vec2(0., uT * .06)).r;
         diffuseColor.rgb = mix(diffuseColor.rgb, agua, w);`)
@@ -183,7 +233,7 @@ const COLISION = []; // cajas del pueblo para el jugador
 const solido = (x, z, w, d, rot = 0) => COLISION.push({ x, z, w: w / 2 + .4, d: d / 2 + .4, c: Math.cos(rot), s: Math.sin(rot) });
 
 /* ───────────── vegetación con instancing ───────────── */
-const cerca = (x, z) => Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 230 || (Math.abs((x - PISTA.x) * Math.cos(PISTA.ang) + (z - PISTA.z) * Math.sin(PISTA.ang)) < PISTA.largo / 2 + 40 && Math.abs(-(x - PISTA.x) * Math.sin(PISTA.ang) + (z - PISTA.z) * Math.cos(PISTA.ang)) < 70) || Math.abs(x) > MITAD - 60 || Math.abs(z) > MITAD - 60;
+const cerca = (x, z) => Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 230 || Math.hypot(x - FINCA.x, z - FINCA.z) < 95 || (Math.abs((x - PISTA.x) * Math.cos(PISTA.ang) + (z - PISTA.z) * Math.sin(PISTA.ang)) < PISTA.largo / 2 + 40 && Math.abs(-(x - PISTA.x) * Math.sin(PISTA.ang) + (z - PISTA.z) * Math.cos(PISTA.ang)) < 70) || Math.abs(x) > MITAD - 60 || Math.abs(z) > MITAD - 60;
 function sembrar(geoCopa, matCopa, geoTronco, matTronco, total, acepta, escalaF, tono = [.27, .06, .45, .2, .1], extras = []) {
   const copa = new THREE.InstancedMesh(geoCopa, matCopa, total), tronco = geoTronco ? new THREE.InstancedMesh(geoTronco, matTronco, total) : null, ex = extras.map(([g, m]) => new THREE.InstancedMesh(g, m, total));
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color();
@@ -199,38 +249,45 @@ function sembrar(geoCopa, matCopa, geoTronco, matTronco, total, acepta, escalaF,
 }
 const DENS = BAJA ? .25 : MOVIL ? .35 : 1;
 const RIOJS = (x, z) => muestra(RIO, x, z);
-// árboles de sombra (guaba/pacae) y bosque montano
-{
-  const partes = [[0, 8.4, 0, 3.6], [2.4, 7.6, .8, 2.6], [-2.2, 7.8, -.6, 2.7], [.4, 9.9, -1.6, 2.3], [-.8, 7.2, 2.1, 2.2]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 0).scale(1, .78, 1).translate(x, y, z));
-  const copa = mergeGeometries(partes);
-  const ramas = [new THREE.CylinderGeometry(.3, .5, 7, 6).translate(0, 3.5, 0), new THREE.CylinderGeometry(.12, .2, 3.4, 5).rotateZ(.7).translate(1.2, 6.2, 0), new THREE.CylinderGeometry(.12, .2, 3.2, 5).rotateZ(-.7).translate(-1.1, 6.1, 0)];
-  sembrar(copa, mat(0xffffff), mergeGeometries(ramas), mat(0x5a4430), Math.round(6500 * DENS), (h, sl) => h > 650 && h < 2650 && sl < .72 && azar() < (h > 1900 ? .95 : .55), () => .65 + azar() * .9, [.25, .07, .42, .17, .1]);
-  // bosque de neblina: musgo colgante (helechos arborescentes) en la parte alta
-  const fronda = mergeGeometries(Array.from({ length: 8 }, (_, k) => new THREE.PlaneGeometry(.9, 3.2).translate(0, 1.6, 0).rotateX(-1.05).rotateY(k / 8 * 6.28).translate(0, 4.2, 0)));
-  sembrar(fronda, mat(0xffffff, { side: THREE.DoubleSide }), new THREE.CylinderGeometry(.18, .26, 4.3, 5).translate(0, 2.1, 0), mat(0x3b2a1e), Math.round(2600 * DENS), (h, sl) => h > 1850 && h < 2600 && sl < .8, () => .8 + azar() * .5, [.28, .05, .55, .22, .1]);
+/* vegetación con tarjetas de hojas (imágenes de texturas/): copa hecha de planos cruzados con normales esféricas */
+const dosCaras = m => { const prev = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { prev?.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); }; m.customProgramCacheKey = () => 'dosCaras' + (m.userData.k || ''); return m; }; // las hojas se iluminan igual por ambos lados
+const matHoja = {}; const mHoja = (tex, o = {}) => matHoja[tex.uuid] ??= dosCaras(new THREE.MeshLambertMaterial({ map: tex, alphaTest: .42, side: THREE.DoubleSide, emissive: 0x0c1606, ...o }));
+function copaCards(n, rx, ry, cy, tam, seed = 1) {
+  const geos = [];
+  for (let k = 0; k < n; k++) {
+    const g = new THREE.PlaneGeometry(tam, tam), u = azar() * 6.28, v = Math.acos(2 * azar() - 1), rr = Math.cbrt(azar()) * .65;
+    g.rotateX((azar() - .5) * 1.6); g.rotateY(azar() * 6.28); g.translate(Math.sin(v) * Math.cos(u) * rx * rr, cy + Math.cos(v) * ry * rr, Math.sin(v) * Math.sin(u) * rx * rr);
+    geos.push(g);
+  }
+  const m = mergeGeometries(geos), p = m.attributes.position, nr = m.attributes.normal, t = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { t.set(p.getX(i) / rx, (p.getY(i) - cy) / ry + .35, p.getZ(i) / rx).normalize(); nr.setXYZ(i, t.x, t.y, t.z); } // luz de copa redonda
+  return m;
 }
-// eucaliptos: altos y rectos
-{
-  const copa = mergeGeometries([[0, 17, 0, 2.4, 3.4], [.6, 13.5, .3, 2.1, 2.6], [-.5, 20.5, -.2, 1.6, 2.6], [.2, 10.8, -.6, 1.5, 1.8]].map(([x, y, z, r, a]) => new THREE.IcosahedronGeometry(r, 0).scale(1, a / r, 1).translate(x, y, z)));
-  const tronco = new THREE.CylinderGeometry(.22, .42, 20, 6); tronco.translate(0, 10, 0);
-  sembrar(copa, mat(0xffffff), tronco, mat(0xc9bba3), Math.round(1800 * DENS), (h, sl) => h > 1100 && h < 2300 && sl < .6, () => .8 + azar() * .6, [.2, .06, .22, .3, .1]);
-}
-// cafetos (zona cafetalera 900–1900 m), más densos cerca del pueblo
-const cafetos = (() => {
-  const g = mergeGeometries([[0, 1.15, 0, .95], [.45, .8, .25, .6], [-.4, .85, -.3, .62], [0, 1.75, 0, .55]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 0).scale(1, 1.2, 1).translate(x, y, z)));
-  // cerezas rojas, amarillas y verdes en la misma rama
-  const cer = c => mergeGeometries(Array.from({ length: 7 }, () => { const a = azar() * 6.28, y = .5 + azar() * 1.4, rr = .7 - Math.abs(y - 1.1) * .3; return new THREE.TetrahedronGeometry(.09, 0).translate(Math.cos(a) * rr, y, Math.sin(a) * rr); }));
-  const extras = [[cer(), new THREE.MeshLambertMaterial({ color: 0xb8231c, emissive: 0x2a0503 })], [cer(), new THREE.MeshLambertMaterial({ color: 0xd9a21e })], [cer(), new THREE.MeshLambertMaterial({ color: 0x6f9a2a })]];
-  sembrar(g, mat(0xffffff), null, null, Math.round(2600 * DENS), (h, sl, x, z) => h > 900 && h < 1900 && sl < .6 && Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 1300, () => .9 + azar() * .5, [.3, .04, .5, .13, .07], extras);
-  return sembrar(g, mat(0xffffff), null, null, Math.round(6000 * DENS), (h, sl, x, z) => h > 900 && h < 1900 && sl < .6 && azar() < (Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 2200 ? 1 : .25), () => .9 + azar() * .5, [.3, .04, .5, .13, .07]);
-})();
-// plátanos en el fondo cálido del valle
-{
-  const hoja = () => { const h = new THREE.PlaneGeometry(.9, 3.4, 1, 3), p = h.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, -Math.pow((p.getY(i) + 1.7) / 3.4, 2) * 1.2); return h.translate(0, 1.7, 0); };
-  const g = mergeGeometries(Array.from({ length: 7 }, (_, k) => hoja().rotateX(-.75 - azar() * .3).rotateY(k / 7 * 6.28 + azar() * .3).translate(0, 4.4, 0)));
-  const t = new THREE.CylinderGeometry(.25, .38, 4.6, 6); t.translate(0, 2.3, 0);
-  sembrar(g, mat(0xffffff, { side: THREE.DoubleSide }), t, mat(0x7c8b4a), Math.round(2200 * DENS), (h, sl) => h > 300 && h < 1300 && sl < .55 && azar() < .7, () => .8 + azar() * .5);
-}
+const tronco = (h, r1, r2, curva = 0) => { const g = new THREE.CylinderGeometry(r2, r1, h, 7, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / h + .5; p.setX(i, p.getX(i) + Math.sin(y * 3) * curva * y); } g.translate(0, h / 2, 0); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * h / 2); return g; };
+const matCorteza = new THREE.MeshLambertMaterial({ map: F.corteza }), matCortezaE = new THREE.MeshLambertMaterial({ map: F.cortezaE });
+const CLARO = [.22, .08, .3, .72, .25];
+const dentroFinca = (x, z, m = 0) => Math.hypot(x - FINCA.x, z - FINCA.z) < 110 + m;
+// árboles de sombra y bosque montano (mucha flora: es zona de montaña)
+sembrar(copaCards(16, 4.6, 3.4, 8.3, 4.6), mHoja(H.follaje), mergeGeometries([tronco(7.5, .45, .28, .3), new THREE.CylinderGeometry(.1, .18, 3.4, 5).rotateZ(.75).translate(1.3, 6.4, 0), new THREE.CylinderGeometry(.1, .18, 3.2, 5).rotateZ(-.7).translate(-1.2, 6.3, .2)]), matCorteza,
+  Math.round(15000 * DENS), (h, sl, x, z) => h > 600 && h < 2700 && sl < .8 && !dentroFinca(x, z) && azar() < (h > 1850 ? 1 : .75), () => .65 + azar() * .85, CLARO);
+// bosque de neblina: helechos arborescentes
+sembrar(mergeGeometries(Array.from({ length: 9 }, (_, k) => new THREE.PlaneGeometry(1.5, 3.4).translate(0, 1.7, 0).rotateX(-1.1 - azar() * .3).rotateY(k / 9 * 6.28).translate(0, 4.6, 0))), mHoja(H.helecho),
+  tronco(4.7, .28, .2, .15), matCorteza, Math.round(4000 * DENS), (h, sl) => h > 1750 && h < 2650 && sl < .85, () => .8 + azar() * .5, CLARO);
+// eucaliptos: altos y rectos, copa estrecha
+sembrar(mergeGeometries([copaCards(10, 2.6, 4, 19, 4.2), copaCards(8, 2.2, 3, 14.5, 3.6)]), mHoja(H.eucalipto), tronco(21, .45, .2, .2), matCortezaE,
+  Math.round(2600 * DENS), (h, sl, x, z) => h > 1100 && h < 2300 && sl < .6 && !dentroFinca(x, z), () => .8 + azar() * .6, CLARO);
+// arbustos bajos por todas partes
+sembrar(copaCards(7, 1.5, 1, 1, 1.8), mHoja(H.follaje), null, null, Math.round(14000 * DENS), (h, sl, x, z) => h > 400 && h < 2600 && sl < .9 && !dentroFinca(x, z, -40), () => .7 + azar() * .8, CLARO);
+// cafetos sueltos en las laderas de la zona cafetalera (hojas grandes de café con cerezas)
+const geoCafe = copaCards(11, .95, .95, 1.05, 1.35);
+sembrar(geoCafe, mHoja(H.cafe), null, null, Math.round(9000 * DENS), (h, sl, x, z) => h > 900 && h < 1900 && sl < .6 && !dentroFinca(x, z, -30) && azar() < (Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 2400 ? 1 : .2), () => .85 + azar() * .4, CLARO);
+// plátanos en el valle cálido
+const geoPlatano = mergeGeometries(Array.from({ length: 8 }, (_, k) => { const h = new THREE.PlaneGeometry(1.3, 3.6, 1, 4), p = h.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, -Math.pow((p.getY(i) + 1.8) / 3.6, 2) * 1.5); return h.translate(0, 1.8, 0).rotateX(-.55 - azar() * .35).rotateY(k / 8 * 6.28 + azar() * .3).translate(0, 4.3, 0); }));
+const matPlatanoT = new THREE.MeshLambertMaterial({ color: 0x7d8b4a, map: F.corteza });
+sembrar(geoPlatano, mHoja(H.platano), tronco(4.6, .3, .22), matPlatanoT, Math.round(3500 * DENS), (h, sl, x, z) => h > 300 && h < 1350 && sl < .6 && !dentroFinca(x, z) && azar() < .75, () => .8 + azar() * .5, CLARO);
+// naranjos y mangos en el fondo del valle
+sembrar(copaCards(14, 2.8, 2.2, 3.8, 2.8), mHoja(H.naranjo), tronco(3, .2, .15, .2), matCorteza, Math.round(1600 * DENS), (h, sl, x, z) => h > 300 && h < 1400 && sl < .55 && !dentroFinca(x, z), () => .8 + azar() * .4, CLARO);
+sembrar(copaCards(18, 4.2, 3.4, 6.2, 4), mHoja(H.mango), tronco(4.5, .38, .25, .25), matCorteza, Math.round(1200 * DENS), (h, sl, x, z) => h > 300 && h < 1100 && sl < .55 && !dentroFinca(x, z), () => .8 + azar() * .5, CLARO);
 // pajonal en las cumbres
 {
   const g = mergeGeometries(Array.from({ length: 7 }, (_, k) => new THREE.ConeGeometry(.08, 1.3 + azar() * .5, 3).translate(0, .6, 0).rotateZ((azar() - .5) * .6).rotateY(k / 7 * 6.28).translate(Math.cos(k) * .25, 0, Math.sin(k) * .25)));
@@ -238,24 +295,54 @@ const cafetos = (() => {
   const c = new THREE.Color(); for (let i = 0; i < pj.count; i++) { c.setHSL(.13 + azar() * .04, .45, .45 + azar() * .1); pj.setColorAt(i, c); }
 }
 
-// pasto y flores silvestres cerca del pueblo y de la pista
-{
-  const tex = lienzo(64, 128, (g, w, h) => { for (let i = 0; i < 14; i++) { const x = 6 + azar() * 52, c = 60 + azar() * 60; g.strokeStyle = `rgb(${c * .7},${c * 1.3},${c * .5})`; g.lineWidth = 2 + azar() * 2; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + (azar() - .5) * 10, h * .5, x + (azar() - .5) * 22, h * (.05 + azar() * .3)); g.stroke(); } }, false);
-  const geo = mergeGeometries([new THREE.PlaneGeometry(1.1, 1).translate(0, .5, 0), new THREE.PlaneGeometry(1.1, 1).translate(0, .5, 0).rotateY(Math.PI / 2)]);
-  tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
-  const total = BAJA ? 5000 : MOVIL ? 9000 : 26000, ins = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ map: tex, alphaTest: .4, side: THREE.DoubleSide, emissive: 0x1d3310 }), total);
-  const flores = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.09, 0).translate(0, .45, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), total / 8);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color(), COL = [0xf2e15a, 0xe86a9a, 0xf4f4f2, 0xb07ad9, 0xf09a3a];
-  let n = 0, nf = 0;
-  for (let k = 0; k < total * 4 && n < total; k++) {
-    const cen = azar() < .55 ? PUEBLO : { x: PISTA.x, z: PISTA.z }, a = azar() * 6.28, rr = Math.sqrt(azar()) * 650, x = cen.x + Math.cos(a) * rr, z = cen.z + Math.sin(a) * rr;
-    if (Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 36 || enPista(x, z) || RIOJS(x, z) > .4 || pendiente(x, z) > .7) continue;
-    const e = .6 + azar() * .9; q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), azar() * 6.28); s.set(e, e * (.7 + azar() * .7), e); p.set(x, altura(x, z) - .05, z); m.compose(p, q, s); ins.setMatrixAt(n, m);
-    c.setHSL(.22 + azar() * .08, .55, .38 + azar() * .16); ins.setColorAt(n++, c);
-    if (azar() < .12 && nf < flores.count) { flores.setMatrixAt(nf, m); flores.setColorAt(nf++, c.setHex(COL[Math.floor(azar() * COL.length)])); }
-  }
-  ins.count = n; flores.count = nf; escena.add(ins, flores);
+/* siembras de la finca: cafetal en surcos, platanal y huerto de naranjos y mangos */
+function plantar(geo, mt, puntos, tg, mt2) {
+  const a = new THREE.InstancedMesh(geo, mt, puntos.length), b = tg ? new THREE.InstancedMesh(tg, mt2, puntos.length) : null, m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color();
+  puntos.forEach(([x, z, e], i) => { q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), azar() * 6.28); s.setScalar(e); p.set(x, altura(x, z) - .15, z); m.compose(p, q, s); a.setMatrixAt(i, m); b?.setMatrixAt(i, m); c.setHSL(.25, .25, .8 + azar() * .2); a.setColorAt(i, c); });
+  escena.add(a); b && escena.add(b); return a;
 }
+const SIEMBRAS = [];
+{
+  const c = Math.cos(PISTA.ang), s = Math.sin(PISTA.ang), k = FINCA.k, ux = c, uz = s, vx = -s * k, vz = c * k; // u: a lo largo de la pista, v: alejándose de ella
+  const parcela = (u0, v0, lu, lv) => ({ x: FINCA.x + ux * u0 + vx * v0, z: FINCA.z + uz * u0 + vz * v0, lu, lv });
+  const libre = (x, z) => pendiente(x, z) < .62 && !enPista(x, z) && Math.hypot(x - FINCA.x, z - FINCA.z) > 75 && Math.hypot(x - PUEBLO.x, z - PUEBLO.z) > 240 && RIOJS(x, z) < .3;
+  const grilla = (pc, du, dv, f) => { const out = []; for (let a = -pc.lu / 2; a <= pc.lu / 2; a += du) for (let b = -pc.lv / 2; b <= pc.lv / 2; b += dv) { const x = pc.x + ux * a + vx * b + (azar() - .5) * .3, z = pc.z + uz * a + vz * b + (azar() - .5) * .3; if (libre(x, z)) out.push([x, z, f()]); } return out; };
+  const cafes = [parcela(-70, 120, 80, 60), parcela(40, 140, 70, 70), parcela(150, 110, 70, 55)];
+  const pts = cafes.flatMap(pc => grilla(pc, MOVIL ? 2.4 : 1.7, 2.4, () => .9 + azar() * .3));
+  plantar(geoCafe, mHoja(H.cafe), pts); cafes.forEach(pc => SIEMBRAS.push({ ...pc, n: 'Cafetal de la finca' }));
+  plantar(copaCards(16, 4.6, 3.4, 8.3, 4.6), mHoja(H.follaje), cafes.flatMap(pc => grilla(pc, 14, 14, () => .7 + azar() * .3)), tronco(7.5, .45, .28, .3), matCorteza); // guabas de sombra
+  const pl = parcela(-150, 40, 60, 50); plantar(geoPlatano, mHoja(H.platano), grilla(pl, 4, 4, () => .8 + azar() * .4), tronco(4.6, .3, .22), matPlatanoT); SIEMBRAS.push({ ...pl, n: 'Platanal' });
+  const hn = parcela(-60, -10, 40, 20), hm = parcela(-60, 40, 40, 24);
+  plantar(copaCards(14, 2.8, 2.2, 3.8, 2.8), mHoja(H.naranjo), grilla(hn, 7, 7, () => .9 + azar() * .3), tronco(3, .2, .15, .2), matCorteza); SIEMBRAS.push({ ...hn, n: 'Naranjos' });
+  plantar(copaCards(18, 4.2, 3.4, 6.2, 4), mHoja(H.mango), grilla(hm, 9, 9, () => .9 + azar() * .3), tronco(4.5, .38, .25, .25), matCorteza); SIEMBRAS.push({ ...hm, n: 'Mangos' });
+}
+
+/* césped por todo el piso: un campo de matas que acompaña a la cámara y se mece con el viento */
+const CESPED = (() => {
+  const R = BAJA ? 34 : MOVIL ? 40 : 70, total = BAJA ? 4000 : MOVIL ? 7000 : 26000;
+  const g = mergeGeometries([new THREE.PlaneGeometry(1.4, .8).translate(0, .4, 0), new THREE.PlaneGeometry(1.4, .8).translate(0, .4, 0).rotateY(Math.PI / 2)]);
+  const nr = g.attributes.normal; for (let i = 0; i < nr.count; i++) nr.setXYZ(i, 0, 1, 0); // se ilumina como el suelo
+  const mt = new THREE.MeshLambertMaterial({ map: H.mata, alphaTest: .45, side: THREE.DoubleSide });
+  mt.onBeforeCompile = sh => { sh.uniforms.uT = TERRENO_U.uT; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float fase = instanceMatrix[3][0] * .21 + instanceMatrix[3][2] * .17;\n transformed.x += sin(uT * 1.9 + fase) * .16 * position.y; transformed.z += cos(uT * 1.4 + fase) * .1 * position.y;\n#endif'); };
+  mt.userData.k = 'cesped'; dosCaras(mt);
+  const ins = new THREE.InstancedMesh(g, mt, total); ins.frustumCulled = false; escena.add(ins);
+  const off = Array.from({ length: total }, () => { const a = azar() * 6.28, rr = Math.sqrt(azar()) * R; return [Math.cos(a) * rr, Math.sin(a) * rr, .6 + azar() * .8, azar() * 6.28, .85 + azar() * .3]; });
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), co = new THREE.Color(), cen = new THREE.Vector2(1e9, 1e9);
+  const bloqueado = (x, z) => RIOJS(x, z) > .42 || enPista(x, z) || Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 33 || pendiente(x, z) > .95 || CESPED_EXCLUIR.some(e => Math.abs(x - e.x) < e.w && Math.abs(z - e.z) < e.d);
+  return {
+    actualizar(cx, cz, alto) {
+      ins.visible = alto < 140; if (!ins.visible || Math.hypot(cx - cen.x, cz - cen.y) < 5) return;
+      const gx = Math.round(cx / 5) * 5, gz = Math.round(cz / 5) * 5; cen.set(gx, gz);
+      off.forEach(([ox, oz, e, rot, l], i) => {
+        const x = gx + ox, z = gz + oz, borde = 1 - Math.hypot(ox, oz) / R, ok = !bloqueado(x, z), es = ok ? e * Math.min(1, borde * 4) : 0;
+        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot); sc.set(es, es, es); p.set(x, altura(x, z) - .05, z); m.compose(p, q, sc); ins.setMatrixAt(i, m);
+        const h = altura(x, z); co.setHSL(h > 2400 ? .14 : .24 + (l - 1) * .2, h > 2400 ? .45 : .5, .62 * l); ins.setColorAt(i, co);
+      });
+      ins.instanceMatrix.needsUpdate = true; ins.instanceColor.needsUpdate = true;
+    }
+  };
+})();
+var CESPED_EXCLUIR = [];
 
 /* ───────────── nubes: mar de nubes en los valles y nubes en las cumbres ───────────── */
 const texNube = (() => {
@@ -293,6 +380,52 @@ const marNubes = capaNubes((() => { const r = []; let k = 0; while (r.length < (
     const g = new THREE.Group(), m = cil(.08, .08, 7, 0xdddddd); m.position.y = 3.5; const s = cil(.5, .25, 3, 0xe06a2a, 8); s.rotation.z = Math.PI / 2; s.position.set(1.5, 6.8, 0); g.add(m, s);
     ponerEn(g, PISTA.x + Math.cos(PISTA.ang) * lado * PISTA.largo / 2.2 - Math.sin(PISTA.ang) * 40, PISTA.z + Math.sin(PISTA.ang) * lado * PISTA.largo / 2.2 + Math.cos(PISTA.ang) * 40);
   }
+}
+
+/* ───────────── Finca Limphoria: casa de lujo junto a la pista ───────────── */
+const LUZ_CASA = [];
+{
+  const g = new THREE.Group(), y0 = FINCA.y;
+  const blanco = new THREE.MeshLambertMaterial({ color: 0xf3f1ec }), oroM = new THREE.MeshPhongMaterial({ color: 0xd9b46a, shininess: 90, specular: 0x886633 }), piedra = matTex(F.piedra), deck = matTex(F.deck, 0xd9c4a6), marmol = matTex(F.marmol, 0xf2eee6);
+  const vidrio = new THREE.MeshPhongMaterial({ color: 0x5b7c8c, shininess: 160, specular: 0xe6f2ff, transparent: true, opacity: .55, emissive: 0x000000 }); LUZ_CASA.push(vidrio);
+  const interior = new THREE.MeshLambertMaterial({ color: 0x3a2c20, emissive: 0x2a1a0a }); // interior cálido detrás del vidrio
+  const losa = new THREE.MeshPhongMaterial({ color: 0x242424, shininess: 30 });
+  const B = (w, h, d, m, x, y, z, esc = 2.5) => { const o = m.map ? cajaT(w, h, d, m.map, m.color.getHex(), esc) : new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); if (m.map) o.material = m.normalMap ? o.material : o.material; o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  // plataforma de piedra, primer piso con muros de vidrio y segundo piso en voladizo
+  B(36, 1.2, 22, piedra, 0, .6, 0, 2);
+  B(25.6, 3.9, 13.4, interior, -2, 3.2, -1.2); B(26, 4, 14, vidrio, -2, 3.2, -1); B(4, 4, 14, blanco, -16.5, 3.2, -1); B(1, 4, 14, blanco, 11.5, 3.2, -1);
+  B(32, .45, 17, losa, -1, 5.42, -.5); // losa intermedia con alero
+  B(22, 3.6, 12, blanco, 2, 7.45, -2.5); B(20, 2.6, .2, vidrio, 2, 7.45, 3.55); B(.2, 2.6, 10, vidrio, -9.05, 7.45, -2.5);
+  B(26, .5, 16, losa, 2, 9.5, -2), B(26.4, .12, 16.4, matTex(F.tablas, 0x6b4a30), 2, 9.25, -2); // techo plano con plafón de madera
+  B(26.2, .14, .14, oroM, 2, 9.78, 6.05); B(32.2, .14, .14, oroM, -1, 5.68, 8); // filetes dorados
+  for (let k = 0; k < 14; k++) B(.12, 3.4, .3, matTex(F.tablas, 0x7a5636), -8 + k * .9, 7.45, 3.75, 1); // celosía de madera
+  B(8, 3.6, 10, blanco, -20, 2.6, -3); B(9, .4, 11, losa, -20, 4.6, -3); B(7.6, 2.6, .1, vidrio, -20, 2.4, 2.06); // ala de invitados
+  B(2.5, 8.4, 2.5, piedra, 13.2, 5.4, -6, 2); // muro de piedra (chimenea)
+  // terraza de madera, piscina infinita con borde de mármol y agua animada
+  B(36, .3, 12, deck, 0, 1.35, 13, 2);
+  B(20, .5, 9, marmol, 4, 1.45, 14.5, 2);
+  const agua = new THREE.Mesh(new THREE.PlaneGeometry(18.4, 7.4), new THREE.MeshPhongMaterial({ color: 0x2aa6bf, emissive: 0x0b4f60, shininess: 160, specular: 0xffffff, transparent: true, opacity: .9, map: texDetalle }));
+  agua.material.map = texDetalle.clone(); agua.material.map.repeat.set(3, 1.3); agua.material.map.needsUpdate = true; agua.rotation.x = -Math.PI / 2; agua.position.set(4, 1.72, 14.5); g.add(agua); window.AGUA_PISCINA = agua;
+  // tumbonas, sombrillas, macetas y faroles
+  for (let k = 0; k < 4; k++) { const t = B(1, .35, 2.2, new THREE.MeshPhongMaterial({ color: 0xf4f1ea }), -12 + k * 2.2, 1.7, 15.2); t.rotation.x = -.12;
+    if (k % 2) { const pa = cil(.05, .05, 2.6, 0xdddddd, 6); pa.position.set(-11 + k * 2.2, 2.8, 17.5); const so = new THREE.Mesh(new THREE.ConeGeometry(1.7, .6, 12), new THREE.MeshLambertMaterial({ color: 0xe9dfc9 })); so.position.set(-11 + k * 2.2, 4, 17.5); g.add(pa, so); } }
+  for (const [x, z] of [[-17, 7], [17, 7], [-17, -11], [17, -11], [-6, 19], [14, 19]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(.35, .9, .35), new THREE.MeshLambertMaterial({ color: 0x222222, emissive: 0x000000 })); f.position.set(x, 1.65, z); g.add(f); LUZ_CASA.push(f.material); }
+  for (const [x, z] of [[-14, 6.5], [-8, 6.5], [10, 6.5], [16, 6.5]]) { const m = cil(.6, .45, .9, 0x3a3a3a, 10); m.position.set(x, 1.65, z); g.add(m); const pl = new THREE.Mesh(copaCards(8, .9, .9, .9, 1.2), mHoja(H.follaje)); pl.position.set(x, 1.7, z); g.add(pl); }
+  // pérgola de madera con estar exterior
+  for (const [x, z] of [[-17, 9], [-17, 18], [-9, 9], [-9, 18]]) B(.3, 3.2, .3, matTex(F.tablas, 0x8a6a48), x, 3.1, z, 1);
+  for (let k = 0; k < 9; k++) B(8.6, .15, .25, matTex(F.tablas, 0x8a6a48), -13, 4.7, 9 + k * 1.1, 1);
+  B(4, .45, 1.4, new THREE.MeshPhongMaterial({ color: 0xe8e2d6 }), -13, 1.75, 14);
+  // letrero de piedra con letras doradas
+  const letrero = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.1), new THREE.MeshBasicMaterial({ map: cartel('FINCA LIMPHORIA', 1024, 190, '#2b2b2b', '#d9b46a') }));
+  B(7, 1.8, .8, piedra, -4, .9, 32, 1.5); letrero.position.set(-4, 1.1, 32.42); g.add(letrero);
+  // camino de piedra hacia la pista
+  const cg = new THREE.PlaneGeometry(4, 60), cu = cg.attributes.uv; for (let i = 0; i < cu.count; i++) cu.setXY(i, cu.getX(i) * 2, cu.getY(i) * 30); const cam = new THREE.Mesh(cg, matTex(F.empedrado)); cam.rotation.x = -Math.PI / 2; cam.position.set(-4, 1.25, 42); cam.receiveShadow = true; g.add(cam);
+  g.position.set(FINCA.x, y0 - 1.2, FINCA.z); g.rotation.y = FINCA.rot + Math.PI; escena.add(g);
+  g.updateMatrixWorld(true); const c = Math.cos(g.rotation.y), s = Math.sin(g.rotation.y);
+  const aMundo = (x, z) => [FINCA.x + x * c + z * s, FINCA.z - x * s + z * c];
+  for (const [x, z, w, d] of [[-2, -1, 36, 16], [4, 14.5, 20, 9]]) { const [wx, wz] = aMundo(x, z); solido(wx, wz, w, d, g.rotation.y); CESPED_EXCLUIR.push({ x: wx, z: wz, w: Math.max(w, d) * .6, d: Math.max(w, d) * .6 }); }
+  { const [wx, wz] = aMundo(0, 13); CESPED_EXCLUIR.push({ x: wx, z: wz, w: 20, d: 20 }); }
+  FINCA.entrada = new THREE.Vector3(...(() => { const [x, z] = aMundo(-4, 36); return [x, y0, z]; })());
 }
 
 /* ───────────── el pueblo ───────────── */
@@ -622,7 +755,7 @@ function dibujarMapa(cv, zoom) {
   if (zoom) { const esc = W / (2400 / CELDA); g.translate(W / 2, W / 2); g.scale(esc, esc); g.translate(-(yo.x + MITAD) / CELDA, -(yo.z + MITAD) / CELDA); g.drawImage(relieve, 0, 0); g.restore(); g.save(); }
   else g.drawImage(relieve, 0, 0, W, W);
   const pto = (x, z, c, r, t) => { let [px, py] = aMapa(x, z, W); if (zoom) { px = W / 2 + (x - yo.x) / 2400 * W; py = W / 2 + (z - yo.z) / 2400 * W; } g.fillStyle = c; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); if (t) { g.fillStyle = '#f4f4f2'; g.font = '500 13px Jost'; g.fillText(t, px + r + 3, py + 4); } };
-  pto(PUEBLO.x, PUEBLO.z, '#d9b46a', zoom ? 4 : 6, !zoom && 'Tunal'); pto(PISTA.x, PISTA.z, '#f4f4f2', zoom ? 3 : 5, !zoom && 'Pista'); pto(CUMBRE.x, CUMBRE.z, '#e8e0d0', zoom ? 3 : 5, !zoom && `Cumbre ${Math.round(CUMBRE.y)} m`);
+  pto(PUEBLO.x, PUEBLO.z, '#d9b46a', zoom ? 4 : 6, !zoom && 'Tunal'); pto(FINCA.x, FINCA.z, '#f4f4f2', zoom ? 4 : 6, !zoom && 'Finca Limphoria'); pto(PISTA.x, PISTA.z, '#f4f4f2', zoom ? 3 : 5, !zoom && 'Pista'); pto(CUMBRE.x, CUMBRE.z, '#e8e0d0', zoom ? 3 : 5, !zoom && `Cumbre ${Math.round(CUMBRE.y)} m`);
   let [px, py] = zoom ? [W / 2, W / 2] : aMapa(yo.x, yo.z, W); const dir = E.modo === 'avion' ? fwd : new THREE.Vector3(Math.sin(J.yaw), 0, Math.cos(J.yaw)), a = Math.atan2(dir.x, -dir.z);
   g.translate(px, py); g.rotate(a); g.fillStyle = '#ff5a3c'; g.beginPath(); g.moveTo(0, -8); g.lineTo(5, 6); g.lineTo(-5, 6); g.fill(); g.restore();
 }
@@ -631,7 +764,7 @@ function pintarMapaGrande() { dibujarMapa($('#mapa-grande'), false); }
 /* ───────────── HUD ───────────── */
 let avisoT;
 function aviso(t, ms) { const a = $('#aviso'); a.textContent = t; a.hidden = false; clearTimeout(avisoT); if (ms) avisoT = setTimeout(() => a.hidden = true, ms); }
-const nombreZona = (x, z, h) => { const dp = Math.hypot(x - PUEBLO.x, z - PUEBLO.z); if (dp < 260) return 'Tunal'; if (enPista(x, z)) return 'Pista de Tunal'; if (h > 2450) return 'Pajonal de las cumbres'; if (h > 1900) return 'Bosque de neblina'; if (h > 900) return 'Cafetales de Lalaquiz'; return 'Valle del río'; };
+const nombreZona = (x, z, h) => { if (Math.hypot(x - FINCA.x, z - FINCA.z) < 130) return 'Finca Limphoria'; const sb = SIEMBRAS.find(p => Math.hypot(x - p.x, z - p.z) < Math.max(p.lu, p.lv) / 2); if (sb) return sb.n; const dp = Math.hypot(x - PUEBLO.x, z - PUEBLO.z); if (dp < 260) return 'Tunal'; if (enPista(x, z)) return 'Pista de Tunal'; if (h > 2450) return 'Pajonal de las cumbres'; if (h > 1900) return 'Bosque de neblina'; if (h > 900) return 'Cafetales de Lalaquiz'; return 'Valle del río'; };
 function actualizarHUD() {
   const yo = E.modo === 'avion' ? avion.position : J.pos, hh = Math.floor(E.hora), mm = Math.floor((E.hora - hh) * 60);
   $('#dinero').textContent = fmt(E.dinero); $('#hora').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
@@ -645,12 +778,14 @@ function cielos() {
   solDir.setFromSphericalCoords(1, Math.PI / 2 - elev, az); su.sunPosition.value.copy(solDir);
   const dia = clamp(elev * 3 + .3, 0, 1), dorado = clamp(1 - Math.abs(elev - .12) * 6, 0, 1);
   sol.intensity = 3.2 * clamp(elev * 4, 0, 1); sol.color.setRGB(1, lerp(.95, .72, dorado), lerp(.86, .5, dorado));
-  hemi.intensity = .25 + 1.15 * dia; renderer.toneMappingExposure = lerp(.28, .78, dia);
+  hemi.intensity = .3 + 1.35 * dia; renderer.toneMappingExposure = lerp(.32, .95, dia);
   escena.fog.color.setRGB(lerp(.05, .66, dia) + dorado * .1, lerp(.06, .76, dia), lerp(.1, .84, dia) - dorado * .05);
   const luz = new THREE.Color().setRGB(lerp(.25, 1, dia), lerp(.27, lerp(1, .85, dorado), dia), lerp(.35, lerp(1, .78, dorado), dia));
   nubesAltas.malla.material.uniforms.uLuz.value.copy(luz); marNubes.malla.material.uniforms.uLuz.value.copy(luz);
   marNubes.malla.material.uniforms.uOpac.value = clamp(1 - (E.hora - 8) / 2.5, 0, 1) + clamp((E.hora - 18.5) / 2, 0, .6);
   for (const l of LUCES) l.material.color.setHex(dia < .35 ? 0xffc46a : 0x332a10);
+  for (const m of LUZ_CASA) m.emissive?.setHex(dia < .4 ? (m.transparent ? 0x6a4a1c : 0xffc46a) : 0x000000);
+  if (POST) { POST.bloom.strength = lerp(.55, .32, dia); POST.grado.uniforms.uNoche.value = 1 - dia; }
 }
 
 /* ───────────── bucle ───────────── */
@@ -794,24 +929,29 @@ function cuadro(ahora) {
     tAcum += dt; if (tAcum > .25) { tAcum = 0; actualizarHUD(); dibujarMapa($('#minimapa'), true); cielos(); }
     tGuardar += dt; if (tGuardar > 5) { tGuardar = 0; E.pos = E.modo === 'pie' ? J.pos.toArray() : null; guardar(); }
     // calidad automática
-    if (tiempo > 4 && fpsProm < 32 && ratio > .7) { ratio = Math.max(.7, ratio - .15); renderer.setPixelRatio(ratio); fpsProm = 45; }
+    if (tiempo > 4 && fpsProm < 32 && ratio > .7) { ratio = Math.max(.7, ratio - .15); renderer.setPixelRatio(ratio); POST.comp.setPixelRatio(ratio); fpsProm = 45; }
   } else if (!jugando && $('#inicio').hidden === false) {
     // cámara de presentación sobre el mar de nubes
-    const a = tiempo * .03; camara.position.set(PUEBLO.x + Math.cos(a) * 1800, 1500, PUEBLO.z + Math.sin(a) * 1800); camara.lookAt(PUEBLO.x, 1000, PUEBLO.z);
+    const a = tiempo * .04; camara.position.set(FINCA.x + Math.cos(a) * 140, FINCA.y + 45, FINCA.z + Math.sin(a) * 140); camara.lookAt(FINCA.x, FINCA.y + 4, FINCA.z);
   } else if (modoFoto && E.modo === 'pie') { camAng.yaw += dt * .05; pasoJugador(0); }
+  if (window.__camFija) { const c = window.__camFija; camara.position.set(c[0], c[1], c[2]); camara.up.set(0, 1, 0); camara.lookAt(c[3], c[4], c[5]); } // solo para pruebas
   // dentro de una nube
   let dentro = 0; const cp = camara.position;
   for (const n of nubesAltas.puntos) { const d = Math.hypot(n[0] - cp.x, (n[1] - cp.y) * 2.2, n[2] - cp.z) / (n[3] * .42); if (d < 1) dentro = Math.max(dentro, 1 - d); }
   $('#nube-velo').style.opacity = clamp(dentro * 2.2, 0, .9).toFixed(2);
-  TERRENO_U.uT.value = tiempo;
+  TERRENO_U.uT.value = tiempo; if (window.AGUA_PISCINA) { AGUA_PISCINA.material.map.offset.set(tiempo * .01, tiempo * .006); }
+  { const yo = E.modo === 'avion' ? avion.position : jugando ? J.pos : camara.position; CESPED.actualizar(camara.position.x, camara.position.z, camara.position.y - altura(camara.position.x, camara.position.z)); }
   sol.position.copy(cp).addScaledVector(solDir, 400); sol.target.position.copy(cp); sol.target.updateMatrixWorld();
-  renderer.render(escena, camara);
+  { const sp = tmp.copy(camara.position).addScaledVector(solDir, 1000).project(camara), fr = camara.getWorldDirection(new THREE.Vector3()).dot(solDir);
+    POST.grado.uniforms.uSol.value.set(sp.x * .5 + .5, sp.y * .5 + .5); POST.grado.uniforms.uSolI.value = fr > 0 ? clamp(solDir.y * 4, 0, 1) * clamp(fr * 2, 0, 1) : 0; POST.grado.uniforms.uAsp.value = camara.aspect; }
+  POST.comp.render();
 }
 
 /* ───────────── inicio ───────────── */
 cielos(); avionEnPista(); pintarEncargos(); actualizarHUD();
 if (E.modo === 'pie' && E.pos) { J.pos.fromArray(E.pos); jugador.visible = true; } else { E.modo = 'avion'; jugador.visible = false; }
 requestAnimationFrame(cuadro);
+await texturasListas;
 const btn = $('#despegar'); btn.disabled = false; btn.textContent = E.pos || Object.keys(E.encargos).length ? 'Continuar' : 'Despegar';
 btn.addEventListener('click', async () => {
   audio(); $('#inicio').classList.add('fuera'); setTimeout(() => $('#inicio').hidden = true, 1200);
@@ -823,5 +963,5 @@ btn.addEventListener('click', async () => {
 });
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
-window.__juego = { E, A, J, avion, fwd, T, pasoAvion, pasoJugador, cercano, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
+window.__juego = { FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, cercano, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

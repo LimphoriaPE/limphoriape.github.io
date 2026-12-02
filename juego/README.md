@@ -23,3 +23,14 @@ Se juega en https://limphoriape.github.io/juego/
 - Árboles por capas, helechos arborescentes, cafetos con cerezas rojas, amarillas y verdes, plátanos con hojas curvas, pasto y flores cerca del pueblo.
 - Casas de adobe y cal con techos a dos aguas de calamina o teja, ventanas y puertas de madera; plaza empedrada.
 - `?calidad=baja` en la dirección reduce densidades para equipos modestos (los celulares ya usan una densidad menor).
+
+## Texturas e imágenes (carpeta `texturas/`)
+- Fotos de materiales **CC0 de Poly Haven** (polyhaven.com), reducidas a 512 px: pasto (leafy_grass), pasto aéreo (aerial_grass_rock), roca (mossy_rock), tierra (dirt_floor), camino (grass_path_2), cortezas (bark_brown_02, eucalyptus_bark), adobe (rough_plaster_brick), cal (white_plaster_rough_01), teja (clay_roof_tiles_02), empedrado (cobblestone_floor_08), deck (wood_floor_deck), tablas (brown_planks_05), piedra (stacked_stone_wall) y mármol (marble_01).
+- Hojas y frutos dibujados para el juego (WebP con transparencia): follaje, eucalipto, mango, naranjo, rama de café con cerezas, hoja de plátano, helecho y matas de pasto con flores.
+
+## Mundo
+- **Finca Limphoria** junto a la cabecera de la pista (donde empieza la avioneta): casa moderna de dos pisos con muros de vidrio, piscina infinita, terraza de madera, pérgola, tumbonas, faroles que se encienden de noche y letrero de piedra.
+- **Siembras**: tres cafetales en surcos con guabas de sombra, un platanal y huertos de naranjos y mangos.
+- **Flora de montaña**: miles de árboles de copa frondosa, eucaliptos, helechos arborescentes, arbustos, cafetos, plátanos, naranjos y mangos según la altitud.
+- **Césped** en todo el suelo alrededor de la cámara, con flores y movido por el viento.
+- **Filtro cinematográfico** (tipo shader): resplandor (bloom), gradación de color cálida, destello del sol y viñeta.
