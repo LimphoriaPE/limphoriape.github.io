@@ -152,11 +152,10 @@ a{color:inherit}
 .notas-fondo{position:absolute;inset:0;z-index:-1;overflow:hidden}
 .notas-fondo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:30% 62%;transform:scale(1.12);will-change:transform}
 .notas-fondo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0a0a0a 0%,rgba(10,10,10,.56) 12%,rgba(10,10,10,.56) 88%,#0a0a0a 100%)}
-.notas-esc .ritual>div{text-shadow:0 1px 12px rgba(0,0,0,.45)}
 .notas-esc .metodos li span:last-child,.notas-esc .ficha-t,.notas-esc .enlace-col{color:rgba(244,244,242,.82)}
 .notas-esc .metodos li,.notas-esc .ritual p{color:var(--hueso);font-weight:400}
 .notas-esc .metodos,.notas-esc .metodos li{border-color:rgba(255,255,255,.28)}
-.notas-esc .ritual>div{grid-column:2}
+.notas-esc .ritual{grid-template-columns:minmax(0,1fr);max-width:760px;margin-inline:auto}.notas-esc .ritual>div{grid-column:auto}
 @media(max-width:900px){
 .notas-fondo img{object-position:40% 60%}
 .notas-esc .ritual>div{grid-column:auto}
@@ -307,7 +306,6 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 
 <main>
   <section class="cap gut notas-esc" id="ritual" aria-labelledby="t-ritual">
-    <div class="notas-fondo" aria-hidden="true"><img id="fondoNotas" src="img/canchaque.jpg" srcset="img/canchaque-m.jpg 900w, img/canchaque.jpg 1500w" sizes="100vw" width="1500" height="2000" alt="" loading="lazy"></div>
     <div class="ritual wrap">
       <div>
         <h2 id="t-ritual" class="revela">Notas de Limphoria</h2>
@@ -508,8 +506,6 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     vt.opacity = (tx * (1 - sale)).toFixed(3); vt.transform = `translate3d(0, ${((1 - tx) * 28).toFixed(1)}px, 0)`;
 
     // ritual: la foto se descubre de abajo hacia arriba
-    // notas: el paisaje de Canchaque se mueve más lento que el texto (profundidad)
-    { const r = $('#ritual').getBoundingClientRect(); const t = clamp((alto - r.top) / (alto + r.height), 0, 1); $('#fondoNotas').style.transform = `translate3d(0, ${((t - .5) * -8).toFixed(2)}%, 0) scale(1.12)`; }
 
 
     // colección: las bolsas flotan un poco al pasar
