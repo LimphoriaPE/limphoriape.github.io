@@ -119,6 +119,11 @@ h1{margin:8px 0 10px;font:900 clamp(52px,7vw,104px)/.92 var(--titulo);letter-spa
 .pasos li::before{content:"0" counter(paso);grid-row:span 2;font:400 26px/1 Jost,sans-serif;color:var(--acento);font-variant-numeric:tabular-nums}
 .pasos b{font:700 19px/1.2 var(--titulo);color:var(--hueso)}
 .pasos span{font:300 15px/1.6 Jost,sans-serif;color:var(--desc)}
+.chips.proc{margin-top:14px}
+.chips.proc li{font-size:15px;padding:12px 22px;color:var(--hueso);border-color:color-mix(in srgb,var(--acento) 45%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--acento) 16%,transparent),transparent);opacity:0;transform:translateY(14px) scale(.96);transition:opacity .6s var(--ease),transform .6s var(--ease),border-color .3s,background-color .3s;transition-delay:calc(var(--i) * .09s)}
+.proceso.visto .chips.proc li{opacity:1;transform:none}
+.chips.proc li:hover{border-color:var(--acento);transform:translateY(-3px)}
+@media (prefers-reduced-motion:reduce){.chips.proc li{opacity:1;transform:none}}
 .fuente{margin:0;font:300 12px/1.5 Jost,sans-serif;color:var(--hueso2)}
 @media(max-width:520px){.kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kpi:last-child{grid-column:1/-1}.barras li{grid-template-columns:7.6em minmax(0,1fr) 2.4em;font-size:13px}}
 @media (prefers-reduced-motion:reduce){.l-este-p{stroke-dashoffset:0;transition:none}.area,.punto,.punto-t{opacity:1;transition:none}.radar-este{transform:none;transition:none}.barras b::after{transform:scaleX(var(--v));transition:none}}
@@ -188,9 +193,7 @@ footer{padding-block:28px 40px;border-top:1px solid var(--linea);font-size:13px;
 
       <div class="ideal"><h2 class="titulo-l">Ideal para</h2><ul class="chips"><li>Lunes en modo héroe</li><li>Ideas brillantes a las 7 a. m.</li><li>Bailar mientras se prepara</li><li>Arrancar el día con todo</li></ul></div>
       <div class="proceso"><h2 class="titulo-l">Proceso de preparación</h2>
-        <p class="proc-met">Espresso italiano y moka</p>
-        <p class="proc-lema">Chocolate italiano nació para el espresso: toda su intensidad, concentrada en unos pocos segundos.</p>
-        <ol class="pasos"><li><b>Muele fino</b><span>Para espresso, molido fino como azúcar impalpable; para moka, apenas un punto más grueso.</span></li><li><b>Compacta con firmeza</b><span>Un apisonado parejo y seguro: la base de una extracción redonda y sin amargor áspero.</span></li><li><b>Extrae y observa</b><span>Una crema densa, color avellana oscuro, que anuncia lo que viene: cacao puro.</span></li><li><b>Disfruta la intensidad</b><span>Cuerpo denso, toffee oscuro y un final largo y ahumado. Un sorbo que despierta.</span></li></ol>
+        <ul class="chips proc"><li style="--i:0">Espresso italiano</li><li style="--i:1">Moka</li><li style="--i:2">Molido fino</li></ul>
       </div>
       <p class="fuente">Valores típicos del tostado oscuro, según la guía de tueste de Limphoria.</p>
     </section>
@@ -223,7 +226,7 @@ footer{padding-block:28px 40px;border-top:1px solid var(--linea);font-size:13px;
   $('#cant').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (b) cambiar(+b.dataset.d); });
   pintar();
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visto'); io.unobserve(e.target); } }), { threshold: .3 });
-  document.querySelectorAll('.g').forEach(g => io.observe(g));
+  document.querySelectorAll('.g,.proceso').forEach(g => io.observe(g));
 })();
 </script>
 </body>

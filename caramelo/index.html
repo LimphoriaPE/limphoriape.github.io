@@ -119,6 +119,11 @@ h1{margin:8px 0 10px;font:900 clamp(52px,7vw,104px)/.92 var(--titulo);letter-spa
 .pasos li::before{content:"0" counter(paso);grid-row:span 2;font:400 26px/1 Jost,sans-serif;color:var(--acento);font-variant-numeric:tabular-nums}
 .pasos b{font:700 19px/1.2 var(--titulo);color:var(--hueso)}
 .pasos span{font:300 15px/1.6 Jost,sans-serif;color:var(--desc)}
+.chips.proc{margin-top:14px}
+.chips.proc li{font-size:15px;padding:12px 22px;color:var(--hueso);border-color:color-mix(in srgb,var(--acento) 45%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--acento) 16%,transparent),transparent);opacity:0;transform:translateY(14px) scale(.96);transition:opacity .6s var(--ease),transform .6s var(--ease),border-color .3s,background-color .3s;transition-delay:calc(var(--i) * .09s)}
+.proceso.visto .chips.proc li{opacity:1;transform:none}
+.chips.proc li:hover{border-color:var(--acento);transform:translateY(-3px)}
+@media (prefers-reduced-motion:reduce){.chips.proc li{opacity:1;transform:none}}
 .fuente{margin:0;font:300 12px/1.5 Jost,sans-serif;color:var(--hueso2)}
 @media(max-width:520px){.kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kpi:last-child{grid-column:1/-1}.barras li{grid-template-columns:7.6em minmax(0,1fr) 2.4em;font-size:13px}}
 @media (prefers-reduced-motion:reduce){.l-este-p{stroke-dashoffset:0;transition:none}.area,.punto,.punto-t{opacity:1;transition:none}.radar-este{transform:none;transition:none}.barras b::after{transform:scaleX(var(--v));transition:none}}
@@ -188,9 +193,7 @@ footer{padding-block:28px 40px;border-top:1px solid var(--linea);font-size:13px;
 
       <div class="ideal"><h2 class="titulo-l">Ideal para</h2><ul class="chips"><li>Domingos sin alarma</li><li>Charlas que se alargan</li><li>Sonreír sin motivo</li><li>Abrazos con aroma a caramelo</li></ul></div>
       <div class="proceso"><h2 class="titulo-l">Proceso de preparación</h2>
-        <p class="proc-met">Filtrado y V60</p>
-        <p class="proc-lema">Caramelo se prepara como se escucha una buena historia: sin prisa, dejando que cada nota tome su turno.</p>
-        <ol class="pasos"><li><b>Muele en el momento</b><span>Molido medio, con textura de arena gruesa. En ese instante se abre su aroma floral y dulce.</span></li><li><b>Despierta el café</b><span>Humedécelo apenas y espera unos segundos: lo verás inflarse y respirar. Es el café saludándote.</span></li><li><b>Vierte en calma</b><span>En V60 o filtro, en círculos lentos. El caramelo y la nuez tostada aparecen a su propio ritmo.</span></li><li><b>Saborea despacio</b><span>Dulzor, un brillo cítrico y un final limpio que se queda. Así se descubren todas sus notas.</span></li></ol>
+        <ul class="chips proc"><li style="--i:0">V60</li><li style="--i:1">Filtrado</li><li style="--i:2">Molido medio</li></ul>
       </div>
       <p class="fuente">Valores típicos del tostado medio, según la guía de tueste de Limphoria.</p>
     </section>
@@ -223,7 +226,7 @@ footer{padding-block:28px 40px;border-top:1px solid var(--linea);font-size:13px;
   $('#cant').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (b) cambiar(+b.dataset.d); });
   pintar();
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visto'); io.unobserve(e.target); } }), { threshold: .3 });
-  document.querySelectorAll('.g').forEach(g => io.observe(g));
+  document.querySelectorAll('.g,.proceso').forEach(g => io.observe(g));
 })();
 </script>
 </body>
