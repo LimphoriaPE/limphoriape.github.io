@@ -63,9 +63,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 #tactil .botones button{min-width:56px;min-height:56px;border-radius:16px;border:1px solid rgba(255,255,255,.3);background:rgba(10,10,10,.42);font-size:11px;letter-spacing:.04em}
 #tactil .botones button.grande{background:rgba(217,180,106,.35);border-color:var(--oro)}
 #tactil .botones button:active{background:rgba(244,244,242,.35)}
-#tactil .en-vuelo{display:none}#tactil.vuelo .a-pie{display:none}#tactil.vuelo .en-vuelo{display:grid;grid-template-columns:repeat(2,80px)}
-.acelerador{display:none}
-#tactil.vuelo .acelerador{display:block;position:fixed;right:max(200px,calc(env(safe-area-inset-right) + 190px));bottom:50%;width:180px;transform:rotate(-90deg) translateX(-50%);transform-origin:right center;accent-color:var(--oro)}
+#tactil .en-vuelo{display:none}#tactil.en-aire .a-pie{display:none}#tactil.en-aire .en-vuelo{display:grid;grid-template-columns:repeat(2,80px)}
+.acel-t{display:none}
+#tactil.en-aire .acel-t{display:block;position:fixed;right:calc(max(16px,env(safe-area-inset-right)) + 182px);bottom:max(16px,env(safe-area-inset-bottom));width:64px;height:min(200px,calc(100svh - 150px));border-radius:16px;border:1px solid var(--oro);background:rgba(10,10,10,.45);overflow:hidden;touch-action:none}
+.acel-t i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,rgba(217,180,106,.85),rgba(217,180,106,.35))}
+.acel-t b{position:absolute;left:0;right:0;top:8px;text-align:center;font:500 13px Jost}.acel-t span{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:10px;letter-spacing:.06em}
 .girar{display:none}
 @media (orientation:portrait) and (pointer:coarse){.girar{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--negro);text-align:center;font:700 26px Overlock,sans-serif}.girar small{font:300 14px Jost;color:var(--gris)}}
 @media (max-height:500px){.encargos{display:none}#minimapa{width:110px;height:110px}.chip{padding:5px 10px;font-size:12px}}
+/* con un panel abierto se esconden los controles táctiles */
+body:has(.panel:not([hidden])) #tactil{display:none}
+@media (pointer:coarse){.aviso{bottom:34%}.vuelo{bottom:auto;top:max(56px,env(safe-area-inset-top));padding:6px 16px;gap:14px}.vuelo b{font-size:17px}}

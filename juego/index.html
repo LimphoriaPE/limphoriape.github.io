@@ -28,7 +28,7 @@
     <button id="despegar" class="boton-oro" disabled>Cargando el territorio…</button>
     <details class="controles-ayuda"><summary>Controles</summary>
       <div><b>A pie</b> WASD moverse · Shift correr · Espacio saltar · C agacharse · V 1ª/3ª persona · E hablar/comerciar · F subir a la avioneta · I inventario · M mapa · P modo foto · arrastra o haz clic para mirar</div>
-      <div><b>Avioneta</b> W/S cabeceo · A/D alabeo · Q/E timón · Shift/Ctrl acelerador · C cámara · F bajar (detenido)</div>
+      <div><b>Avioneta</b> Shift o ↑ acelerar · Ctrl o ↓ frenar · W/S cabeceo · A/D alabeo · Q/E timón · C cámara · F bajar (detenido)</div>
       <div><b>Celular</b> en horizontal: joystick a la izquierda, arrastra a la derecha para mirar, botones en pantalla.</div>
     </details>
   </div>
@@ -92,7 +92,7 @@
   <div class="botones en-vuelo">
     <button data-k="timonI">◀ Timón</button><button data-k="timonD">Timón ▶</button><button data-k="usar">Bajar</button><button data-k="camara">Cámara</button>
   </div>
-  <input id="acelerador" class="acelerador" type="range" min="0" max="100" value="0" aria-label="Acelerador">
+  <div id="acel-t" class="acel-t" role="slider" aria-label="Acelerador"><i></i><b>0%</b><span>Acelerar</span></div>
 </div>
 <div id="girar" class="girar"><p>Gira tu teléfono<br><small>Vuelo de Origen se juega en horizontal</small></p></div>
 
