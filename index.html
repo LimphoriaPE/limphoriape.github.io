@@ -66,19 +66,6 @@ a{color:inherit}
 .escaparate:has(.foto-prod)::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,.35),rgba(10,10,10,0) 30%,rgba(10,10,10,0) 70%,rgba(10,10,10,.55))}
 .etiqueta{z-index:1}
 .real{position:absolute;right:16px;top:14px;z-index:1;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--noche);background:var(--oro2);border-radius:999px;padding:4px 10px}
-/* de la noche al día */
-.dia-noche{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2.4vw,32px);align-items:start}
-.dia-noche header{grid-column:1/-1;margin-bottom:clamp(20px,3vw,40px)}
-.dia-noche h2{margin:0;font:900 clamp(48px,7vw,112px)/.92 var(--titulo);letter-spacing:-.02em}
-.dia-noche h2 .it{font-weight:400;display:block;text-transform:none;color:var(--oro2);font-size:.6em}
-.momento{margin:0}
-.momento .marco{position:relative;overflow:hidden;border-radius:4px;aspect-ratio:4/5;clip-path:inset(var(--cf,0%) 0 0 0)}
-.momento .marco img{position:absolute;inset:-8% 0;width:100%;height:116%;object-fit:cover;will-change:transform}
-.momento:nth-child(3){margin-top:clamp(40px,10vw,160px)}
-.momento figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-top:16px;border-top:1px solid var(--linea);margin-top:16px}
-.momento figcaption .it{font-size:clamp(22px,2.4vw,32px);color:var(--oro2)}
-.momento figcaption span:last-child{font-size:16px;font-family:Jost,sans-serif;font-weight:300;color:var(--desc);letter-spacing:0;text-transform:none}
-@media(max-width:700px){.dia-noche{grid-template-columns:minmax(0,1fr)}.momento:nth-child(3){margin-top:0}}
 .pills{display:flex;gap:8px}
 .pills a{text-decoration:none;font-size:13px;letter-spacing:.14em;text-transform:uppercase;padding:9px 16px;border:1px solid var(--linea);border-radius:999px;transition:border-color .3s,background .3s}
 .pills a:hover{border-color:var(--oro);background:rgba(255,255,255,.08)}
@@ -266,7 +253,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 .escaparate .flota{width:46%;will-change:transform}
 .escaparate .flota svg{width:100%}
 .revela.visto{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.revela,.linea-in>span,.ficha{opacity:1!important;transform:none!important;transition:none!important}.portada .chorro-marco{transform:none!important;transition:none}.palabra{opacity:1!important}.plano,.ritual figure,.momento .marco{clip-path:none!important}.perro-velo{opacity:0!important}.vertido-chorro{clip-path:none!important;transition:none!important}.portada .vertido-chorro{clip-path:none!important}.portada{height:auto}.portada-fija{position:relative;min-height:100svh}.desliza{display:none}.granos-lienzo{display:none}.vertido-texto{opacity:1!important;transform:none!important}.progreso{display:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.revela,.linea-in>span,.ficha{opacity:1!important;transform:none!important;transition:none!important}.portada .chorro-marco{transform:none!important;transition:none}.palabra{opacity:1!important}.plano,.ritual figure{clip-path:none!important}.perro-velo{opacity:0!important}.vertido-chorro{clip-path:none!important;transition:none!important}.portada .vertido-chorro{clip-path:none!important}.portada{height:auto}.portada-fija{position:relative;min-height:100svh}.desliza{display:none}.granos-lienzo{display:none}.vertido-texto{opacity:1!important;transform:none!important}.progreso{display:none}}
 @media(max-width:1180px){.portada-in{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.titulo .lema-h br{display:none}.titulo .lema-h{font-size:clamp(27px,7.6vw,36px)}}
 @media(max-width:900px){
@@ -287,7 +274,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   <a class="marca" href="#inicio" aria-label="Limphoria, inicio">
     <span class="logo-taza" aria-hidden="true"></span><span class="logo-nombre" aria-hidden="true"></span>
   </a>
-  <div class="pills"><a href="#origen">Energía</a><a href="#dia-noche">Noche y día</a><a href="#coleccion">Colección</a></div>
+  <div class="pills"><a href="#origen">Energía</a><a href="#coleccion">Colección</a></div>
   <button class="bolsa-btn" id="abrirPedido" type="button" aria-controls="panel">Pedido <b id="contador">0</b></button>
 </nav>
 
@@ -345,19 +332,6 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     </div>
   </section>
 
-  <section class="cap gut" id="dia-noche" aria-labelledby="t-dn">
-    <div class="dia-noche wrap">
-      <header><h2 id="t-dn" class="revela">De la noche<span class="it">al día</span></h2></header>
-      <figure class="momento revela">
-        <div class="marco"><img data-paralaje="0.07" src="img/noche.jpg" srcset="img/noche-m.jpg 700w, img/noche.jpg 1080w" sizes="(max-width:700px) 100vw, 45vw" alt="Una mano sostiene una bolsa de café Limphoria junto a una ventana, de noche" loading="lazy"></div>
-        <figcaption><span class="it">El descanso profundo</span><span>De noche</span></figcaption>
-      </figure>
-      <figure class="momento revela" style="--d:.12s">
-        <div class="marco"><img data-paralaje="0.07" src="img/bolsa-real.jpg" srcset="img/bolsa-real-m.jpg 700w, img/bolsa-real.jpg 1200w" sizes="(max-width:700px) 100vw, 45vw" alt="Bolsa negra de café Limphoria con el logo de la taza humeante" loading="lazy"></div>
-        <figcaption><span class="it">Tu Limphoria</span><span>250 g</span></figcaption>
-      </figure>
-    </div>
-  </section>
 
   <section class="cap gut coleccion" id="coleccion" aria-labelledby="t-col">
     <div class="wrap">
@@ -529,8 +503,6 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     // ritual: la foto se descubre de abajo hacia arriba
     $('#figRitual').style.setProperty('--cf', ((1 - suave(avance($('#figRitual'), .95, .4))) * 100).toFixed(2) + '%');
 
-    // de la noche al día: cada foto se descubre al entrar
-    document.querySelectorAll('.momento .marco').forEach(mc => mc.style.setProperty('--cf', ((1 - suave(avance(mc, .98, .45))) * 100).toFixed(2) + '%'));
 
     // colección: las bolsas flotan un poco al pasar
     document.querySelectorAll('.pieza').forEach(c => {
