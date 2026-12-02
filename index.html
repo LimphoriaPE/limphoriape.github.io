@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Limphoria | Café: del descanso profundo a la energía que transforma la rutina</title>
-<meta name="description" content="Limphoria. Del descanso profundo a la energía que transforma la rutina: café en grano y molido, cápsulas y suscripción mensual. Descubre la colección y haz tu pedido por WhatsApp.">
+<meta name="description" content="Limphoria. Del descanso profundo a la energía que transforma la rutina: café Arábica de Canchaque, Huancabamba, en tostado medio y oscuro. Descubre los lotes y haz tu pedido por WhatsApp.">
 <link rel="canonical" href="https://limphoriape.github.io/">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:type" content="website">
@@ -13,7 +13,7 @@
 <meta property="og:locale" content="es_ES">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Limphoria · Del descanso profundo a la energía">
-<meta name="twitter:description" content="Descubre la colección Limphoria y pide por WhatsApp.">
+<meta name="twitter:description" content="Descubre los lotes Limphoria y pide por WhatsApp.">
 <meta name="twitter:image" content="https://limphoriape.github.io/img/cofre.jpg">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
@@ -22,7 +22,7 @@
 ]}
 </script>
 <meta property="og:title" content="Limphoria · Del descanso profundo a la energía">
-<meta property="og:description" content="Descubre la colección Limphoria y pide por WhatsApp.">
+<meta property="og:description" content="Descubre los lotes Limphoria y pide por WhatsApp.">
 <meta property="og:image" content="https://limphoriape.github.io/img/cofre.jpg">
 <meta name="theme-color" content="#0a0a0a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -155,7 +155,8 @@ a{color:inherit}
 .notas-esc .metodos li span:last-child,.notas-esc .ficha-t,.notas-esc .enlace-col{color:rgba(244,244,242,.82)}
 .notas-esc .metodos li,.notas-esc .ritual p{color:var(--hueso);font-weight:400}
 .notas-esc .metodos,.notas-esc .metodos li{border-color:rgba(255,255,255,.28)}
-.notas-esc .ritual{grid-template-columns:minmax(0,1fr);max-width:760px;margin-inline:auto}.notas-esc .ritual>div{grid-column:auto}
+.notas-esc .ritual{grid-template-columns:minmax(0,1fr);max-width:760px;margin-inline:auto}
+.notas-esc .ritual h2{white-space:nowrap;font-size:min(clamp(48px,6.4vw,96px),calc((100vw - 2 * max(6vw,20px)) / 8.4))}.notas-esc .ritual>div{grid-column:auto}
 @media(max-width:900px){
 .notas-fondo img{object-position:40% 60%}
 .notas-esc .ritual>div{grid-column:auto}
@@ -289,7 +290,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   <a class="marca" href="#inicio" aria-label="Limphoria, inicio">
     <span class="logo-taza" aria-hidden="true"></span><span class="logo-nombre" aria-hidden="true"></span>
   </a>
-  <div class="pills"><a href="#ritual">Notas</a><a href="#coleccion">Colección</a></div>
+  <div class="pills"><a href="#ritual">Notas</a><a href="#coleccion">Lotes</a></div>
   <button class="bolsa-btn" id="abrirPedido" type="button" aria-controls="panel">Pedido <b id="contador">0</b></button>
 </nav>
 
@@ -313,7 +314,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
         <ul class="metodos">
           <li class="revela" style="--d:0s"><span>Especie</span><span>Arábica <i>(Coffea arabica)</i></span></li>
           <li class="revela" style="--d:.05s"><span>Sabor</span><span>Caramelo</span></li>
-          <li class="revela" style="--d:.1s"><span>Perfil</span><span>Espresso italiano <a class="enlace-col" href="#coleccion">según su presentación en la colección</a></span></li>
+          <li class="revela" style="--d:.1s"><span>Perfil</span><span>Espresso italiano <a class="enlace-col" href="#coleccion">según su presentación en los lotes</a></span></li>
           <li class="revela" style="--d:.14s"><span>Origen</span><span>Canchaque, Huancabamba · Piura, Perú</span></li>
           <li class="revela" style="--d:.18s"><span>Presentación</span><span>Bolsa de 250 g con cierre zip</span></li>
           <li class="revela" style="--d:.22s"><span>Tostado</span><span><b class="tueste-n">Alba</b> · tostado medio<br><b class="tueste-n">Medianoche</b> · tostado oscuro</span></li>
@@ -347,7 +348,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   <section class="cap gut coleccion" id="coleccion" aria-labelledby="t-col">
     <div class="wrap">
       <header>
-        <h2 id="t-col" class="revela">La colección<span class="it">Limphoria</span></h2>
+        <h2 id="t-col" class="revela">Los lotes<span class="it">Limphoria</span></h2>
       </header>
       <div class="piezas" id="piezas"></div>
     </div>
@@ -376,7 +377,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 <aside class="panel" id="panel" aria-labelledby="t-pedido" aria-hidden="true">
   <header><h2 id="t-pedido">Tu pedido</h2><button class="cerrar" id="cerrarPedido" type="button" aria-label="Cerrar el pedido">×</button></header>
   <ul class="lineas" id="lineas"></ul>
-  <p class="vacio" id="vacio">Tu pedido está vacío. Elige un café de la colección.</p>
+  <p class="vacio" id="vacio">Tu pedido está vacío. Elige un café de los lotes.</p>
   <div class="total"><span>Total</span><span id="total">0,00</span></div>
   <p class="nota">El envío y el pago se confirman por WhatsApp.</p>
   <a class="cta" id="pedir" href="#coleccion" aria-disabled="true">Pedir por WhatsApp</a>
@@ -452,7 +453,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     const av = $('#avisoPedido');
     if ($('#pedir').getAttribute('aria-disabled') === 'true') {
       e.preventDefault(); av.hidden = false;
-      av.textContent = Object.keys(pedido).length ? 'Aún falta el número de WhatsApp de la tienda.' : 'Primero elige un café de la colección.';
+      av.textContent = Object.keys(pedido).length ? 'Aún falta el número de WhatsApp de la tienda.' : 'Primero elige un café de los lotes.';
     } else av.hidden = true;
   });
 
