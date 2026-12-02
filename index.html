@@ -224,7 +224,7 @@ a{color:inherit}
 .cifras{margin-top:10px}.medidores{margin-top:12px;gap:8px}.notas-t{margin-top:12px}
 }
 .lbs{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2vw,24px);margin-top:clamp(18px,3svh,30px)}
-.lb{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);border:1px solid var(--linea);border-radius:6px;overflow:hidden;background:var(--grano)}
+.lb{position:relative;cursor:pointer;transition:border-color .3s var(--ease),transform .3s var(--ease);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);border:1px solid var(--linea);border-radius:6px;overflow:hidden;background:var(--grano)}
 .lb-foto{position:relative;min-height:clamp(220px,34svh,330px)}
 .lb-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
 .lb-foto .etiqueta{font-size:13px;left:12px;top:10px}
@@ -238,6 +238,11 @@ a{color:inherit}
 .lb-tueste .grano-m{width:26px;height:18px}
 .lb-notas{margin:2px 0 0;font:italic 400 15px/1.4 var(--frase);color:var(--hueso)}
 .lb-acc{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.lb-link{color:inherit;text-decoration:none}
+.lb-link::after{content:"";position:absolute;inset:0;z-index:1;border-radius:6px}
+.lb:hover{border-color:rgba(244,244,242,.55)}.lb:active{transform:scale(.995)}
+.lb .anadir{position:relative;z-index:2}
+.lb-link:focus-visible{outline:none}.lb:has(.lb-link:focus-visible){outline:1px solid var(--hueso);outline-offset:3px}
 .lb-ficha{font:400 11px Jost,sans-serif;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;color:var(--hueso)}
 .lb-ficha:hover{text-decoration:underline;text-underline-offset:4px}
 .lb .anadir{margin-top:0}
@@ -430,24 +435,22 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
         <article class="lb" data-r="medio">
           <div class="lb-foto"><span class="etiqueta">Bolsa 250 g</span><span class="real">Foto real</span><span class="dcto-b">−10%</span><img src="img/bolsa-noche.jpg" width="720" height="726" alt="Bolsa negra de café Limphoria Black de 250 gramos" loading="lazy"></div>
           <div class="lb-datos">
-            <h3>Limphoria Black Caramelo</h3>
+            <h3><a class="lb-link" href="caramelo/">Limphoria Black Caramelo</a></h3>
             <p class="det">Arábica · cierre zip</p>
             <p class="lb-tueste"><i class="grano-m" data-swatch="medio" aria-hidden="true"></i><span><b>Tostado medio</b><br>9–11 min · 210–220 °C</span></p>
             <p class="lb-notas">Caramelo y miel · nuez tostada · toque cítrico</p>
-            <div class="lb-acc"><a class="lb-ficha" href="caramelo/">Ver ficha →</a>
-              <div class="anadir" data-id="caramelo"><button type="button" class="mas" data-d="1" aria-label="Añadir Caramelo al pedido">Añadir</button>
+            <div class="lb-acc"><div class="anadir" data-id="caramelo"><button type="button" class="mas" data-d="1" aria-label="Añadir Caramelo al pedido">Añadir</button>
                 <div class="cant" hidden><button type="button" data-d="-1" aria-label="Quitar uno de Caramelo">−</button><output aria-live="polite">0</output><button type="button" data-d="1" aria-label="Añadir uno de Caramelo">+</button></div></div></div>
           </div>
         </article>
         <article class="lb" data-r="oscuro">
           <div class="lb-foto"><span class="etiqueta">Bolsa 250 g</span><span class="real">Foto real</span><span class="dcto-b">−10%</span><img src="img/bolsa-noche.jpg" width="720" height="726" alt="Bolsa negra de café Limphoria Black de 250 gramos" loading="lazy"></div>
           <div class="lb-datos">
-            <h3>Limphoria Black Chocolate italiano</h3>
+            <h3><a class="lb-link" href="chocolate-italiano/">Limphoria Black Chocolate italiano</a></h3>
             <p class="det">Arábica · cierre zip</p>
             <p class="lb-tueste"><i class="grano-m" data-swatch="oscuro" aria-hidden="true"></i><span><b>Tostado oscuro</b><br>12–15 min · 240–250 °C</span></p>
             <p class="lb-notas">Chocolate amargo · toffee oscuro · madera ahumada</p>
-            <div class="lb-acc"><a class="lb-ficha" href="chocolate-italiano/">Ver ficha →</a>
-              <div class="anadir" data-id="chocolate"><button type="button" class="mas" data-d="1" aria-label="Añadir Chocolate italiano al pedido">Añadir</button>
+            <div class="lb-acc"><div class="anadir" data-id="chocolate"><button type="button" class="mas" data-d="1" aria-label="Añadir Chocolate italiano al pedido">Añadir</button>
                 <div class="cant" hidden><button type="button" data-d="-1" aria-label="Quitar uno de Chocolate italiano">−</button><output aria-live="polite">0</output><button type="button" data-d="1" aria-label="Añadir uno de Chocolate italiano">+</button></div></div></div>
           </div>
         </article>
