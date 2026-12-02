@@ -78,6 +78,7 @@ const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
 const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); return lerp(lerp(hash(xi, yi), hash(xi + 1, yi), u), lerp(hash(xi, yi + 1), hash(xi + 1, yi + 1), u), v); };
 const fbm = (x, y) => vnoise(x, y) * .55 + vnoise(x * 2.07, y * 2.07) * .28 + vnoise(x * 4.3, y * 4.3) * .17 - .5;
 const mascaraPista = (x, z) => { const dx = x - PISTA.x, dz = z - PISTA.z, c = Math.cos(PISTA.ang), s = Math.sin(PISTA.ang), u = dx * c + dz * s, v = -dx * s + dz * c; return clamp(1 - (Math.abs(u) - PISTA.largo / 2 - 40) / 90, 0, 1) * clamp(1 - (Math.abs(v) - 70) / 60, 0, 1); };
+const RIO_ORIG = { RIO, ALT, N, CELDA }; // red de drenaje original (D8), para trazar los ríos
 /* más detalle: remuestreo bicúbico del relieve real y microrelieve fractal (sin tocar el pueblo ni la pista) */
 {
   const N2 = Q.terrenoCeldas, C2 = META.tamano_m / (N2 - 1), A2 = new Float32Array(N2 * N2), R2 = new Float32Array(N2 * N2);
@@ -95,13 +96,71 @@ const mascaraPista = (x, z) => { const dx = x - PISTA.x, dz = z - PISTA.z, c = M
   ALT = A2; RIO = R2; N = N2; CELDA = C2;
 }
 /* agua nadable: cauce en los ríos (más hondo en las pozas) y tres lagunas */
-const NIVEL_AGUA = new Float32Array(N * N).fill(-1e4), LAGO = new Float32Array(N * N), LAGUNAS = [];
+const NIVEL_AGUA = new Float32Array(N * N).fill(-1e4), LAGO = new Float32Array(N * N), LAGUNAS = [], RIOS = [], LECHO = new Float32Array(N * N); let DIST_RIO = null;
 {
   const xy = i => [(i % N) * CELDA - MITAD, Math.floor(i / N) * CELDA - MITAD];
-  for (let i = 0; i < N * N; i++) { const rr = RIO[i]; if (rr < .3) continue; const [x, z] = xy(i); if (mascaraFinca(x, z) > .5 || mascaraPista(x, z) > .3 || Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 320) continue;
-    const d = .5 + clamp((rr - .3) / .7, 0, 1) * 2.6; NIVEL_AGUA[i] = ALT[i] - .25; ALT[i] -= .25 + d; }
+  /* ríos: cauces continuos trazados aguas abajo sobre la red de drenaje real, con ancho y hondura según el caudal.
+     El agua siempre baja (nunca sube), el lecho se talla en el relieve y las orillas suben suaves hasta el valle. */
+  {
+    const { RIO: R0, ALT: H0, N: M, CELDA: C0 } = RIO_ORIG, UMB = .3;
+    const excl = (x, z) => mascaraFinca(x, z) > .25 || mascaraPista(x, z) > .15 || Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 330;
+    const pc = i => [(i % M) * C0 - MITAD, Math.floor(i / M) * C0 - MITAD];
+    const visto = new Int32Array(M * M).fill(-1), orden = []; for (let i = 0; i < M * M; i++) if (R0[i] >= UMB) orden.push(i);
+    orden.sort((a, b) => R0[a] - R0[b] || H0[b] - H0[a]); // de las nacientes hacia abajo
+    const trazos = [];
+    for (const i0 of orden) {
+      if (visto[i0] >= 0) continue; const cam = [], id = trazos.length; let i = i0, union = -1;
+      for (let k = 0; k < 6000; k++) {
+        if (visto[i] >= 0) { union = visto[i] === id ? -1 : i; break; }
+        visto[i] = id; cam.push(i);
+        const r = Math.floor(i / M), c = i % M; let sig = -1, mr = -1, mh = 1e9;
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue; const rr = r + dr, cc = c + dc; if (rr < 0 || cc < 0 || rr >= M || cc >= M) continue; const j = rr * M + cc;
+          if (R0[j] < UMB || visto[j] === id) continue; const mas = R0[j] > R0[i] + 1e-4, igual = Math.abs(R0[j] - R0[i]) <= 1e-4 && H0[j] < H0[i] - .05;
+          if (!(mas || igual)) continue; if (R0[j] > mr + 1e-4 || (Math.abs(R0[j] - mr) <= 1e-4 && H0[j] < mh)) { mr = R0[j]; mh = H0[j]; sig = j; } }
+        if (sig < 0) break; i = sig;
+      }
+      trazos.push({ cam, union });
+    }
+    // cada trazo: tramos fuera de la finca, el claro y el pueblo; suavizado (Chaikin) y remuestreo cada 8 m
+    const chaikin = P => { for (let it = 0; it < 3; it++) { const Q2 = [P[0]]; for (let k = 0; k < P.length - 1; k++) { const a = P[k], b = P[k + 1]; Q2.push(a.map((v, j) => v * .75 + b[j] * .25), a.map((v, j) => v * .25 + b[j] * .75)); } Q2.push(P[P.length - 1]); P = Q2; } return P; };
+    const remuestrear = (P, paso) => { const out = [P[0]]; let resto = 0; for (let k = 0; k < P.length - 1; k++) { const a = P[k], b = P[k + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); let t = paso - resto; while (t <= L) { const f = t / L; out.push(a.map((v, j) => v + (b[j] - v) * f)); t += paso; } resto = L - (t - paso); } const u = P[P.length - 1], w = out[out.length - 1]; if (Math.hypot(u[0] - w[0], u[1] - w[1]) > paso * .3) out.push(u); return out; };
+    const crudos = [];
+    for (const T of trazos) {
+      const pts = T.cam.map(i => [...pc(i), R0[i]]); if (T.union >= 0) pts.push([...pc(T.union), R0[T.union]]);
+      if (pts.length < (T.union >= 0 ? 4 : 3)) continue;
+      let tramo = [];
+      const cerrar = (fin) => { if (tramo.length >= 3) crudos.push({ P: tramo, union: fin ? T.union : -1 }); tramo = []; };
+      pts.forEach((p, k) => { if (excl(p[0], p[1])) cerrar(false); else tramo.push(p); }); cerrar(true);
+    }
+    for (const C of crudos) {
+      const P = remuestrear(chaikin(C.P), 8), n = P.length, D = new Float32Array(n * 5);
+      let prev = 1e9;
+      for (let k = 0; k < n; k++) { const [x, z, r] = P[k], t = clamp((r - UMB) / (1 - UMB), 0, 1), half = (3 + 25 * Math.pow(t, 1.5)) / 2, dep = .5 + 2.3 * t;
+        const a = k < n - 1 ? P[k + 1] : P[k], b = k > 0 ? P[k - 1] : P[k], tx = a[0] - b[0], tz = a[1] - b[1], m = Math.hypot(tx, tz) || 1, nx = -tz / m, nz = tx / m;
+        const g = Math.min(altura(x, z), altura(x + nx * half, z + nz * half), altura(x - nx * half, z - nz * half)) - .25;
+        prev = Math.min(prev, g); D.set([x, prev, z, half, dep], k * 5); }
+      RIOS.push({ D, n, union: C.union });
+    }
+    // confluencias: el afluente termina exactamente en el río que lo recibe, a su mismo nivel
+    for (const Rv of RIOS) { if (Rv.union < 0) continue; const [ux, uz] = pc(Rv.union); let best = null, bd = 90;
+      for (const O of RIOS) { if (O === Rv) continue; for (let k = 0; k < O.n; k++) { const d = Math.hypot(O.D[k * 5] - ux, O.D[k * 5 + 2] - uz); if (d < bd) { bd = d; best = [O.D[k * 5], O.D[k * 5 + 1], O.D[k * 5 + 2]]; } } }
+      if (!best) continue; const j = (Rv.n - 1) * 5; Rv.D[j] = best[0]; Rv.D[j + 2] = best[2]; for (let k = 0; k < Rv.n; k++) Rv.D[k * 5 + 1] = Math.max(Rv.D[k * 5 + 1], best[1]); Rv.D[j + 1] = best[1]; }
+    // tallar el lecho y las orillas en el relieve (vértice por vértice, con el tramo de río más cercano)
+    const DIST = new Float32Array(N * N).fill(1e9), NY = new Float32Array(N * N), NH = new Float32Array(N * N), ND = new Float32Array(N * N);
+    for (const Rv of RIOS) for (let k = 0; k < Rv.n - 1; k++) {
+      const a = k * 5, b = a + 5, ax = Rv.D[a], az = Rv.D[a + 2], bx = Rv.D[b], bz = Rv.D[b + 2], half = Math.max(Rv.D[a + 3], Rv.D[b + 3]), R = half + CELDA * 2.7 + half * 1.2 + 20;
+      const c0 = Math.max(0, Math.floor((Math.min(ax, bx) - R + MITAD) / CELDA)), c1 = Math.min(N - 1, Math.ceil((Math.max(ax, bx) + R + MITAD) / CELDA)), r0 = Math.max(0, Math.floor((Math.min(az, bz) - R + MITAD) / CELDA)), r1 = Math.min(N - 1, Math.ceil((Math.max(az, bz) + R + MITAD) / CELDA));
+      const vx = bx - ax, vz = bz - az, L2 = vx * vx + vz * vz || 1;
+      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * N + c, x = c * CELDA - MITAD, z = r * CELDA - MITAD, t = clamp(((x - ax) * vx + (z - az) * vz) / L2, 0, 1), d = Math.hypot(x - ax - vx * t, z - az - vz * t);
+        if (d < DIST[i]) { DIST[i] = d; NY[i] = lerp(Rv.D[a + 1], Rv.D[b + 1], t); NH[i] = lerp(Rv.D[a + 3], Rv.D[b + 3], t); ND[i] = lerp(Rv.D[a + 4], Rv.D[b + 4], t); } }
+    }
+    for (let i = 0; i < N * N; i++) { const d = DIST[i]; if (d > 1e8) continue; const y = NY[i], half = NH[i], dep = ND[i], nucleo = half + CELDA * .7, orilla = CELDA * 1.3 + half * .9 + 10;
+      if (d <= nucleo) { const tt = d / Math.max(half, CELDA * .5); ALT[i] = Math.min(ALT[i], y - .35 - dep * Math.max(0, 1 - tt * tt)); LECHO[i] = Math.max(LECHO[i], d < half + CELDA * .35 ? 1 : .55); if (d < half + CELDA * .5) NIVEL_AGUA[i] = Math.max(NIVEL_AGUA[i], y); }
+      else if (d < nucleo + orilla) { const s2 = (d - nucleo) / orilla, s = s2 * s2 * (3 - 2 * s2); ALT[i] = Math.min(ALT[i], lerp(y + .1 + (d - nucleo) * .35, ALT[i], s)); LECHO[i] = Math.max(LECHO[i], Math.max(0, .45 - s * 1.5)); } }
+    DIST_RIO = DIST;
+  }
   // lagunas: busca una hondonada suave (pendiente baja) en cada rango de altura
-  const buscar = (hMin, hMax, cx, cz, rMax) => { let best = null; for (let k = 0; k < 4000; k++) { const a = hash(k, 3) * 6.283, r = Math.sqrt(hash(k, 7)) * rMax, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (Math.abs(x) > MITAD - 600 || Math.abs(z) > MITAD - 600) continue; const h = altura(x, z); if (h < hMin || h > hMax || mascaraFinca(x, z) > .05 || mascaraPista(x, z) > 0 || Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 420) continue; let v = 0; for (let j = 0; j < 8; j++) { const b = j / 8 * 6.283; v += Math.abs(altura(x + Math.cos(b) * 60, z + Math.sin(b) * 60) - h); } if (!best || v < best.v) best = { x, z, h, v }; } return best; };
+  const buscar = (hMin, hMax, cx, cz, rMax) => { let best = null; for (let k = 0; k < 4000; k++) { const a = hash(k, 3) * 6.283, r = Math.sqrt(hash(k, 7)) * rMax, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (Math.abs(x) > MITAD - 600 || Math.abs(z) > MITAD - 600) continue; const h = altura(x, z); if (h < hMin || h > hMax || (DIST_RIO && DIST_RIO[clamp(Math.round((z + MITAD) / CELDA), 0, N - 1) * N + clamp(Math.round((x + MITAD) / CELDA), 0, N - 1)] < 260) || mascaraFinca(x, z) > .05 || mascaraPista(x, z) > 0 || Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 420) continue; let v = 0; for (let j = 0; j < 8; j++) { const b = j / 8 * 6.283; v += Math.abs(altura(x + Math.cos(b) * 60, z + Math.sin(b) * 60) - h); } if (!best || v < best.v) best = { x, z, h, v }; } return best; };
   const defs = [['Laguna de la Finca', buscar(FINCA.y - 480, FINCA.y - 60, FINCA.x, FINCA.z, 1300), 55, 6], ['La Laguna', buscar(1850, 2500, 0, 0, 5200), 75, 9], ['Poza del río', buscar(600, 1300, PUEBLO.x, PUEBLO.z, 2500), 30, 4]];
   for (const [nombre, c, R, D] of defs) { if (!c) continue; const nivel = c.h + 1.2; LAGUNAS.push({ nombre, x: c.x, z: c.z, y: nivel, r: R });
     const r0 = Math.floor((c.z - R * 2.5 + MITAD) / CELDA), r1 = Math.ceil((c.z + R * 2.5 + MITAD) / CELDA), c0 = Math.floor((c.x - R * 2.5 + MITAD) / CELDA), c1 = Math.ceil((c.x + R * 2.5 + MITAD) / CELDA);
@@ -116,7 +175,8 @@ const PROF = new Float32Array(N * N); for (let i = 0; i < N * N; i++) PROF[i] = 
 const ORILLA = new Uint8Array(N * N);
 for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const i = r * N + c;
   if (PROF[i] > 0) { ORILLA[i] = 2; for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) { const rr = r + dr, cc = c + dc; if (rr < 0 || cc < 0 || rr >= N || cc >= N) continue; const j = rr * N + cc; if (ORILLA[j] < 1) ORILLA[j] = 1; } }
-  else if (RIO[i] > .16 && ORILLA[i] < 1) ORILLA[i] = 1; }
+  else if ((RIO[i] > .16 || LECHO[i] > .25) && ORILLA[i] < 1) ORILLA[i] = 1;
+  if (LECHO[i] > .85) ORILLA[i] = 2; }
 /* reglas de biomas (las mismas que usa el worker de vegetación) */
 const NOMBRE_PUEBLO = 'El Papayo'; // el pueblo con tiendas está donde queda el caserío real El Papayo
 // caseríos reales alrededor de Lalaquiz (OpenStreetMap; posición convertida a metros desde el centro del mapa)
@@ -272,7 +332,7 @@ var TERRENO_COL;
     const r = i % N, f = Math.floor(i / N), dh = Math.hypot(ALT[f * N + Math.min(r + 1, N - 1)] - h, ALT[Math.min(f + 1, N - 1) * N + r] - h) / CELDA;
     if (h > 900 && h < 1900) tmp.lerp(cafetal, clamp(fbm(x / 260, z / 260) * 2.2 + .25, 0, .7)); // parcelas de café
     tmp.lerp(pasto, clamp(fbm(x / 140 + 9, z / 140) * 2 - .1, 0, .35) * (h < 2300 ? 1 : 0));
-    aRio[i] = PROF[i] > 0 ? 0 : RIO[i] * .5; aPend[i] = clamp(dh / 1.2, 0, 1); aProf[i] = PROF[i]; aBos[i] = BIOMA.bosque(x, z);
+    aRio[i] = LECHO[i]; aPend[i] = clamp(dh / 1.2, 0, 1); aProf[i] = PROF[i]; aBos[i] = BIOMA.bosque(x, z);
     for (const [ax, az, bx, bz] of caminoSeg) { const vx = bx - ax, vz = bz - az, t = clamp(((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz), 0, 1); if (Math.hypot(x - ax - vx * t, z - az - vz * t) < 40) tmp.lerp(camino, .7); }
     const ruido = .92 + azar() * .16; col.set([tmp.r * ruido, tmp.g * ruido, tmp.b * ruido], i * 3);
   }
@@ -301,18 +361,18 @@ var TERRENO_COL;
           float cau = pow(texture2D(uDet, vW.xz / 3.7 + uT * vec2(.04, .03)).r * texture2D(uDet, vW.xz / 4.9 - uT * vec2(.03, .05)).g, 2.) * 5.;
           diffuseColor.rgb = mix(lecho, vec3(.16, .34, .34), clamp(vProf / 7., 0., .75)) * (1. + cau * exp(-vProf * .35));
         }
-        float w = smoothstep(.32, .68, vRio);
-        vec3 agua = vec3(.13, .27, .32) + vec3(.12, .17, .17) * texture2D(uDet, vW.xz / 16. + vec2(0., uT * .06)).r;
-        diffuseColor.rgb = mix(diffuseColor.rgb, agua, w);`)
+        float w = smoothstep(.4, .9, vRio); // lecho del río: canto rodado y arena
+        vec3 grava = mix(texture2D(uRoca, vW.xz / 3.).rgb * .95, vec3(.36, .34, .27), .45) * (.85 + .3 * texture2D(uDet, vW.xz / 9.).r);
+        diffuseColor.rgb = mix(diffuseColor.rgb, grava, w * .8);`)
       .replace('#include <fog_fragment>', '#include <fog_fragment>\n' + GLSL_NIEBLA('vW'))
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float br = pow(texture2D(uDet, vW.xz / 5. + vec2(uT * .09, uT * .03)).r * texture2D(uDet, vW.xz / 3.1 - vec2(uT * .05, 0.)).g, 3.) * 7.;
-        totalEmissiveRadiance += vec3(.9, .95, 1.) * br * smoothstep(.45, .8, vRio) * .22;`);
+        totalEmissiveRadiance += vec3(0.) * br;`);
   };
   const t = new THREE.Mesh(geo, mt); t.receiveShadow = true; escena.add(t);
 }
 
-const AGUA = crearAgua({ escena, datos: { N, CELDA, MITAD, ALT, NIVEL: NIVEL_AGUA, PROF, LAGO }, texDetalle });
+const AGUA = crearAgua({ escena, datos: { N, CELDA, MITAD, ALT, NIVEL: NIVEL_AGUA, PROF, LAGO, RIOS }, texDetalle });
 const PECES = crearPeces({ escena, aguaEn: AGUA.aguaEn, altura });
 
 /* ───────────── utilidades de modelado low‑poly ───────────── */
@@ -1223,9 +1283,20 @@ function audio() {
   const ruido = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const fuente = ac.createBufferSource(); fuente.buffer = ruido; fuente.loop = true; const fv = ac.createBiquadFilter(); fv.type = 'bandpass'; fv.frequency.value = 600; const gv = ac.createGain(); gv.gain.value = 0; fuente.connect(fv).connect(gv).connect(maestro); fuente.start();
   const fl = ac.createBiquadFilter(); fl.type = 'highpass'; fl.frequency.value = 2500; const gl = ac.createGain(); gl.gain.value = 0; fuente.connect(fl).connect(gl).connect(maestro);
-  AU = { ac, motor, gm, gv, fv, maestro, gl };
+  AU = { ac, motor, gm, gv, fv, maestro, gl, real: null };
+  // motor real: grabación de un motor de pistones de avioneta Cessna (CC BY-SA 4.0, Cantons-de-l'Est / Wikimedia Commons), en bucle sin cortes;
+  // las revoluciones suben y bajan con la palanca cambiando la velocidad de reproducción
+  fetch(new URL('./sonidos/motor-avioneta.mp3', import.meta.url)).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => {
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = buf; src.loop = true; src.loopStart = .1; src.loopEnd = .1 + 8; f.type = 'lowpass'; f.frequency.value = 2000; g.gain.value = 0;
+    src.connect(f).connect(g).connect(maestro); src.start(0, .1); AU.real = { src, f, g };
+  }).catch(() => {});
 }
-function pasoAudio() { if (!AU) return; const en = E.modo === 'avion'; AU.motor.frequency.value = 45 + A.acel * 70 + A.vel * .4; AU.gm.gain.value = en ? .05 + A.acel * .07 : 0; AU.gv.gain.value = en ? Math.min(.12, A.vel / 600) : (J.pos.y > 2400 ? .05 : .015); AU.fv.frequency.value = 400 + A.vel * 8;
+function pasoAudio() { if (!AU) return; const en = E.modo === 'avion', t = AU.ac.currentTime;
+  if (AU.real) { const R = AU.real; AU.gm.gain.value = 0;
+    R.src.playbackRate.setTargetAtTime(.72 + A.acel * .78 + Math.min(A.vel, 55) * .004, t, .35); // inercia de la hélice: las rpm no cambian de golpe
+    R.g.gain.setTargetAtTime(en ? .32 + A.acel * .42 : 0, t, en ? .25 : .6); R.f.frequency.setTargetAtTime(900 + A.acel * 5200, t, .3); }
+  else { AU.motor.frequency.value = 45 + A.acel * 70 + A.vel * .4; AU.gm.gain.value = en ? .05 + A.acel * .07 : 0; } AU.gv.gain.value = en ? Math.min(.12, A.vel / 600) : (J.pos.y > 2400 ? .05 : .015); AU.fv.frequency.value = 400 + A.vel * 8;
   AU.maestro.frequency.setTargetAtTime(AGUA_EST.bajo ? 800 : 18000, AU.ac.currentTime, .08); if (AGUA_EST.bajo) AU.gv.gain.value = .03; AU.gl.gain.value = CLIMA.ahora.lluvia * .09; }
 
 function npcs(dt) {

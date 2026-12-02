@@ -72,3 +72,7 @@ Se juega en https://limphoriape.github.io/juego/
 - Empiezas **a pie en un claro natural de una zona montañosa** (≈1 630 m), con la avioneta esperando a tu lado; el claro se elige solo como el sitio de montaña más parejo, lejos de la finca y del pueblo.
 - Puedes aterrizar en cualquier terreno parejo; el encargo ahora es «Aterriza junto al pueblo de El Papayo».
 - El mapa ya no muestra la finca ni la pista; los caseríos conservan sus nombres reales.
+
+## Versión 3.5: ríos con cauce y motor real
+- **Ríos trazados**: cada río se traza aguas abajo sobre la red de drenaje real (D8), se suaviza y se remuestrea cada 8 m. El agua **siempre baja**, el ancho (3 a 28 m) y la hondura (0,5 a 2,8 m) crecen con el caudal, los afluentes terminan exactamente en el río que los recibe, y donde hay pendiente aparecen **rápidos con agua blanca**. El lecho se talla en el relieve (canto rodado y arena) y las orillas suben suaves hasta el valle. La superficie es una cinta continua por río, con la corriente moviéndose en el sentido del agua.
+- **Motor real**: grabación de un motor de pistones de avioneta Cessna, en bucle; las revoluciones suben y bajan con la palanca (con la inercia de la hélice). Crédito: «Musée défense aérienne - Cessna Crane piston engine», Cantons-de-l'Est, CC BY-SA 4.0, Wikimedia Commons (recortado y en bucle).
