@@ -11,11 +11,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Overlock:wght@400;700;900&family=Jost:wght@300;400;500&family=Bodoni+Moda:ital@1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="juego.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","postprocessing":"https://cdn.jsdelivr.net/npm/postprocessing@6.36.0/build/index.js","n8ao":"https://cdn.jsdelivr.net/npm/n8ao@1.8.1/dist/N8AO.js"}}</script>
 </head>
 <body>
 <canvas id="lienzo"></canvas>
 <div id="nube-velo"></div>
+<div id="linea-agua"></div>
 <div id="fundido"></div>
 
 <!-- pantalla de inicio -->
@@ -26,6 +27,7 @@
     <p class="frase">Origen sin filtro</p>
     <p class="lugar">Lalaquiz · Huancabamba · Piura · Perú<br><span>Relieve real · 12 × 12 km</span></p>
     <button id="despegar" class="boton-oro" disabled>Cargando el territorio…</button>
+    <button id="btn-ajustes" class="boton-sec" type="button">Ajustes de calidad</button>
     <details class="controles-ayuda"><summary>Controles</summary>
       <div><b>A pie</b> WASD moverse · Shift correr · Espacio saltar · C agacharse · V 1ª/3ª persona · E hablar/comerciar · F subir a la avioneta · I inventario · M mapa · P modo foto · arrastra o haz clic para mirar</div>
       <div><b>Avioneta</b> Shift o ↑ acelerar · Ctrl o ↓ frenar · W/S cabeceo · A/D alabeo · Q/E timón · C cámara · F bajar (detenido)</div>
@@ -41,6 +43,7 @@
     <div class="chip" id="hora">06:30</div>
     <div class="chip" id="altitud">1 108 m</div>
     <div class="chip" id="zona">Pista de Tunal</div>
+    <button class="chip chip-btn" id="hud-ajustes" type="button" aria-label="Ajustes">Ajustes</button>
   </div>
   <div class="hud-der">
     <canvas id="minimapa" width="168" height="168"></canvas>
@@ -52,6 +55,7 @@
     <div id="perdida" class="perdida" hidden>Pérdida</div>
   </div>
   <div id="aliento" class="aliento"><i></i></div>
+  <div id="aire" class="aire"><i></i><span>Aire</span></div>
   <div id="aviso" class="aviso" hidden></div>
   <div id="toast" class="toast" hidden></div>
 </div>
@@ -81,6 +85,17 @@
   <header><div><small>Lalaquiz · Huancabamba</small><h2>Mapa</h2></div><button class="cerrar" data-cerrar>×</button></header>
   <canvas id="mapa-grande" width="600" height="600"></canvas>
 </aside>
+
+<!-- ajustes -->
+<aside id="ajustes" class="panel panel-ajustes" hidden role="dialog">
+  <header><div><small>Rendimiento</small><h2>Ajustes</h2></div><button class="cerrar" data-cerrar>×</button></header>
+  <label class="aj-fila"><span>Calidad gráfica</span>
+    <select id="aj-calidad"><option value="auto">Automática</option><option value="baja">Baja · celulares sencillos</option><option value="media">Media</option><option value="alta">Alta</option><option value="ultra">Ultra · PC potente</option></select></label>
+  <p id="aj-info" class="aj-info"></p>
+  <label class="aj-fila aj-check"><input type="checkbox" id="aj-fps"> <span>Mostrar FPS en pantalla</span></label>
+  <p id="aj-nota" class="aj-nota" hidden>Este nivel usa otro detalle de relieve. <button id="aj-recargar" class="boton-sec" type="button">Recargar ahora</button></p>
+</aside>
+<div id="fps" class="fps" hidden></div>
 
 <!-- controles táctiles -->
 <div id="tactil" hidden>

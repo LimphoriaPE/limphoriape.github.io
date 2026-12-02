@@ -22,7 +22,6 @@ Se juega en https://limphoriape.github.io/juego/
 - Terreno remuestreado (bicúbico) a 513 × 513 con microrelieve, textura de detalle procedural, rocas en las pendientes y ríos con brillo animado.
 - Árboles por capas, helechos arborescentes, cafetos con cerezas rojas, amarillas y verdes, plátanos con hojas curvas, pasto y flores cerca del pueblo.
 - Casas de adobe y cal con techos a dos aguas de calamina o teja, ventanas y puertas de madera; plaza empedrada.
-- `?calidad=baja` en la dirección reduce densidades para equipos modestos (los celulares ya usan una densidad menor).
 
 ## Texturas e imágenes (carpeta `texturas/`)
 - Fotos de materiales **CC0 de Poly Haven** (polyhaven.com), reducidas a 512 px: pasto (leafy_grass), pasto aéreo (aerial_grass_rock), roca (mossy_rock), tierra (dirt_floor), camino (grass_path_2), cortezas (bark_brown_02, eucalyptus_bark), adobe (rough_plaster_brick), cal (white_plaster_rough_01), teja (clay_roof_tiles_02), empedrado (cobblestone_floor_08), deck (wood_floor_deck), tablas (brown_planks_05), piedra (stacked_stone_wall) y mármol (marble_01).
@@ -32,5 +31,16 @@ Se juega en https://limphoriape.github.io/juego/
 - **Finca Limphoria** junto a la cabecera de la pista (donde empieza la avioneta): casa moderna de dos pisos con muros de vidrio, piscina infinita, terraza de madera, pérgola, tumbonas, faroles que se encienden de noche y letrero de piedra.
 - **Siembras**: tres cafetales en surcos con guabas de sombra, un platanal y huertos de naranjos y mangos.
 - **Flora de montaña**: miles de árboles de copa frondosa, eucaliptos, helechos arborescentes, arbustos, cafetos, plátanos, naranjos y mangos según la altitud.
-- **Césped** en todo el suelo alrededor de la cámara, con flores y movido por el viento.
 - **Filtro cinematográfico** (tipo shader): resplandor (bloom), gradación de color cálida, destello del sol y viñeta.
+
+## Versión 3: rendimiento, bosque hasta el horizonte y agua nadable
+- **Calidad por niveles** (`core/calidad.js`): Baja, Media, Alta y Ultra. Se elige sola (GPU, memoria, núcleos y una prueba de 3 s en la pantalla de inicio) y se cambia en **Ajustes** (botón en el inicio y en el HUD) o con `?calidad=baja|media|alta|ultra`.
+  Cada nivel fija resolución máxima, resolución dinámica (60–100 % para sostener 33 ms o 16,6 ms por cuadro), tope de FPS (30 / 30–60 / 60 / libre), sombras (discos de contacto en Baja, mapa de 1024 o 2048 en el resto), agua, nubes y post: FXAA (Baja), SMAA y bloom (Media+), oclusión ambiental N8AO (Alta y Ultra, se descarga solo si se usa) y rayos de sol (Ultra). Todos los niveles llevan nitidez.
+- **Vegetación por distancia** (`mundo/vegetacion.js`, `mundo/bioma.js`, `mundo/vegetacion.worker.js`): las posiciones salen de un hash por celda de 250 m (iguales en cada visita), un Web Worker arma las listas sin trabar el juego.
+  Cerca, plantas de pocas tarjetas cruzadas; a media distancia, impostores horneados de cada especie; lejos, una capa de copas que cubre las laderas boscosas hasta la niebla. Todos los cambios de nivel se funden con tramado (dither), sin saltos.
+- **Pasto en la GPU**: tres anillos de matas cuya altura sale del relieve en el shader; el borde ralea y se funde con el color del suelo, así no se ve un círculo. No crece bajo el agua ni en pendientes fuertes.
+- **Agua nadable** (`mundo/agua.js`): ríos con cauce y tres lagunas (Laguna de la Finca, La Laguna a 2 077 m, Poza del río). Se vadea, se nada (la corriente arrastra) y se bucea: **C o Ctrl** baja, **Espacio** sube y bajo el agua se nada hacia donde mira la cámara. Hay **40 s de aire**; si se acaba, fundido y reapareces en la orilla. Bajo el agua: niebla verde azulada, partículas, burbujas, sonido apagado (paso bajo ~800 Hz) y luz del cielo desde abajo. En el celular, «Saltar» y «Agachar» pasan a «Subir» y «Bucear».
+- **Peces** (`fauna/peces.js`): truchas en aguas frías de altura, bagres de torrente pegados al fondo, cardúmenes de pozas y renacuajos en las orillas. Nadan en grupo, contra la corriente, huyen si te acercas rápido y se acercan si te quedas quieto. Solo se simulan cerca.
+- **Pueblo y finca fundidos**: las piezas estáticas se juntan por material y zona (de ~700 mallas a unas decenas de llamadas de dibujo); la gente y los animales dejan de animarse a más de 60 m y no se dibujan a más de 150 m; los letreros se ocultan a más de 350 m.
+- **Humo** de los fogones del pueblo y niebla por altura en valles.
+- Mediciones antes y después: `docs/PERF_BASE.md` y `docs/PERF_V3.md` (con capturas en `docs/capturas/`).
