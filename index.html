@@ -155,7 +155,10 @@ a{color:inherit}
 .ritual p{margin:0 0 18px;max-width:30rem;font-size:18px;line-height:1.7;font-family:Jost,sans-serif;font-weight:300;color:var(--desc);letter-spacing:0;text-transform:none}
 .metodos{list-style:none;margin:28px 0 0;padding:0;border-top:1px solid var(--linea)}
 .metodos li{display:flex;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid var(--linea);font-size:17px;font-family:Jost,sans-serif;font-weight:300;color:var(--desc);letter-spacing:0;text-transform:none}
-.metodos li span:last-child{color:var(--hueso2)}
+.metodos li span:last-child{color:var(--hueso2);text-align:right}
+.metodos i{font-style:italic;font-family:"Bodoni Moda",serif;color:var(--desc)}
+.ficha-t{margin:34px 0 0;font:400 12px/1 Jost,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--hueso2)}
+.ficha-t+.metodos{margin-top:14px}
 
 /* colección */
 .coleccion header{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:clamp(36px,5vw,64px)}
@@ -263,7 +266,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   <a class="marca" href="#inicio" aria-label="Limphoria, inicio">
     <span class="logo-taza" aria-hidden="true"></span><span class="logo-nombre" aria-hidden="true"></span>
   </a>
-  <div class="pills"><a href="#ritual">Ritual</a><a href="#coleccion">Colección</a></div>
+  <div class="pills"><a href="#ritual">El café</a><a href="#coleccion">Colección</a></div>
   <button class="bolsa-btn" id="abrirPedido" type="button" aria-controls="panel">Pedido <b id="contador">0</b></button>
 </nav>
 
@@ -297,13 +300,19 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     <div class="ritual wrap">
       <figure id="figRitual"><img class="stock" data-paralaje="0.08" src="img/taza.jpg" srcset="img/taza-m.jpg 960w, img/taza.jpg 1920w" sizes="(max-width:900px) 100vw, 55vw" alt="Un barista sirve leche dibujando un corazón sobre un café" loading="lazy"></figure>
       <div>
-        <h2 id="t-ritual" class="revela">El ritual<span class="it">es tuyo</span></h2>
-        <p class="revela" style="--d:.08s">Limphoria se prepara como tú lo prefieras. Elige el grano entero para molerlo en casa, o pídelo molido para tu método.</p>
+        <h2 id="t-ritual" class="revela">El café<span class="it">Arábica</span></h2>
+        <p class="revela" style="--d:.08s">Limphoria es café de la especie Arábica, la más apreciada en el café de especialidad por su aroma y su sabor suave.</p>
+        <h3 class="ficha-t revela">Especificaciones</h3>
+        <ul class="metodos">
+          <li class="revela" style="--d:0s"><span>Especie</span><span>Arábica <i>(Coffea arabica)</i></span></li>
+          <li class="revela" style="--d:.07s"><span>Presentación</span><span>Bolsa de 250 g</span></li>
+          <li class="revela" style="--d:.13s"><span>Empaque</span><span>Cierre zip</span></li>
+        </ul>
+        <h3 class="ficha-t revela">Cómo molerlo</h3>
         <ul class="metodos">
           <li class="revela" style="--d:0s"><span>Espresso</span><span>Molido fino</span></li>
           <li class="revela" style="--d:.07s"><span>Filtrado</span><span>Molido medio</span></li>
           <li class="revela" style="--d:.13s"><span>Prensa francesa</span><span>Molido grueso</span></li>
-          <li class="revela" style="--d:.18s"><span>Cápsulas</span><span>Listo para tu máquina</span></li>
         </ul>
       </div>
     </div>
