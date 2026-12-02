@@ -279,7 +279,10 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 @media(max-width:1180px){.portada-in{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.titulo .lema-h br{display:none}.titulo .lema-h{font-size:clamp(27px,7.6vw,36px)}}
 @media(max-width:900px){
-  .pills{display:none}
+  .nav{flex-wrap:wrap;row-gap:0}
+  .pills{order:3;flex-basis:100%;justify-content:center;gap:6px;max-height:0;opacity:0;overflow:hidden;pointer-events:none;transition:max-height .5s var(--ease),opacity .4s var(--ease),margin .5s var(--ease)}
+  .nav.solida .pills{max-height:48px;opacity:1;margin-top:12px;pointer-events:auto}
+  .pills a{font-size:11px;padding:7px 14px}
   .lema{display:none}
   .plano .rotulo{grid-template-columns:minmax(0,1fr)}
   .ritual{grid-template-columns:minmax(0,1fr)}
@@ -296,7 +299,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   <a class="marca" href="#inicio" aria-label="Limphoria, inicio">
     <span class="logo-taza" aria-hidden="true"></span><span class="logo-nombre" aria-hidden="true"></span>
   </a>
-  <div class="pills"><a href="#ritual">Notas</a><a href="#coleccion">Lotes</a></div>
+  <div class="pills"><a href="#vertido">Ritual</a><a href="#ritual">Notas</a><a href="#coleccion">Lotes</a></div>
   <button class="bolsa-btn" id="abrirPedido" type="button" aria-controls="panel">Pedido <b id="contador">0</b></button>
 </nav>
 
@@ -332,11 +335,11 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
         <h3 class="ficha-t revela">Especificaciones</h3>
         <ul class="metodos">
           <li class="revela" style="--d:0s"><span>Especie</span><span>Arábica <i>(Coffea arabica)</i></span></li>
-          <li class="revela" style="--d:.05s"><span>Sabor</span><span>Caramelo o chocolate oscuro, según el tostado</span></li>
+          <li class="revela" style="--d:.05s"><span>Sabor</span><span>Caramelo o chocolate italiano, según el tostado</span></li>
           <li class="revela" style="--d:.1s"><span>Perfil</span><span>Espresso italiano <a class="enlace-col" href="#coleccion">según su presentación en los lotes</a></span></li>
           <li class="revela" style="--d:.14s"><span>Origen</span><span>Canchaque, Huancabamba · Piura, Perú</span></li>
           <li class="revela" style="--d:.18s"><span>Presentación</span><span>Bolsa de 250 g con cierre zip</span></li>
-          <li class="revela" style="--d:.22s"><span>Tostado</span><span><b class="tueste-n">Caramelo</b> · tostado medio<br><b class="tueste-n">Chocolate oscuro</b> · tostado oscuro</span></li>
+          <li class="revela" style="--d:.22s"><span>Tostado</span><span><b class="tueste-n">Caramelo</b> · tostado medio<br><b class="tueste-n">Chocolate italiano</b> · tostado oscuro</span></li>
         </ul>
         <h3 class="ficha-t revela">Cómo molerlo</h3>
         <ul class="metodos">
@@ -400,7 +403,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   // una sola bolsa (250 g, 18,90) en dos tostados
   const TUESTES = [
     { id: 'caramelo', nombre: 'Caramelo', tueste: 'Tostado medio' },
-    { id: 'chocolate', nombre: 'Chocolate oscuro', tueste: 'Tostado oscuro' },
+    { id: 'chocolate', nombre: 'Chocolate italiano', tueste: 'Tostado oscuro' },
   ];
   // próximamente: se muestran con nombre y precio, todavía sin venta
   const PROXIMOS = [
