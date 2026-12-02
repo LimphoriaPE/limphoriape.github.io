@@ -142,17 +142,6 @@ a{color:inherit}
 .vertido-texto p{margin:0;max-width:30rem;font:300 18px/1.7 Jost,sans-serif;color:var(--desc)}
 .vertido-marco img,.chorro-marco img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .chorro-marco .vertido-chorro{inset:auto;left:53.2297%;top:3.6132%;width:9.4498%;height:37.5133%;will-change:clip-path}
-.perro-esc{position:relative;height:200svh;background:var(--noche)}
-.perro-fijo{position:sticky;top:0;height:100svh;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(24px,5vw,80px);padding:max(96px,calc(env(safe-area-inset-top,0px) + 80px)) max(6vw,20px,env(safe-area-inset-right,0px)) 32px max(6vw,20px,env(safe-area-inset-left,0px))}
-.perro-marco{position:relative;margin:0;height:calc(100svh - 140px);aspect-ratio:3/4;justify-self:end;overflow:hidden;border-radius:4px}
-.perro-marco img{width:100%;height:100%;object-fit:contain;display:block;transform-origin:50% 60%;will-change:transform}
-.perro-velo{position:absolute;inset:0;background:var(--noche);pointer-events:none;will-change:opacity}
-.perro-texto h2{margin:0 0 20px;font:900 clamp(52px,7.5vw,128px)/.92 var(--titulo);letter-spacing:-.02em}
-.perro-texto h2 .it{display:block;font-weight:400;font-size:.5em;color:var(--oro2);margin-top:.2em}
-.perro-texto p{margin:0;max-width:26rem;font-size:18px;line-height:1.7;font-family:Jost,sans-serif;font-weight:300;color:var(--desc);letter-spacing:0;text-transform:none}
-.perro-texto{will-change:opacity,transform}
-@media(max-width:800px){.perro-fijo{grid-template-columns:minmax(0,1fr);align-content:center;gap:18px;padding-top:max(84px,calc(env(safe-area-inset-top,0px) + 76px))}.perro-marco{order:-1;height:auto;width:100%;max-height:58svh;justify-self:center;width:auto}.perro-texto h2{font-size:clamp(44px,12vw,64px);margin-bottom:12px}.perro-texto p{font-size:16px}}
-@media(max-width:700px){.plano.perro img{object-position:10% 28%}}
 .plano::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,10,10,.88),rgba(10,10,10,0) 55%)}
 .plano .rotulo{position:absolute;z-index:1;left:0;right:0;bottom:0;padding-bottom:clamp(36px,6vw,80px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,26rem);gap:24px;align-items:end}
 .plano h2{margin:0;font:900 clamp(52px,9vw,140px)/.9 var(--titulo);letter-spacing:-.02em}
@@ -253,7 +242,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 .escaparate .flota{width:46%;will-change:transform}
 .escaparate .flota svg{width:100%}
 .revela.visto{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.revela,.linea-in>span,.ficha{opacity:1!important;transform:none!important;transition:none!important}.portada .chorro-marco{transform:none!important;transition:none}.palabra{opacity:1!important}.plano,.ritual figure{clip-path:none!important}.perro-velo{opacity:0!important}.vertido-chorro{clip-path:none!important;transition:none!important}.portada .vertido-chorro{clip-path:none!important}.portada{height:auto}.portada-fija{position:relative;min-height:100svh}.desliza{display:none}.granos-lienzo{display:none}.vertido-texto{opacity:1!important;transform:none!important}.progreso{display:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.revela,.linea-in>span,.ficha{opacity:1!important;transform:none!important;transition:none!important}.portada .chorro-marco{transform:none!important;transition:none}.palabra{opacity:1!important}.plano,.ritual figure{clip-path:none!important}.vertido-chorro{clip-path:none!important;transition:none!important}.portada .vertido-chorro{clip-path:none!important}.portada{height:auto}.portada-fija{position:relative;min-height:100svh}.desliza{display:none}.granos-lienzo{display:none}.vertido-texto{opacity:1!important;transform:none!important}.progreso{display:none}}
 @media(max-width:1180px){.portada-in{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.titulo .lema-h br{display:none}.titulo .lema-h{font-size:clamp(27px,7.6vw,36px)}}
 @media(max-width:900px){
@@ -274,7 +263,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   <a class="marca" href="#inicio" aria-label="Limphoria, inicio">
     <span class="logo-taza" aria-hidden="true"></span><span class="logo-nombre" aria-hidden="true"></span>
   </a>
-  <div class="pills"><a href="#origen">Energía</a><a href="#coleccion">Colección</a></div>
+  <div class="pills"><a href="#ritual">Ritual</a><a href="#coleccion">Colección</a></div>
   <button class="bolsa-btn" id="abrirPedido" type="button" aria-controls="panel">Pedido <b id="contador">0</b></button>
 </nav>
 
@@ -303,18 +292,6 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     </div>
   </section>
 
-  <section class="perro-esc" id="origen" aria-labelledby="t-origen">
-    <div class="perro-fijo">
-      <div class="perro-texto">
-        <h2 id="t-origen">La energía<span class="it">que transforma la rutina</span></h2>
-        <p>Así se vive Limphoria: en casa, con los tuyos y con quien más te espera.</p>
-      </div>
-      <figure class="perro-marco">
-        <img src="img/perro-full.jpg" srcset="img/perro-full-m.jpg 900w, img/perro-full.jpg 1500w" sizes="(max-width:800px) 100vw, 50vw" width="1500" height="2000" alt="Un perro feliz saca la lengua junto a una bolsa de café Limphoria" loading="lazy">
-        <div class="perro-velo" id="perroVelo"></div>
-      </figure>
-    </div>
-  </section>
 
   <section class="cap gut" id="ritual" aria-labelledby="t-ritual">
     <div class="ritual wrap">
@@ -490,15 +467,6 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     if (desarme) desarme(tv);
     const vt = $('#vertidoTexto').style, tx = clamp((tv - .62) / .3, 0, 1);
     vt.opacity = (tx * (1 - sale)).toFixed(3); vt.transform = `translate3d(0, ${((1 - tx) * 28).toFixed(1)}px, 0)`;
-
-    // escena del perro: de negro a su color mientras bajas (la escena queda fija)
-    const pe = $('#origen').getBoundingClientRect();
-    const tp = clamp((alto * 1.0 - pe.top) / (alto * 1.15), 0, 1), sp = tp * tp * (3 - 2 * tp);
-    $('#perroVelo').style.opacity = (1 - sp).toFixed(3);
-    $('.perro-marco img').style.transform = `scale(${(1.06 - .06 * sp).toFixed(4)})`;
-    const tt = $('.perro-texto').style;
-    tt.opacity = clamp(tp * 2.2 - .35, 0, 1).toFixed(3);
-    tt.transform = `translate3d(0, ${((1 - clamp(tp * 1.6, 0, 1)) * 30).toFixed(1)}px, 0)`;
 
     // ritual: la foto se descubre de abajo hacia arriba
     $('#figRitual').style.setProperty('--cf', ((1 - suave(avance($('#figRitual'), .95, .4))) * 100).toFixed(2) + '%');
