@@ -410,7 +410,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     { id: 'nocturno', linea: 'Nocturno', nombre: 'Limphoria', det: 'Próximamente', precio: 13.9, sello: '#f4f4f2', bolsa: '#111' },
     { id: 'suscripcion', linea: 'Suscripción', nombre: 'Limphoria', det: '2 bolsas de 250 g al mes', precio: 29, sello: '#f4f4f2', bolsa: '#111' },
   ];
-  const CAFES = TUESTES.map(t => ({ id: t.id, nombre: 'Limphoria ' + t.nombre, linea: 'Bolsa 250 g', det: t.tueste + ' · Arábica', precio: 18.9 }));
+  const CAFES = TUESTES.map(t => ({ id: t.id, nombre: 'Limphoria Black ' + t.nombre, linea: 'Bolsa 250 g', det: t.tueste + ' · Arábica', precio: 18.9 }));
 
   const $ = s => document.querySelector(s);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -432,7 +432,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   let elegido = CAFES[0].id;
   $('#piezas').innerHTML = `<article class="pieza unica revela" data-id="${elegido}">
       <div class="escaparate"><span class="etiqueta">Bolsa 250 g</span><span class="real">Foto real</span><img class="foto-prod" src="img/bolsa-noche.jpg" width="720" height="726" alt="Bolsa negra de café Limphoria de 250 gramos con el logo de la taza, de noche entre plantas" loading="lazy"></div>
-      <div class="datos"><h3>Limphoria <span class="it">Bolsa 250 g</span></h3><span class="precio">${dinero(CAFES[0].precio)}</span><p class="det">Arábica de Canchaque · cierre zip</p>
+      <div class="datos"><h3>Limphoria <span class="it">Black</span></h3><span class="precio">${dinero(CAFES[0].precio)}</span><p class="det">Bolsa de 250 g · Arábica de Canchaque · cierre zip</p>
         <div class="tuestes" role="radiogroup" aria-label="Elige el tostado">${TUESTES.map((t, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-t="${t.id}"><b>${t.nombre}</b><span>${t.tueste}</span></button>`).join('')}</div>
         <div class="anadir"><button type="button" class="mas" data-d="1">Añadir al pedido</button>
           <div class="cant" hidden><button type="button" data-d="-1" aria-label="Quitar uno">−</button><output aria-live="polite">0</output><button type="button" data-d="1" aria-label="Añadir uno">+</button></div></div></div></article>`
