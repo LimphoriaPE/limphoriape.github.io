@@ -94,8 +94,7 @@ a{color:inherit}
 .listo .portada .chorro-marco{transform:scale(1)}
 /* el chorro cae de la tetera al filtro al abrir la página (acelera como la gravedad) */
 /* continuidad: la tetera se inclina (fundido entre las dos fotos) y luego el chorro cae del pico al filtro */
-/* al bajar: la tetera se inclina (de una foto a la otra) y el chorro cae del pico al filtro; al subir, vuelve */
-.portada .vertido-despues{opacity:0;will-change:opacity}
+/* al bajar: el chorro cae del pico al filtro; al subir, vuelve */
 .portada .vertido-chorro{clip-path:inset(0 0 100% 0)}
 .desliza{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);font:400 11px/1 Jost,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:rgba(244,244,242,.7);display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
 .desliza::after{content:"";width:1px;height:34px;background:linear-gradient(rgba(244,244,242,.8),rgba(244,244,242,0));animation:gota 2.2s cubic-bezier(.55,0,.85,.4) infinite;transform-origin:top}
@@ -259,7 +258,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 .escaparate .flota{width:46%;will-change:transform}
 .escaparate .flota svg{width:100%}
 .revela.visto{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.revela,.linea-in>span,.ficha{opacity:1!important;transform:none!important;transition:none!important}.portada .chorro-marco{transform:none!important;transition:none}.palabra{opacity:1!important}.plano,.ritual figure,.momento .marco{clip-path:none!important}.perro-velo{opacity:0!important}.vertido-chorro{clip-path:none!important;transition:none!important}.portada .vertido-despues{opacity:1!important}.portada .vertido-chorro{clip-path:none!important}.portada{height:auto}.portada-fija{position:relative;min-height:100svh}.desliza{display:none}.granos-lienzo{display:none}.vertido-texto{opacity:1!important;transform:none!important}.progreso{display:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.revela,.linea-in>span,.ficha{opacity:1!important;transform:none!important;transition:none!important}.portada .chorro-marco{transform:none!important;transition:none}.palabra{opacity:1!important}.plano,.ritual figure,.momento .marco{clip-path:none!important}.perro-velo{opacity:0!important}.vertido-chorro{clip-path:none!important;transition:none!important}.portada .vertido-chorro{clip-path:none!important}.portada{height:auto}.portada-fija{position:relative;min-height:100svh}.desliza{display:none}.granos-lienzo{display:none}.vertido-texto{opacity:1!important;transform:none!important}.progreso{display:none}}
 @media(max-width:1180px){.portada-in{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.titulo .lema-h br{display:none}.titulo .lema-h{font-size:clamp(27px,7.6vw,36px)}}
 @media(max-width:900px){
@@ -287,7 +286,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 <header class="portada" id="inicio">
  <div class="portada-fija">
   <div class="sombra" id="sombra"></div>
-  <div class="foto" id="fotoPortada"><div class="chorro-marco"><img src="img/vertido-antes.jpg" srcset="img/vertido-antes-m.jpg 1000w, img/vertido-antes.jpg 1672w" sizes="100vw" width="1672" height="941" alt="Una tetera de cobre vierte agua sobre un filtro de café colgado en una taza de vidrio" fetchpriority="high"><img class="vertido-despues" src="img/vertido.jpg" srcset="img/vertido-m.jpg 1000w, img/vertido.jpg 1672w" sizes="100vw" alt="" aria-hidden="true"><img class="vertido-chorro" src="img/vertido-chorro.png" alt="" aria-hidden="true"></div></div>
+  <div class="foto" id="fotoPortada"><div class="chorro-marco"><img src="img/vertido.jpg" srcset="img/vertido-m.jpg 1000w, img/vertido.jpg 1672w" sizes="100vw" width="1672" height="941" alt="Una tetera de cobre vierte agua sobre un filtro de café colgado en una taza de vidrio" fetchpriority="high"><img class="vertido-chorro" src="img/vertido-chorro.png" alt="" aria-hidden="true"></div></div>
   <div class="portada-in gut">
     <h1 class="titulo"><span class="linea-in"><span class="sans"><span class="logo-taza" aria-hidden="true"></span><span class="logo-nombre" aria-hidden="true"></span><span class="oculto">Limphoria</span></span></span><span class="linea-in"><span class="it lema-h">Del descanso profundo <br>a la energía que transforma la rutina</span></span></h1>
   </div>
@@ -486,11 +485,10 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     if (reducido) return;
     $('#progreso').style.transform = `scaleX(${(scrollY / Math.max(1, total)).toFixed(4)})`;
 
-    // portada (fija): al bajar, la tetera se inclina y el chorro cae al filtro; luego la escena se va
+    // portada (fija): al bajar, el chorro cae del pico al filtro; luego la escena se va
     const k = scrollY / alto;
     if (k < 2.6) {
-      const inclina = clamp((k - .04) / .42, 0, 1), cae = clamp((k - .4) / .5, 0, 1), va = clamp((k - 1) / .4, 0, 1);
-      $('.vertido-despues').style.opacity = (inclina * inclina * (3 - 2 * inclina)).toFixed(3);
+      const cae = clamp((k - .05) / .7, 0, 1), va = clamp((k - 1) / .4, 0, 1);
       $('.portada .vertido-chorro').style.clipPath = `inset(0 0 ${((1 - cae * cae) * 100).toFixed(2)}% 0)`;   // acelera como la gravedad
       $('#fotoPortada').style.transform = `translate3d(0, ${(va * 6).toFixed(2)}%, 0) scale(${(1 + clamp(k / 1.4, 0, 1) * .05 + va * .05).toFixed(4)})`;
       $('#sombra').style.opacity = (va * .75).toFixed(3);
