@@ -159,6 +159,8 @@ a{color:inherit}
 .metodos i{font-style:italic;font-family:"Bodoni Moda",serif;color:var(--desc)}
 .ficha-t{margin:34px 0 0;font:400 12px/1 Jost,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--hueso2)}
 .ficha-t+.metodos{margin-top:14px}
+.enlace-col{display:block;margin-top:4px;font-size:13px;color:var(--hueso2);text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.3)}
+.enlace-col:hover{color:var(--hueso)}
 
 /* colección */
 .coleccion header{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:clamp(36px,5vw,64px)}
@@ -266,7 +268,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   <a class="marca" href="#inicio" aria-label="Limphoria, inicio">
     <span class="logo-taza" aria-hidden="true"></span><span class="logo-nombre" aria-hidden="true"></span>
   </a>
-  <div class="pills"><a href="#ritual">El café</a><a href="#coleccion">Colección</a></div>
+  <div class="pills"><a href="#ritual">Notas</a><a href="#coleccion">Colección</a></div>
   <button class="bolsa-btn" id="abrirPedido" type="button" aria-controls="panel">Pedido <b id="contador">0</b></button>
 </nav>
 
@@ -300,13 +302,15 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     <div class="ritual wrap">
       <figure id="figRitual"><img class="stock" data-paralaje="0.08" src="img/taza.jpg" srcset="img/taza-m.jpg 960w, img/taza.jpg 1920w" sizes="(max-width:900px) 100vw, 55vw" alt="Un barista sirve leche dibujando un corazón sobre un café" loading="lazy"></figure>
       <div>
-        <h2 id="t-ritual" class="revela">El café<span class="it">Arábica</span></h2>
-        <p class="revela" style="--d:.08s">Limphoria es café de la especie Arábica, la más apreciada en el café de especialidad por su aroma y su sabor suave.</p>
+        <h2 id="t-ritual" class="revela">Notas<span class="it">de Limphoria</span></h2>
+        <p class="revela" style="--d:.08s">Café Arábica de Canchaque, en la provincia de Huancabamba: dulce a caramelo, con el carácter de un espresso italiano.</p>
         <h3 class="ficha-t revela">Especificaciones</h3>
         <ul class="metodos">
           <li class="revela" style="--d:0s"><span>Especie</span><span>Arábica <i>(Coffea arabica)</i></span></li>
-          <li class="revela" style="--d:.07s"><span>Presentación</span><span>Bolsa de 250 g</span></li>
-          <li class="revela" style="--d:.13s"><span>Empaque</span><span>Cierre zip</span></li>
+          <li class="revela" style="--d:.05s"><span>Sabor</span><span>Caramelo</span></li>
+          <li class="revela" style="--d:.1s"><span>Perfil</span><span>Espresso italiano <a class="enlace-col" href="#coleccion">según su presentación en la colección</a></span></li>
+          <li class="revela" style="--d:.14s"><span>Origen</span><span>Canchaque, Huancabamba · Piura, Perú</span></li>
+          <li class="revela" style="--d:.18s"><span>Presentación</span><span>Bolsa de 250 g con cierre zip</span></li>
         </ul>
         <h3 class="ficha-t revela">Cómo molerlo</h3>
         <ul class="metodos">
