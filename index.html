@@ -62,7 +62,7 @@ a{color:inherit}
 .titulo .logo-nombre{width:clamp(300px,60vw,940px);color:var(--hueso)}
 .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* foto real del producto en la colección */
-.escaparate .foto-prod{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.escaparate .foto-prod{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%}
 .escaparate:has(.foto-prod)::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,.35),rgba(10,10,10,0) 30%,rgba(10,10,10,0) 70%,rgba(10,10,10,.55))}
 .etiqueta{z-index:1}
 .real{position:absolute;right:16px;top:14px;z-index:1;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--noche);background:var(--oro2);border-radius:999px;padding:4px 10px}
@@ -367,7 +367,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   <header><h2 id="t-pedido">Tu pedido</h2><button class="cerrar" id="cerrarPedido" type="button" aria-label="Cerrar el pedido">×</button></header>
   <ul class="lineas" id="lineas"></ul>
   <p class="vacio" id="vacio">Tu pedido está vacío. Elige un café de la colección.</p>
-  <div class="total"><span>Total</span><span id="total">$0,00</span></div>
+  <div class="total"><span>Total</span><span id="total">0,00</span></div>
   <p class="nota">El envío y el pago se confirman por WhatsApp.</p>
   <a class="cta" id="pedir" href="#coleccion" aria-disabled="true">Pedir por WhatsApp</a>
   <p class="aviso" id="avisoPedido" hidden></p>
@@ -378,7 +378,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 {
   /* ── Datos de la tienda: cámbialos por los reales ── */
   const WHATSAPP = '';               // con código de país, solo números. Ej.: 51987654321
-  const MONEDA = { simbolo: '$', decimales: 2 };
+  const MONEDA = { simbolo: '', decimales: 2 };   // sin símbolo de moneda
   const CAFES = [ // precios de ejemplo
     { id: 'l250', linea: 'Bolsa 250 g', nombre: 'Limphoria', det: 'Café · bolsa con cierre zip', precio: 12.5, foto: true },
     { id: 'n250', linea: 'Nocturno', nombre: 'Limphoria', det: '250 g · molido · tueste oscuro', precio: 13.9, sello: '#f4f4f2', bolsa: '#111' },
@@ -405,7 +405,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   try { pedido = JSON.parse(localStorage.getItem('limphoria-pedido')) || {}; } catch (e) { pedido = {}; }
   const RETRASOS = [0, .09, .17, .24, .3];
   $('#piezas').innerHTML = CAFES.map((c, i) => `<article class="pieza revela" style="--d:${RETRASOS[i] ?? .3}s" data-id="${c.id}">
-      <div class="escaparate"><span class="etiqueta">${c.linea}</span>${c.foto ? `<span class="real">Foto real</span><img class="foto-prod" src="img/bolsa-real-m.jpg" srcset="img/bolsa-real-m.jpg 700w, img/bolsa-real.jpg 1200w" sizes="(max-width:900px) 100vw, 50vw" alt="Bolsa negra de café Limphoria de 250 gramos con el logo de la taza" loading="lazy">` : `<div class="flota">${bolsaSVG(c)}</div>`}</div>
+      <div class="escaparate"><span class="etiqueta">${c.linea}</span>${c.foto ? `<span class="real">Foto real</span><img class="foto-prod" src="img/bolsa-noche.jpg" width="720" height="726" alt="Bolsa negra de café Limphoria de 250 gramos con el logo de la taza, de noche entre plantas" loading="lazy">` : `<div class="flota">${bolsaSVG(c)}</div>`}</div>
       <div class="datos"><h3>${c.nombre} <span class="it">${c.linea}</span></h3><span class="precio">${dinero(c.precio)}</span><p class="det">${c.det}</p>
         <div class="anadir"><button type="button" class="mas" data-d="1">Añadir al pedido</button>
           <div class="cant" hidden><button type="button" data-d="-1" aria-label="Quitar uno">−</button><output aria-live="polite">0</output><button type="button" data-d="1" aria-label="Añadir uno">+</button></div></div></div></article>`).join('');
