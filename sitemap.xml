@@ -7,4 +7,14 @@
     <image:image><image:loc>https://limphoriape.github.io/img/bolsa-real.jpg</image:loc></image:image>
     <image:image><image:loc>https://limphoriape.github.io/img/taza.jpg</image:loc></image:image>
   </url>
+  <url>
+    <loc>https://limphoriape.github.io/caramelo/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <image:image><image:loc>https://limphoriape.github.io/img/bolsa-noche.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limphoriape.github.io/chocolate-italiano/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <image:image><image:loc>https://limphoriape.github.io/img/bolsa-noche.jpg</image:loc></image:image>
+  </url>
 </urlset>

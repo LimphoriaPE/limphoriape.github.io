@@ -190,12 +190,16 @@ a{color:inherit}
 .pieza.proximo .escaparate svg{opacity:.75}
 .anadir button.mas:disabled{cursor:default;opacity:.55}
 .anadir button.mas:disabled:hover{background:none;color:var(--hueso);border-color:var(--linea)}
-@media(min-width:901px){.pieza.unica{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);max-width:1080px;margin-inline:auto;width:100%}.pieza.unica .escaparate{aspect-ratio:auto;min-height:520px}.pieza.unica .datos{border-top:0;border-left:1px solid var(--linea);align-content:center;padding:clamp(28px,4vw,56px)}.pieza.unica .datos h3,.pieza.unica .datos h3 .it{font-size:30px}}
-.tuestes{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-.tuestes button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px;background:none;border:1px solid var(--linea);border-radius:10px;color:var(--desc);cursor:pointer;text-align:left;font:300 13px/1.2 Jost,sans-serif;transition:border-color .3s var(--ease),background-color .3s var(--ease)}
-.tuestes button b{font:700 19px/1.1 var(--titulo);color:var(--hueso)}
-.tuestes button[aria-checked="true"]{border-color:var(--hueso);background:rgba(255,255,255,.06)}
-.tuestes button:focus-visible{outline:2px solid var(--hueso);outline-offset:2px}
+@media(min-width:901px){.pieza.unica{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);max-width:1080px;margin-inline:auto;width:100%}.pieza.unica .escaparate{aspect-ratio:auto;min-height:520px}.pieza.unica .datos{border-top:0;border-left:1px solid var(--linea);align-content:center;padding:clamp(28px,4vw,56px)}.pieza.unica .datos h3{font-size:34px}}
+.tuestes{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.tueste{display:flex;flex-direction:column;gap:10px}
+.tueste-ficha{display:flex;flex-direction:column;align-items:flex-start;gap:4px;flex:1;padding:16px;border:1px solid var(--linea);border-radius:10px;text-decoration:none;color:var(--desc);font:300 13px/1.2 Jost,sans-serif;transition:border-color .3s var(--ease),background-color .3s var(--ease),transform .3s var(--ease)}
+.tueste-ficha b{font:700 20px/1.1 var(--titulo);color:var(--hueso)}
+.tueste-ficha em{margin-top:auto;padding-top:10px;font-style:normal;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--hueso)}
+.tueste-ficha:hover{border-color:var(--hueso);background:rgba(255,255,255,.05)}
+.tueste-ficha:active{transform:scale(.98)}
+.tueste .anadir{margin-top:0}
+.tueste .anadir button.mas{padding:11px 12px}
 .tueste-n{font:700 16px var(--titulo);color:var(--hueso)}
 .pieza:hover{border-color:rgba(255,255,255,.5)}
 .escaparate{position:relative;aspect-ratio:4/3.4;display:grid;place-items:center;background:radial-gradient(60% 60% at 50% 45%,#262626,#0c0c0c 75%)}
@@ -402,8 +406,8 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   const MONEDA = { simbolo: '', decimales: 2 };   // sin símbolo de moneda
   // una sola bolsa (250 g, 18,90) en dos tostados
   const TUESTES = [
-    { id: 'caramelo', nombre: 'Caramelo', tueste: 'Tostado medio' },
-    { id: 'chocolate', nombre: 'Chocolate italiano', tueste: 'Tostado oscuro' },
+    { id: 'caramelo', nombre: 'Caramelo', tueste: 'Tostado medio', url: 'caramelo/' },
+    { id: 'chocolate', nombre: 'Chocolate italiano', tueste: 'Tostado oscuro', url: 'chocolate-italiano/' },
   ];
   // próximamente: se muestran con nombre y precio, todavía sin venta
   const PROXIMOS = [
@@ -429,23 +433,21 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   let pedido = {};
   try { pedido = JSON.parse(localStorage.getItem('limphoria-pedido')) || {}; } catch (e) { pedido = {}; }
   Object.keys(pedido).forEach(k => { if (!CAFES.some(c => c.id === k)) delete pedido[k]; });   // limpia pedidos viejos
-  let elegido = CAFES[0].id;
-  $('#piezas').innerHTML = `<article class="pieza unica revela" data-id="${elegido}">
+  $('#piezas').innerHTML = `<article class="pieza unica revela">
       <div class="escaparate"><span class="etiqueta">Bolsa 250 g</span><span class="real">Foto real</span><img class="foto-prod" src="img/bolsa-noche.jpg" width="720" height="726" alt="Bolsa negra de café Limphoria de 250 gramos con el logo de la taza, de noche entre plantas" loading="lazy"></div>
-      <div class="datos"><h3>Limphoria <span class="it">Black</span></h3><span class="precio">${dinero(CAFES[0].precio)}</span><p class="det">Bolsa de 250 g · Arábica de Canchaque · cierre zip</p>
-        <div class="tuestes" role="radiogroup" aria-label="Elige el tostado">${TUESTES.map((t, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-t="${t.id}"><b>${t.nombre}</b><span>${t.tueste}</span></button>`).join('')}</div>
-        <div class="anadir"><button type="button" class="mas" data-d="1">Añadir al pedido</button>
-          <div class="cant" hidden><button type="button" data-d="-1" aria-label="Quitar uno">−</button><output aria-live="polite">0</output><button type="button" data-d="1" aria-label="Añadir uno">+</button></div></div></div></article>`
+      <div class="datos"><h3>Limphoria Black</h3><span class="precio">${dinero(CAFES[0].precio)}</span><p class="det">Bolsa de 250 g · Arábica de Canchaque · cierre zip</p>
+        <div class="tuestes">${TUESTES.map(t => `<div class="tueste">
+          <a class="tueste-ficha" href="${t.url}"><b>${t.nombre}</b><span>${t.tueste}</span><em>Ver ficha →</em></a>
+          <div class="anadir" data-id="${t.id}"><button type="button" class="mas" data-d="1" aria-label="Añadir ${t.nombre} al pedido">Añadir</button>
+            <div class="cant" hidden><button type="button" data-d="-1" aria-label="Quitar uno de ${t.nombre}">−</button><output aria-live="polite">0</output><button type="button" data-d="1" aria-label="Añadir uno de ${t.nombre}">+</button></div></div></div>`).join('')}</div></div></article>`
     + PROXIMOS.map((c, i) => `<article class="pieza proximo revela" style="--d:${.08 + i * .07}s">
       <div class="escaparate"><span class="etiqueta">${c.linea}</span><span class="real">Próximamente</span><div class="flota">${bolsaSVG(c)}</div></div>
       <div class="datos"><h3>${c.nombre} <span class="it">${c.linea}</span></h3><span class="precio">${dinero(c.precio)}</span><p class="det">${c.det}</p>
         <div class="anadir"><button type="button" class="mas" disabled aria-disabled="true">Próximamente</button></div></div></article>`).join('');
 
   $('#piezas').addEventListener('click', e => {
-    const t = e.target.closest('button[data-t]');
-    if (t) { elegido = t.dataset.t; document.querySelectorAll('.tuestes button').forEach(x => x.setAttribute('aria-checked', String(x === t))); pintar(); return; }
-    const b = e.target.closest('button[data-d]'); if (!b) return;
-    const id = elegido;
+    const b = e.target.closest('button[data-d]'); if (!b || !b.closest('.anadir[data-id]')) return;
+    const id = b.closest('.anadir').dataset.id;
     pedido[id] = clamp((pedido[id] || 0) + +b.dataset.d, 0, 20);
     if (!pedido[id]) delete pedido[id];
     guardar(); pintar();
@@ -455,8 +457,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 
   function pintar() {
     let total = 0, n = 0; const lineas = [];
-    const p = $('.pieza.unica'), qe = pedido[elegido] || 0;
-    p.dataset.id = elegido; p.querySelector('.mas').hidden = qe > 0; p.querySelector('.cant').hidden = qe === 0; p.querySelector('output').textContent = qe;
+    document.querySelectorAll('.anadir[data-id]').forEach(a => { const q = pedido[a.dataset.id] || 0; a.querySelector('.mas').hidden = q > 0; a.querySelector('.cant').hidden = q === 0; a.querySelector('output').textContent = q; });
     CAFES.forEach(c => {
       const q = pedido[c.id] || 0;
       if (q) { total += q * c.precio; n += q; lineas.push({ t: `${q} × ${c.nombre} · ${c.linea}`, d: c.det, v: dinero(q * c.precio) }); }
@@ -482,6 +483,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   $('#abrirPedido').addEventListener('click', abrir); $('#cerrarPedido').addEventListener('click', cerrar); $('#velo').addEventListener('click', cerrar);
   addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('abierto')) cerrar(); });
   pintar();
+  if (/[?&]pedido/.test(location.search)) { history.replaceState(null, '', location.pathname + '#coleccion'); requestAnimationFrame(abrir); }
 
   /* ── movimiento: entrada, revelado al bajar y paralaje suave ── */
   requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('listo')));
