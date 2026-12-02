@@ -53,6 +53,8 @@ h1{margin:8px 0 10px;font:900 clamp(52px,7vw,104px)/.92 var(--titulo);letter-spa
 .tueste{margin:0;font:400 13px Jost,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--desc)}
 .compra{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:30px 0 8px}
 .precio{font:400 30px/1 Jost,sans-serif;font-variant-numeric:tabular-nums}
+.precio s{font-size:18px;color:var(--hueso2);margin-right:6px;text-decoration-thickness:1px}
+.dcto{padding:5px 10px;border-radius:999px;background:var(--hueso);color:var(--noche);font:500 12px Jost,sans-serif;letter-spacing:.08em}
 .boton{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 28px;border-radius:999px;border:1px solid var(--hueso);background:var(--hueso);color:var(--noche);font:500 12px Jost,sans-serif;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;transition:transform .2s var(--ease),background-color .3s var(--ease)}
 .boton:active{transform:scale(.97)}
 .cant{display:inline-flex;align-items:center;gap:14px}
@@ -71,6 +73,13 @@ h1{margin:8px 0 10px;font:900 clamp(52px,7vw,104px)/.92 var(--titulo);letter-spa
 .sorbo-t{margin:18px 0 0;max-width:30ch;font:italic 400 clamp(22px,2vw,28px)/1.4 "Bodoni Moda",serif;color:var(--hueso);text-wrap:pretty}
 .chips{list-style:none;margin:24px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .chips li{padding:8px 16px;border:1px solid var(--linea);border-radius:999px;font:400 13px Jost,sans-serif;letter-spacing:.04em;color:var(--desc)}
+.relato p{margin:12px 0 0;max-width:46ch;font:300 17px/1.75 Jost,sans-serif;color:var(--desc)}
+.relato .titulo-l{margin-top:38px}
+.taza{margin:14px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.taza div{padding:16px 18px;border:1px solid var(--linea);border-radius:10px}
+.taza dt{font:400 11px/1 Jost,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--hueso2)}
+.taza dd{margin:8px 0 0;font:300 15px/1.5 Jost,sans-serif;color:var(--hueso)}
+@media(max-width:520px){.taza{grid-template-columns:minmax(0,1fr)}}
 .otro{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:46px;padding:22px 24px;border:1px solid var(--linea);border-radius:10px;text-decoration:none;transition:border-color .3s var(--ease),background-color .3s var(--ease)}
 .otro:hover{border-color:var(--hueso);background:rgba(255,255,255,.04)}
 .otro small{display:block;font:400 11px Jost,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--hueso2)}
@@ -98,7 +107,7 @@ footer{padding-block:28px 40px;border-top:1px solid var(--linea);font-size:13px;
     <p class="tueste entra" style="--d:.16s">Tostado medio · Bolsa de 250 g</p>
 
     <div class="compra entra" style="--d:.22s">
-      <span class="precio">18,90</span>
+      <span class="precio"><s>18,90</s> 15,12</span><span class="dcto">−20%</span>
       <button class="boton" id="mas" type="button">Añadir al pedido</button>
       <div class="cant" id="cant" hidden><button type="button" data-d="-1" aria-label="Quitar uno">−</button><output id="n" aria-live="polite">0</output><button type="button" data-d="1" aria-label="Añadir uno">+</button></div>
     </div>
@@ -108,6 +117,17 @@ footer{padding-block:28px 40px;border-top:1px solid var(--linea);font-size:13px;
       <h2 id="t-sorbo" class="titulo-l">Al primer sorbo</h2>
       <p class="sorbo-t">Llega dulce y amable: caramelo y miel, una caricia de caramelo con leche y un final a nuez tostada que se queda, limpio, después de cada sorbo.</p>
       <ul class="chips"><li>Caramelo y miel</li><li>Chocolate con leche</li><li>Nuez tostada</li><li>Acidez brillante</li></ul>
+    </section>
+
+    <section class="relato">
+      <h2 class="titulo-l">Así nace su tueste</h2>
+      <p>Lo tostamos sin prisa, entre 9 y 11 minutos, hasta 220 °C. El grano pasa del verde al dorado y, justo después del primer crack, lo detenemos en su punto dulce: los azúcares se caramelizan sin quemarse y el grano queda marrón castaño, seco al tacto, sin aceites.</p>
+      <h2 class="titulo-l">Su aroma</h2>
+      <p>Al abrir la bolsa sube un aroma floral y dulce, con algo de nuez y de caramelo recién hecho.</p>
+      <h2 class="titulo-l">En la taza</h2>
+      <dl class="taza"><div><dt>Sabor</dt><dd>Equilibrado y dulce, como un caramelo claro que se deshace despacio.</dd></div><div><dt>Acidez</dt><dd>Brillante y limpia, con un toque cítrico o de fruta roja que despierta.</dd></div><div><dt>Cuerpo</dt><dd>Medio: ni ligero ni pesado, se siente amable en la boca.</dd></div><div><dt>Final</dt><dd>Limpio y largo, con recuerdo a miel y frutos secos.</dd></div></dl>
+      <h2 class="titulo-l">Ideal para</h2>
+      <p>Filtrado, V60 y quienes buscan sentir todas las notas del grano. Con leche también funciona.</p>
     </section>
 
     <a class="otro" href="../chocolate-italiano/"><span><small>Conoce también · Tostado oscuro</small><b>Chocolate italiano</b></span><em aria-hidden="true">→</em></a>
