@@ -66,6 +66,11 @@ h1{margin:8px 0 10px;font:900 clamp(52px,7vw,104px)/.92 var(--titulo);letter-spa
 .lista li span:last-child{color:var(--hueso);text-align:right}
 .lista i{font-family:"Bodoni Moda",serif}
 .lista .fila-precio span:last-child{font-size:22px;font-weight:400}
+.sorbo{margin-top:46px;padding-top:30px;border-top:1px solid var(--linea)}
+.sorbo .titulo-l{margin:0}
+.sorbo-t{margin:18px 0 0;max-width:30ch;font:italic 400 clamp(22px,2vw,28px)/1.4 "Bodoni Moda",serif;color:var(--hueso);text-wrap:pretty}
+.chips{list-style:none;margin:24px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.chips li{padding:8px 16px;border:1px solid var(--linea);border-radius:999px;font:400 13px Jost,sans-serif;letter-spacing:.04em;color:var(--desc)}
 .otro{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:46px;padding:22px 24px;border:1px solid var(--linea);border-radius:10px;text-decoration:none;transition:border-color .3s var(--ease),background-color .3s var(--ease)}
 .otro:hover{border-color:var(--hueso);background:rgba(255,255,255,.04)}
 .otro small{display:block;font:400 11px Jost,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--hueso2)}
@@ -99,23 +104,11 @@ footer{padding-block:28px 40px;border-top:1px solid var(--linea);font-size:13px;
     </div>
     <a class="ver entra" style="--d:.26s" href="../?pedido=1">Ver mi pedido →</a>
 
-    <h2 class="titulo-l entra" style="--d:.3s">Especificaciones</h2>
-    <ul class="lista entra" style="--d:.34s">
-      <li><span>Producto</span><span>Limphoria Black</span></li>
-      <li><span>Tostado</span><span>Tostado medio</span></li>
-      <li><span>Sabor</span><span>Caramelo</span></li>
-      <li><span>Especie</span><span>Arábica <i>(Coffea arabica)</i></span></li>
-      <li><span>Origen</span><span>Canchaque, Huancabamba · Piura, Perú</span></li>
-      <li><span>Presentación</span><span>Bolsa de 250 g con cierre zip</span></li>
-      <li class="fila-precio"><span>Precio</span><span>18,90</span></li>
-    </ul>
-
-    <h2 class="titulo-l">Cómo molerlo</h2>
-    <ul class="lista">
-      <li><span>Espresso</span><span>Molido fino</span></li>
-      <li><span>Filtrado</span><span>Molido medio</span></li>
-      <li><span>Prensa francesa</span><span>Molido grueso</span></li>
-    </ul>
+    <section class="sorbo entra" style="--d:.32s" aria-labelledby="t-sorbo">
+      <h2 id="t-sorbo" class="titulo-l">Al primer sorbo</h2>
+      <p class="sorbo-t">Llega dulce y amable: caramelo y miel, una caricia de chocolate con leche y un final a nuez tostada que se queda, limpio, después de cada sorbo.</p>
+      <ul class="chips"><li>Caramelo y miel</li><li>Chocolate con leche</li><li>Nuez tostada</li><li>Acidez brillante</li></ul>
+    </section>
 
     <a class="otro" href="../chocolate-italiano/"><span><small>Conoce también · Tostado oscuro</small><b>Chocolate italiano</b></span><em aria-hidden="true">→</em></a>
   </div>
