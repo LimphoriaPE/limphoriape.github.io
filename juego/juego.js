@@ -811,21 +811,25 @@ function avionEnPista() {
 const T = {}; const pulsado = k => !!T[k];
 addEventListener('keydown', e => { if (e.repeat) return; T[e.code] = true; tecla(e.code); }); addEventListener('keyup', e => T[e.code] = false);
 let arrastre = null;
-$('#lienzo').addEventListener('pointerdown', e => { if (!jugando) return; if (TACTIL && e.clientX < innerWidth * .45) return; arrastre = { id: e.pointerId, x: e.clientX, y: e.clientY }; if (!TACTIL && !document.pointerLockElement && E.modo === 'pie') $('#lienzo').requestPointerLock?.(); });
+$('#lienzo').addEventListener('pointerdown', e => { if (!jugando) return; if (TACTIL && e.clientX < innerWidth * .5) { joyInicio(e); return; } if (arrastre && e.pointerType === 'touch') return; arrastre = { id: e.pointerId, x: e.clientX, y: e.clientY }; if (!TACTIL && !document.pointerLockElement && E.modo === 'pie') $('#lienzo').requestPointerLock?.(); });
 addEventListener('pointermove', e => { if (document.pointerLockElement) { mirar(e.movementX, e.movementY); return; } if (!arrastre || e.pointerId !== arrastre.id) return; mirar(e.clientX - arrastre.x, e.clientY - arrastre.y); arrastre.x = e.clientX; arrastre.y = e.clientY; });
 addEventListener('pointerup', e => { if (arrastre && e.pointerId === arrastre.id) arrastre = null; });
+addEventListener('pointercancel', e => { if (arrastre && e.pointerId === arrastre.id) arrastre = null; });
 addEventListener('wheel', e => { camAng.dist = clamp(camAng.dist + e.deltaY * .01, 3, 14); }, { passive: true });
 function mirar(dx, dy) { camAng.yaw -= dx * .0045; camAng.pitch = clamp(camAng.pitch + dy * .0035, -.6, 1.2); }
-// joystick
-const JOY = { x: 0, y: 0, id: null };
-{
-  const j = $('#joy'), p = j.querySelector('i');
-  j.addEventListener('pointerdown', e => { JOY.id = e.pointerId; j.setPointerCapture(e.pointerId); mover(e); });
-  j.addEventListener('pointermove', e => e.pointerId === JOY.id && mover(e));
-  const soltar = () => { JOY.id = null; JOY.x = JOY.y = 0; p.style.transform = ''; };
-  j.addEventListener('pointerup', soltar); j.addEventListener('pointercancel', soltar);
-  function mover(e) { const r = j.getBoundingClientRect(), dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2), m = Math.min(1, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); JOY.x = Math.cos(a) * m; JOY.y = Math.sin(a) * m; p.style.transform = `translate(${JOY.x * 44}px,${JOY.y * 44}px)`; }
+// joystick flotante: el dedo izquierdo lo pone donde toque (mitad izquierda) y el derecho mueve la vista (mitad derecha)
+const JOY = { x: 0, y: 0, id: null, cx: 0, cy: 0 };
+const joyEl = $('#joy'), joyP = joyEl.querySelector('i');
+function joyInicio(e) {
+  if (JOY.id !== null || (INCL.on && E.modo !== 'pie')) return;
+  JOY.id = e.pointerId; JOY.cx = e.clientX; JOY.cy = e.clientY;
+  joyEl.style.left = (e.clientX - 75) + 'px'; joyEl.style.top = (e.clientY - 75) + 'px'; joyEl.style.bottom = 'auto'; joyEl.classList.add('activo'); joyMover(e);
 }
+function joyMover(e) { const R = 60, dx = (e.clientX - JOY.cx) / R, dy = (e.clientY - JOY.cy) / R, m = Math.min(1, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); JOY.x = Math.cos(a) * m; JOY.y = Math.sin(a) * m; joyP.style.transform = `translate(${JOY.x * 44}px,${JOY.y * 44}px)`; }
+function joySoltar(e) { if (e.pointerId !== JOY.id) return; JOY.id = null; JOY.x = JOY.y = 0; joyP.style.transform = ''; joyEl.classList.remove('activo'); joyEl.style.left = joyEl.style.top = joyEl.style.bottom = ''; }
+joyEl.addEventListener('pointerdown', e => { e.stopPropagation(); joyInicio(e); });
+addEventListener('pointermove', e => { if (e.pointerId === JOY.id) joyMover(e); });
+addEventListener('pointerup', joySoltar); addEventListener('pointercancel', joySoltar);
 // opciones de manejo (se guardan en el navegador)
 const OPC = (() => { try { return Object.assign({ vuelo: 'real', mando: 'botones', invertir: false }, JSON.parse(localStorage.getItem('limphoria-opc')) || {}); } catch { return { vuelo: 'real', mando: 'botones', invertir: false }; } })();
 const guardarOpc = () => { try { localStorage.setItem('limphoria-opc', JSON.stringify(OPC)); } catch {} };
@@ -881,7 +885,7 @@ function tecla(k) {
       const c = cercano(); if (!c) return; if (c.tipo === 'avion') return subir(); if (c.tipo === 'burro') return montar(c.a); return conversar(c); }
     if (k === 'KeyP') modoFoto = !modoFoto;
   } else {
-    if (k === 'KeyC') A.cam = (A.cam + 1) % 2;
+    if (k === 'KeyC' || k === 'KeyV') A.cam = (A.cam + 1) % 2;
     if ((k === 'KeyE' && OPC.vuelo !== 'real') || k === 'KeyF' || k === 'Enter' || k === 'usar') { if (A.enSuelo && A.vel < 3) bajar(); else aviso('Aterriza y frena para bajar', 1600); }
   }
 }
@@ -1164,9 +1168,9 @@ function pasoJugador(dt) {
   if (J.burro) animarPasos(jugador, 0, 0); else if (nada) { jugador.position.y += Math.sin(jugador.rotation.x) * .9 * (J.agua === 'nado' ? 1 : 0); animarPasos(jugador, tiempo * 1.6, Math.min(1, vh / 2 + .3)); } else animarPasos(jugador, tiempo, vh / 4);
   if (Math.hypot(J.pos.x - CUMBRE.x, J.pos.z - CUMBRE.z) < 25) { cumplir('cumbre'); logro('cumbre', 'Altura sin límite'); }
   // cámara
-  if (J.primera) { camara.position.set(J.pos.x, J.pos.y + (J.agachado ? 1.2 : 1.72), J.pos.z); camara.rotation.set(0, 0, 0); camara.quaternion.setFromEuler(new THREE.Euler(-camAng.pitch * .8, camAng.yaw + Math.PI, 0, 'YXZ')); jugador.visible = false; }
+  if (J.primera) { camara.position.set(J.pos.x, J.pos.y + (J.agachado ? 1.2 : 1.72), J.pos.z); camara.rotation.set(0, 0, 0); camara.up.set(0, 1, 0); camara.quaternion.setFromEuler(new THREE.Euler(-camAng.pitch * .8, camAng.yaw, 0, 'YXZ')); jugador.visible = false; }
   else {
-    jugador.visible = true; const d = camAng.dist, cy = Math.cos(camAng.pitch);
+    jugador.visible = true; camara.up.set(0, 1, 0); const d = camAng.dist, cy = Math.cos(camAng.pitch);
     const ojo = J.agua === 'buceo' ? .9 : J.agua === 'nado' ? 1.4 : 1.6; objetivoCam.set(J.pos.x + Math.sin(camAng.yaw) * d * cy, J.pos.y + ojo + Math.sin(camAng.pitch) * d, J.pos.z + Math.cos(camAng.yaw) * d * cy);
     objetivoCam.y = Math.max(objetivoCam.y, altura(objetivoCam.x, objetivoCam.z) + .6); camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * 12)); camara.lookAt(J.pos.x, J.pos.y + (J.agua === 'buceo' ? .8 : 1.4), J.pos.z);
   }

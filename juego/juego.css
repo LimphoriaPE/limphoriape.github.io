@@ -118,3 +118,12 @@ body:has(.panel:not([hidden])) #tactil{display:none}
 .teclas .t-real,.teclas .t-sencillo{display:none}.teclas.en-aire.real .t-real{display:flex}.teclas.en-aire:not(.real) .t-sencillo{display:flex}
 .aj-tactil[hidden]{display:none}
 .inicio-botones .boton-sec{margin:0;min-height:52px;padding:0 34px;letter-spacing:.24em;text-transform:uppercase;background:rgba(10,10,10,.25)}
+
+/* HUD mínimo: solo la plata y el engranaje de ajustes */
+.chip.oculto{display:none}
+.chip-icono{display:grid;place-items:center;width:36px;height:36px;padding:0}
+.chip-icono svg{width:19px;height:19px;fill:none;stroke:#f4f4f0;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media (max-height:500px){.chip-icono{width:31px;height:31px}}
+/* joystick flotante: descansa tenue y aparece donde pones el dedo */
+#tactil .joy{opacity:.45;transition:opacity .15s;pointer-events:auto}
+#tactil .joy.activo{opacity:1;transition:none}

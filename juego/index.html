@@ -34,10 +34,10 @@
 <div id="hud" hidden>
   <div class="hud-sup">
     <div class="chip"><b id="dinero">S/ 50.00</b></div>
-    <div class="chip" id="hora">06:30</div>
-    <div class="chip" id="altitud">1 108 m</div>
-    <div class="chip" id="zona">Sierra de Lalaquiz</div>
-    <button class="chip chip-btn" id="hud-ajustes" type="button" aria-label="Ajustes">Ajustes</button>
+    <div class="chip oculto" id="hora">06:30</div>
+    <div class="chip oculto" id="altitud">1 108 m</div>
+    <div class="chip oculto" id="zona">Sierra de Lalaquiz</div>
+    <button class="chip chip-btn chip-icono" id="hud-ajustes" type="button" aria-label="Ajustes" title="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
   <div class="hud-der">
     <canvas id="minimapa" width="168" height="168"></canvas>
@@ -99,9 +99,9 @@
 <div id="fps" class="fps" hidden></div>
 <!-- ayuda de teclas en PC -->
 <div id="teclas" class="teclas" hidden>
-  <div class="t-pie"><span><kbd>W A S D</kbd>Moverse</span><span><kbd>E</kbd>Usar</span><span><kbd>Espacio</kbd>Saltar · subir</span><span><kbd>Shift</kbd>Correr</span><span><kbd>C</kbd>Agachar · bucear</span><span><kbd>M</kbd>Mapa</span></div>
-  <div class="t-aire t-real"><span><kbd>Shift</kbd><kbd>Ctrl</kbd>Motor + / −</span><span><kbd>W S</kbd>Nariz</span><span><kbd>A D</kbd>Alabeo</span><span><kbd>Q E</kbd>Timón</span><span><kbd>B</kbd>Frenos</span><span><kbd>F</kbd>Bajar</span><span><kbd>C</kbd>Cámara</span></div>
-  <div class="t-aire t-sencillo"><span><kbd>W</kbd>Subir</span><span><kbd>S</kbd>Bajar</span><span><kbd>A D</kbd>Girar</span><span><kbd>Shift</kbd>Turbo</span><span><kbd>E</kbd>Bajar</span><span><kbd>C</kbd>Cámara</span></div>
+  <div class="t-pie"><span><kbd>W A S D</kbd>Moverse</span><span><kbd>E</kbd>Usar</span><span><kbd>Espacio</kbd>Saltar · subir</span><span><kbd>Shift</kbd>Correr</span><span><kbd>C</kbd>Agachar · bucear</span><span><kbd>V</kbd>Cámara 1.ª/3.ª</span><span><kbd>M</kbd>Mapa</span><span><kbd>Clic</kbd>Mover la vista</span></div>
+  <div class="t-aire t-real"><span><kbd>Shift</kbd><kbd>Ctrl</kbd>Motor + / −</span><span><kbd>W S</kbd>Nariz</span><span><kbd>A D</kbd>Alabeo</span><span><kbd>Q E</kbd>Timón</span><span><kbd>B</kbd>Frenos</span><span><kbd>F</kbd>Bajar</span><span><kbd>V</kbd>Cámara</span></div>
+  <div class="t-aire t-sencillo"><span><kbd>W</kbd>Subir</span><span><kbd>S</kbd>Bajar</span><span><kbd>A D</kbd>Girar</span><span><kbd>Shift</kbd>Turbo</span><span><kbd>E</kbd>Bajar</span><span><kbd>V</kbd>Cámara</span></div>
 </div>
 
 <!-- controles táctiles -->
