@@ -184,6 +184,14 @@ a{color:inherit}
 .piezas{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(14px,1.6vw,24px)}
 .pieza{grid-column:span 2;display:flex;flex-direction:column;background:var(--grano);border:1px solid var(--linea);border-radius:6px;overflow:hidden;transition:border-color .5s var(--ease)}
 .pieza:nth-child(1),.pieza:nth-child(2){grid-column:span 3}
+.pieza.unica{grid-column:1/-1}
+@media(min-width:901px){.pieza.unica{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);max-width:1080px;margin-inline:auto;width:100%}.pieza.unica .escaparate{aspect-ratio:auto;min-height:520px}.pieza.unica .datos{border-top:0;border-left:1px solid var(--linea);align-content:center;padding:clamp(28px,4vw,56px)}.pieza.unica .datos h3,.pieza.unica .datos h3 .it{font-size:30px}}
+.tuestes{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.tuestes button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px;background:none;border:1px solid var(--linea);border-radius:10px;color:var(--desc);cursor:pointer;text-align:left;font:300 13px/1.2 Jost,sans-serif;transition:border-color .3s var(--ease),background-color .3s var(--ease)}
+.tuestes button b{font:700 19px/1.1 var(--titulo);color:var(--hueso)}
+.tuestes button[aria-checked="true"]{border-color:var(--hueso);background:rgba(255,255,255,.06)}
+.tuestes button:focus-visible{outline:2px solid var(--hueso);outline-offset:2px}
+.tueste-n{font:700 16px var(--titulo);color:var(--hueso)}
 .pieza:hover{border-color:rgba(255,255,255,.5)}
 .escaparate{position:relative;aspect-ratio:4/3.4;display:grid;place-items:center;background:radial-gradient(60% 60% at 50% 45%,#262626,#0c0c0c 75%)}
 .escaparate svg{height:auto;filter:drop-shadow(0 30px 30px rgba(0,0,0,.55));transition:transform 1s var(--ease)}
@@ -317,7 +325,6 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     <div class="ritual wrap">
       <div>
         <h2 id="t-ritual" class="revela">Notas de Limphoria</h2>
-        <p class="revela" style="--d:.08s">Café Arábica de Canchaque, en la provincia de Huancabamba: dulce a caramelo, con el carácter de un espresso italiano.</p>
         <h3 class="ficha-t revela">Especificaciones</h3>
         <ul class="metodos">
           <li class="revela" style="--d:0s"><span>Especie</span><span>Arábica <i>(Coffea arabica)</i></span></li>
@@ -325,6 +332,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
           <li class="revela" style="--d:.1s"><span>Perfil</span><span>Espresso italiano <a class="enlace-col" href="#coleccion">según su presentación en la colección</a></span></li>
           <li class="revela" style="--d:.14s"><span>Origen</span><span>Canchaque, Huancabamba · Piura, Perú</span></li>
           <li class="revela" style="--d:.18s"><span>Presentación</span><span>Bolsa de 250 g con cierre zip</span></li>
+          <li class="revela" style="--d:.22s"><span>Tostado</span><span><b class="tueste-n">Alba</b> · tostado medio<br><b class="tueste-n">Medianoche</b> · tostado oscuro</span></li>
         </ul>
         <h3 class="ficha-t revela">Cómo molerlo</h3>
         <ul class="metodos">
@@ -341,7 +349,6 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     <div class="wrap">
       <header>
         <h2 id="t-col" class="revela">La colección<span class="it">Limphoria</span></h2>
-        <p class="aviso-muestra revela" style="--d:.08s">Versión de muestra: cafés y precios de ejemplo hasta cargar los reales.</p>
       </header>
       <div class="piezas" id="piezas"></div>
     </div>
@@ -383,13 +390,12 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   /* ── Datos de la tienda: cámbialos por los reales ── */
   const WHATSAPP = '';               // con código de país, solo números. Ej.: 51987654321
   const MONEDA = { simbolo: '', decimales: 2 };   // sin símbolo de moneda
-  const CAFES = [ // precios de ejemplo
-    { id: 'l250', linea: 'Bolsa 250 g', nombre: 'Limphoria', det: 'Café · bolsa con cierre zip', precio: 18.9, foto: true },
-    { id: 'n250', linea: 'Nocturno', nombre: 'Limphoria', det: '250 g · molido · tueste oscuro', precio: 13.9, sello: '#f4f4f2', bolsa: '#111' },
-    { id: 'o1k', linea: 'Origen', nombre: 'Limphoria', det: '1 kg · grano entero', precio: 38, sello: '#f4f4f2', bolsa: '#111' },
-    { id: 'cap10', linea: 'Cápsulas', nombre: 'Limphoria', det: 'Caja de 10', precio: 6.9, sello: '#d0d0d0', bolsa: '#1a1a1a' },
-    { id: 'sus', linea: 'Suscripción', nombre: 'Limphoria', det: '2 bolsas de 250 g al mes', precio: 29, sello: '#f4f4f2', bolsa: '#111' },
+  // una sola bolsa (250 g, 18,90) en dos tostados
+  const TUESTES = [
+    { id: 'alba', nombre: 'Alba', tueste: 'Tostado medio' },
+    { id: 'medianoche', nombre: 'Medianoche', tueste: 'Tostado oscuro' },
   ];
+  const CAFES = TUESTES.map(t => ({ id: t.id, nombre: 'Limphoria ' + t.nombre, linea: 'Bolsa 250 g', det: t.tueste + ' · Arábica', precio: 18.9 }));
 
   const $ = s => document.querySelector(s);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -407,16 +413,20 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   /* ── colección ── */
   let pedido = {};
   try { pedido = JSON.parse(localStorage.getItem('limphoria-pedido')) || {}; } catch (e) { pedido = {}; }
-  const RETRASOS = [0, .09, .17, .24, .3];
-  $('#piezas').innerHTML = CAFES.map((c, i) => `<article class="pieza revela" style="--d:${RETRASOS[i] ?? .3}s" data-id="${c.id}">
-      <div class="escaparate"><span class="etiqueta">${c.linea}</span>${c.foto ? `<span class="real">Foto real</span><img class="foto-prod" src="img/bolsa-noche.jpg" width="720" height="726" alt="Bolsa negra de café Limphoria de 250 gramos con el logo de la taza, de noche entre plantas" loading="lazy">` : `<div class="flota">${bolsaSVG(c)}</div>`}</div>
-      <div class="datos"><h3>${c.nombre} <span class="it">${c.linea}</span></h3><span class="precio">${dinero(c.precio)}</span><p class="det">${c.det}</p>
+  Object.keys(pedido).forEach(k => { if (!CAFES.some(c => c.id === k)) delete pedido[k]; });   // limpia pedidos viejos
+  let elegido = CAFES[0].id;
+  $('#piezas').innerHTML = `<article class="pieza unica revela" data-id="${elegido}">
+      <div class="escaparate"><span class="etiqueta">Bolsa 250 g</span><span class="real">Foto real</span><img class="foto-prod" src="img/bolsa-noche.jpg" width="720" height="726" alt="Bolsa negra de café Limphoria de 250 gramos con el logo de la taza, de noche entre plantas" loading="lazy"></div>
+      <div class="datos"><h3>Limphoria <span class="it">Bolsa 250 g</span></h3><span class="precio">${dinero(CAFES[0].precio)}</span><p class="det">Arábica de Canchaque · cierre zip</p>
+        <div class="tuestes" role="radiogroup" aria-label="Elige el tostado">${TUESTES.map((t, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-t="${t.id}"><b>${t.nombre}</b><span>${t.tueste}</span></button>`).join('')}</div>
         <div class="anadir"><button type="button" class="mas" data-d="1">Añadir al pedido</button>
-          <div class="cant" hidden><button type="button" data-d="-1" aria-label="Quitar uno">−</button><output aria-live="polite">0</output><button type="button" data-d="1" aria-label="Añadir uno">+</button></div></div></div></article>`).join('');
+          <div class="cant" hidden><button type="button" data-d="-1" aria-label="Quitar uno">−</button><output aria-live="polite">0</output><button type="button" data-d="1" aria-label="Añadir uno">+</button></div></div></div></article>`;
 
   $('#piezas').addEventListener('click', e => {
+    const t = e.target.closest('button[data-t]');
+    if (t) { elegido = t.dataset.t; document.querySelectorAll('.tuestes button').forEach(x => x.setAttribute('aria-checked', String(x === t))); pintar(); return; }
     const b = e.target.closest('button[data-d]'); if (!b) return;
-    const id = b.closest('.pieza').dataset.id;
+    const id = elegido;
     pedido[id] = clamp((pedido[id] || 0) + +b.dataset.d, 0, 20);
     if (!pedido[id]) delete pedido[id];
     guardar(); pintar();
@@ -426,10 +436,11 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 
   function pintar() {
     let total = 0, n = 0; const lineas = [];
+    const p = $('.pieza'), qe = pedido[elegido] || 0;
+    p.dataset.id = elegido; p.querySelector('.mas').hidden = qe > 0; p.querySelector('.cant').hidden = qe === 0; p.querySelector('output').textContent = qe;
     CAFES.forEach(c => {
-      const q = pedido[c.id] || 0, p = document.querySelector(`.pieza[data-id="${c.id}"]`);
-      p.querySelector('.mas').hidden = q > 0; p.querySelector('.cant').hidden = q === 0; p.querySelector('output').textContent = q;
-      if (q) { total += q * c.precio; n += q; lineas.push({ t: `${q} × ${c.nombre} ${c.linea}`, d: c.det, v: dinero(q * c.precio) }); }
+      const q = pedido[c.id] || 0;
+      if (q) { total += q * c.precio; n += q; lineas.push({ t: `${q} × ${c.nombre} · ${c.linea}`, d: c.det, v: dinero(q * c.precio) }); }
     });
     $('#contador').textContent = n;
     $('#lineas').innerHTML = lineas.map(l => `<li><span>${l.t}</span><span>${l.v}</span><small>${l.d}</small></li>`).join('');
@@ -442,7 +453,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     const av = $('#avisoPedido');
     if ($('#pedir').getAttribute('aria-disabled') === 'true') {
       e.preventDefault(); av.hidden = false;
-      av.textContent = Object.keys(pedido).length ? 'Esta tienda de muestra aún no tiene número de WhatsApp.' : 'Primero elige un café de la colección.';
+      av.textContent = Object.keys(pedido).length ? 'Aún falta el número de WhatsApp de la tienda.' : 'Primero elige un café de la colección.';
     } else av.hidden = true;
   });
 
