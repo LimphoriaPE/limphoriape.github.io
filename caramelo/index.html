@@ -23,7 +23,7 @@
 {"@context":"https://schema.org","@type":"Product","name":"Limphoria Black Caramelo","brand":{"@type":"Brand","name":"Limphoria"},"image":"https://limphoriape.github.io/img/bolsa-noche.jpg","description":"Café Arábica de Canchaque (Huancabamba, Piura, Perú), tostado medio. Bolsa de 250 g con cierre zip.","url":"https://limphoriape.github.io/caramelo/"}
 </script>
 <style>
-:root{--noche:#0a0a0a;--grano:#141414;--hueso:#f4f4f2;--hueso2:#a8a8a8;--desc:rgba(244,244,242,.86);--linea:rgba(255,255,255,.16);--ease:cubic-bezier(.23,1,.32,1);--titulo:Overlock,"Trebuchet MS",sans-serif}
+:root{--acento:#d9a066;--noche:#0a0a0a;--grano:#141414;--hueso:#f4f4f2;--hueso2:#a8a8a8;--desc:rgba(244,244,242,.86);--linea:rgba(255,255,255,.16);--ease:cubic-bezier(.23,1,.32,1);--titulo:Overlock,"Trebuchet MS",sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -73,6 +73,48 @@ h1{margin:8px 0 10px;font:900 clamp(52px,7vw,104px)/.92 var(--titulo);letter-spa
 .sorbo-t{margin:18px 0 0;max-width:30ch;font:italic 400 clamp(22px,2vw,28px)/1.4 "Bodoni Moda",serif;color:var(--hueso);text-wrap:pretty}
 .chips{list-style:none;margin:24px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .chips li{padding:8px 16px;border:1px solid var(--linea);border-radius:999px;font:400 13px Jost,sans-serif;letter-spacing:.04em;color:var(--desc)}
+.graficos{margin-top:46px;padding-top:30px;border-top:1px solid var(--linea);display:grid;gap:34px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{padding:16px;border:1px solid var(--linea);border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0))}
+.kpi small{display:block;font:400 10px/1 Jost,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--hueso2)}
+.kpi b{display:block;white-space:nowrap;margin-top:10px;font:400 clamp(24px,2.6vw,32px)/1 Jost,sans-serif;font-variant-numeric:tabular-nums;color:var(--hueso)}
+.kpi b em{font-style:normal;font-size:.5em;color:var(--hueso2);margin-left:3px}
+.kpi .sw{display:inline-block;width:30px;height:21px;border-radius:50%;transform:rotate(-24deg);vertical-align:middle;margin-right:8px}
+.kpi span{font:300 13px/1.3 Jost,sans-serif;color:var(--desc)}
+.g{margin:0}
+.g figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.g .titulo-l{margin:0}
+.ley{display:flex;align-items:center;gap:8px;font:300 12px Jost,sans-serif;color:var(--hueso2)}
+.ley i{display:inline-block;width:18px;height:0;border-top:2px solid var(--acento)}
+.ley i.l-otro{border-top:1px dashed rgba(244,244,242,.45);margin-left:8px}
+.g svg{display:block;width:100%;height:auto;overflow:visible}
+.g text{font-family:Jost,sans-serif;fill:var(--hueso2);font-size:13px}
+.g svg.radar{max-width:400px;margin:0 auto}
+.g svg.radar text{font-size:12px}
+.eje{stroke:rgba(255,255,255,.12);stroke-width:1}
+.zona{fill:rgba(255,255,255,.035)}
+.zona-t{font-size:11px!important;letter-spacing:.12em;text-transform:uppercase}
+.l-otro-p{fill:none;stroke:rgba(244,244,242,.4);stroke-width:1.2;stroke-dasharray:4 4}
+.l-este-p{fill:none;stroke:var(--acento);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.8s cubic-bezier(.65,0,.35,1) .2s}
+.area{fill:url(#gradArea);opacity:0;transition:opacity 1s ease .9s}
+.punto{fill:var(--acento);opacity:0;transition:opacity .4s ease 1.8s}
+.punto-t{fill:var(--hueso)!important;font-size:14px!important;font-weight:500;opacity:0;transition:opacity .4s ease 1.9s}
+.g.visto .l-este-p{stroke-dashoffset:0}.g.visto .area,.g.visto .punto,.g.visto .punto-t{opacity:1}
+.radar-red{fill:none;stroke:rgba(255,255,255,.1)}
+.radar-este{fill:var(--acento);fill-opacity:.22;stroke:var(--acento);stroke-width:2;stroke-linejoin:round;transform-origin:150px 135px;transform:scale(0);transition:transform 1.2s cubic-bezier(.23,1,.32,1) .2s}
+.g.visto .radar-este{transform:scale(1)}
+.radar-p{fill:var(--acento)}
+.radar-et{fill:var(--hueso)!important;font-size:12px!important}
+.barras{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.barras li{display:grid;grid-template-columns:9.5em minmax(0,1fr) 2.6em;align-items:center;gap:12px;font:300 14px/1.2 Jost,sans-serif;color:var(--hueso)}
+.barras b{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
+.barras b::after{content:"";position:absolute;inset:0;border-radius:4px;background:linear-gradient(90deg,rgba(244,244,242,.25),var(--acento));transform-origin:left;transform:scaleX(0);transition:transform 1.2s cubic-bezier(.23,1,.32,1);transition-delay:calc(.15s + var(--i) * .09s)}
+.g.visto .barras b::after{transform:scaleX(var(--v))}
+.barras em{font-style:normal;text-align:right;color:var(--hueso2);font-variant-numeric:tabular-nums}
+.ideal .chips{margin-top:14px}
+.fuente{margin:0;font:300 12px/1.5 Jost,sans-serif;color:var(--hueso2)}
+@media(max-width:520px){.kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kpi:last-child{grid-column:1/-1}.barras li{grid-template-columns:7.6em minmax(0,1fr) 2.4em;font-size:13px}}
+@media (prefers-reduced-motion:reduce){.l-este-p{stroke-dashoffset:0;transition:none}.area,.punto,.punto-t{opacity:1;transition:none}.radar-este{transform:none;transition:none}.barras b::after{transform:scaleX(var(--v));transition:none}}
 .relato p{margin:12px 0 0;max-width:46ch;font:300 17px/1.75 Jost,sans-serif;color:var(--desc)}
 .relato .titulo-l{margin-top:38px}
 .taza{margin:14px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -115,19 +157,30 @@ footer{padding-block:28px 40px;border-top:1px solid var(--linea);font-size:13px;
 
     <section class="sorbo entra" style="--d:.32s" aria-labelledby="t-sorbo">
       <h2 id="t-sorbo" class="titulo-l">Al primer sorbo</h2>
-      <p class="sorbo-t">Llega dulce y amable: caramelo y miel, una caricia de caramelo con leche y un final a nuez tostada que se queda, limpio, después de cada sorbo.</p>
-      <ul class="chips"><li>Caramelo y miel</li><li>Chocolate con leche</li><li>Nuez tostada</li><li>Acidez brillante</li></ul>
+      <p class="sorbo-t">Llega dulce y amable: caramelo y miel, un toque cítrico que despierta y un final a nuez tostada que se queda, limpio, después de cada sorbo.</p>
+      <ul class="chips"><li>Caramelo y miel</li><li>Nuez tostada</li><li>Toque cítrico</li><li>Acidez brillante</li></ul>
     </section>
 
-    <section class="relato">
-      <h2 class="titulo-l">Así nace su tueste</h2>
-      <p>Lo tostamos sin prisa, entre 9 y 11 minutos, hasta 220 °C. El grano pasa del verde al dorado y, justo después del primer crack, lo detenemos en su punto dulce: los azúcares se caramelizan sin quemarse y el grano queda marrón castaño, seco al tacto, sin aceites.</p>
-      <h2 class="titulo-l">Su aroma</h2>
-      <p>Al abrir la bolsa sube un aroma floral y dulce, con algo de nuez y de caramelo recién hecho.</p>
-      <h2 class="titulo-l">En la taza</h2>
-      <dl class="taza"><div><dt>Sabor</dt><dd>Equilibrado y dulce, como un caramelo claro que se deshace despacio.</dd></div><div><dt>Acidez</dt><dd>Brillante y limpia, con un toque cítrico o de fruta roja que despierta.</dd></div><div><dt>Cuerpo</dt><dd>Medio: ni ligero ni pesado, se siente amable en la boca.</dd></div><div><dt>Final</dt><dd>Limpio y largo, con recuerdo a miel y frutos secos.</dd></div></dl>
-      <h2 class="titulo-l">Ideal para</h2>
-      <p>Filtrado, V60 y quienes buscan sentir todas las notas del grano. Con leche también funciona.</p>
+    <section class="graficos">
+      <div class="kpis"><div class="kpi"><small>Tueste</small><b>9–11<em>min</em></b></div><div class="kpi"><small>Punto final</small><b>220<em>°C</em></b></div><div class="kpi"><small>Grano</small><b><i class="sw" style="background:radial-gradient(70% 70% at 35% 30%,#b77a45,#7a4723 60%,#4a2a15)"></i></b><span>Marrón castaño</span></div></div>
+
+      <figure class="g">
+        <figcaption><h2 class="titulo-l">Curva de tueste</h2><span class="ley"><i class="l-este"></i>Caramelo<i class="l-otro"></i>Chocolate italiano</span></figcaption>
+        <svg viewBox="0 0 600 260" role="img" aria-label="Curva de tueste: de 100 a 220 grados en 11 minutos"><defs><linearGradient id="gradArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9a066" stop-opacity=".28"/><stop offset="1" stop-color="#d9a066" stop-opacity="0"/></linearGradient></defs><rect class="zona" x="44.0" y="16" width="108.4" height="210"/><text class="zona-t" x="98.2" y="30" text-anchor="middle">Secado</text><rect class="zona" x="152.4" y="16" width="108.4" height="210"/><text class="zona-t" x="206.6" y="30" text-anchor="middle">Maillard</text><rect class="zona" x="260.8" y="16" width="72.3" height="210"/><text class="zona-t" x="296.9" y="30" text-anchor="middle">1er crack</text><line class="eje" x1="44" x2="586" y1="213.6" y2="213.6"/><text x="36" y="217.6" text-anchor="end">100°</text><line class="eje" x1="44" x2="586" y1="151.9" y2="151.9"/><text x="36" y="155.9" text-anchor="end">150°</text><line class="eje" x1="44" x2="586" y1="90.1" y2="90.1"/><text x="36" y="94.1" text-anchor="end">200°</text><line class="eje" x1="44" x2="586" y1="28.4" y2="28.4"/><text x="36" y="32.4" text-anchor="end">250°</text><text x="44.0" y="248" text-anchor="middle">0 min</text><text x="224.7" y="248" text-anchor="middle">5 min</text><text x="405.3" y="248" text-anchor="middle">10 min</text><text x="586.0" y="248" text-anchor="middle">15 min</text><path class="area" d="M44.0,213.6 L152.4,151.9 L260.8,108.6 L333.1,90.1 L405.3,71.6 L441.5,65.4 L441.5,226 L44.0,226 Z"/><path class="l-otro-p" d="M44.0,213.6 L152.4,151.9 L260.8,108.6 L333.1,90.1 L441.5,53.1 L513.7,34.5 L586.0,28.4"/><path class="l-este-p" pathLength="1" d="M44.0,213.6 L152.4,151.9 L260.8,108.6 L333.1,90.1 L405.3,71.6 L441.5,65.4"/><circle class="punto" cx="441.5" cy="65.4" r="5"/><text class="punto-t" x="431.5" y="53.4" text-anchor="end">220 °C · 11 min</text></svg>
+      </figure>
+
+      <figure class="g">
+        <figcaption><h2 class="titulo-l">Perfil en taza</h2><span class="ley"><i class="l-este"></i>Caramelo<i class="l-otro"></i>Chocolate italiano</span></figcaption>
+        <svg class="radar" viewBox="-10 0 320 270" role="img" aria-label="Perfil en taza: Acidez 8/10, Dulzor 8/10, Complejidad 8/10, Final 8/10, Amargor 3/10, Cuerpo 6/10"><polygon class="radar-red" points="150.0,111.2 170.6,123.1 170.6,146.9 150.0,158.8 129.4,146.9 129.4,123.1"/><polygon class="radar-red" points="150.0,87.5 191.1,111.2 191.1,158.8 150.0,182.5 108.9,158.8 108.9,111.2"/><polygon class="radar-red" points="150.0,63.8 211.7,99.4 211.7,170.6 150.0,206.2 88.3,170.6 88.3,99.4"/><polygon class="radar-red" points="150.0,40.0 232.3,87.5 232.3,182.5 150.0,230.0 67.7,182.5 67.7,87.5"/><line class="radar-red" x1="150" y1="135" x2="150.0" y2="40.0"/><line class="radar-red" x1="150" y1="135" x2="232.3" y2="87.5"/><line class="radar-red" x1="150" y1="135" x2="232.3" y2="182.5"/><line class="radar-red" x1="150" y1="135" x2="150.0" y2="230.0"/><line class="radar-red" x1="150" y1="135" x2="67.7" y2="182.5"/><line class="radar-red" x1="150" y1="135" x2="67.7" y2="87.5"/><polygon class="l-otro-p" points="150.0,125.5 174.7,120.8 191.1,158.8 150.0,220.5 71.8,180.1 67.7,87.5"/><g class="radar-este"><polygon points="150.0,59.0 219.9,94.6 219.9,175.4 150.0,206.2 125.3,149.2 104.8,108.9"/><circle class="radar-p" cx="150.0" cy="59.0" r="3"/><circle class="radar-p" cx="219.9" cy="94.6" r="3"/><circle class="radar-p" cx="219.9" cy="175.4" r="3"/><circle class="radar-p" cx="150.0" cy="206.2" r="3"/><circle class="radar-p" cx="125.3" cy="149.2" r="3"/><circle class="radar-p" cx="104.8" cy="108.9" r="3"/></g><text class="radar-et" x="150.0" y="25.0" text-anchor="middle">Acidez</text><text class="radar-et" x="248.7" y="82.0" text-anchor="start">Dulzor</text><text class="radar-et" x="248.7" y="196.0" text-anchor="start">Complejidad</text><text class="radar-et" x="150.0" y="253.0" text-anchor="middle">Final</text><text class="radar-et" x="51.3" y="196.0" text-anchor="end">Amargor</text><text class="radar-et" x="51.3" y="82.0" text-anchor="end">Cuerpo</text></svg>
+      </figure>
+
+      <figure class="g">
+        <figcaption><h2 class="titulo-l">Intensidad de notas</h2></figcaption>
+        <ul class="barras"><li><span>Caramelo y miel</span><b style="--v:0.9;--i:0"></b><em>90</em></li><li><span>Nuez tostada</span><b style="--v:0.7;--i:1"></b><em>70</em></li><li><span>Cítrico y frutal</span><b style="--v:0.55;--i:2"></b><em>55</em></li><li><span>Floral</span><b style="--v:0.4;--i:3"></b><em>40</em></li><li><span>Ahumado</span><b style="--v:0.08;--i:4"></b><em>8</em></li></ul>
+      </figure>
+
+      <div class="ideal"><h2 class="titulo-l">Ideal para</h2><ul class="chips"><li>Filtrado</li><li>V60</li><li>Catar todas las notas</li></ul></div>
+      <p class="fuente">Valores típicos del tostado medio, según la guía de tueste de Limphoria.</p>
     </section>
 
     <a class="otro" href="../chocolate-italiano/"><span><small>Conoce también · Tostado oscuro</small><b>Chocolate italiano</b></span><em aria-hidden="true">→</em></a>
@@ -157,6 +210,8 @@ footer{padding-block:28px 40px;border-top:1px solid var(--linea);font-size:13px;
   $('#mas').addEventListener('click', () => cambiar(1));
   $('#cant').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (b) cambiar(+b.dataset.d); });
   pintar();
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visto'); io.unobserve(e.target); } }), { threshold: .3 });
+  document.querySelectorAll('.g').forEach(g => io.observe(g));
 })();
 </script>
 </body>
