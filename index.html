@@ -218,6 +218,26 @@ a{color:inherit}
 .tc header .grano-m{display:none}
 .cifras{margin-top:10px}.medidores{margin-top:12px;gap:8px}.notas-t{margin-top:12px}
 }
+.lbs{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2vw,24px);margin-top:clamp(18px,3svh,30px)}
+.lb{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);border:1px solid var(--linea);border-radius:6px;overflow:hidden;background:var(--grano)}
+.lb-foto{position:relative;min-height:clamp(220px,34svh,330px)}
+.lb-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+.lb-foto .etiqueta{font-size:13px;left:12px;top:10px}
+.lb-foto .real{right:10px;top:10px;font-size:9px;padding:3px 8px}
+.lb-datos{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:clamp(16px,2vw,26px);border-left:1px solid var(--linea)}
+.lb h3{margin:0;font:900 clamp(22px,2.1vw,30px)/1.05 var(--titulo);letter-spacing:-.01em}
+.lb .det{margin:0;font:300 14px/1.4 Jost,sans-serif;color:var(--desc)}
+.lb-tueste{display:flex;align-items:center;gap:10px;margin:6px 0 0;font:300 13px/1.35 Jost,sans-serif;color:var(--desc)}
+.lb-tueste b{font-weight:500;color:var(--hueso)}
+.lb-tueste .grano-m{width:26px;height:18px}
+.lb-notas{margin:2px 0 0;font:italic 400 15px/1.4 var(--frase);color:var(--hueso)}
+.lb-acc{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.lb-ficha{font:400 11px Jost,sans-serif;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;color:var(--hueso)}
+.lb-ficha:hover{text-decoration:underline;text-underline-offset:4px}
+.lb .anadir{margin-top:0}
+.lb .anadir button.mas{padding:11px 14px}
+@media(max-width:899px){.lbs{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:16px}.lb{grid-template-columns:minmax(0,.7fr) minmax(0,1fr)}.lb-foto{min-height:0}.lb-datos{padding:14px;gap:6px}.lb h3{font-size:20px}.lb .det{font-size:12.5px}.lb-tueste{font-size:12px;margin-top:2px}.lb-notas{font-size:13.5px}.lb-acc{gap:8px;margin-top:4px}.lb .anadir button.mas{padding:9px 12px;min-height:40px}.lb .cant button{width:36px;height:36px}.lb-foto .etiqueta{display:none}}
+@media(max-width:899px) and (max-height:860px){.lb-notas{display:none}}
 .transito{position:fixed;inset:0;width:100%;height:100%;z-index:15;pointer-events:none;opacity:0}
 .ritual{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,6vw,96px);align-items:center}
 .ritual figure{margin:0;position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:4px}
@@ -399,24 +419,30 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
         <div class="curva-barra"><i style="left:33.3%"></i><i style="left:56.7%"></i><i style="left:86.7%"></i></div>
         <figcaption class="curva-inf"><span style="left:0">100° Secado</span><span style="left:33.3%">Maillard</span><span style="left:56.7%">1er crack</span><span style="left:86.7%">2do crack</span></figcaption>
       </figure>
-      <div class="selector" role="tablist" aria-label="Elige el tostado">
-        <button type="button" role="tab" aria-selected="true" aria-controls="tc-medio" data-r="medio"><i class="grano-m" data-swatch="medio" aria-hidden="true"></i>Caramelo</button>
-        <button type="button" role="tab" aria-selected="false" aria-controls="tc-oscuro" data-r="oscuro"><i class="grano-m" data-swatch="oscuro" aria-hidden="true"></i>Chocolate italiano</button>
-      </div>
-      <div class="tuestes-c revela" style="--d:.15s">
-        <article class="tc activo" data-r="medio" id="tc-medio" role="tabpanel">
-          <header><i class="grano-m" data-swatch="medio" aria-hidden="true"></i><div><h3>Caramelo</h3><p>Tostado medio</p></div><a href="caramelo/">Ver ficha →</a></header>
-          <p class="cifras"><span><b>9–11</b> min</span><span><b>210–220</b> °C</span></p>
-          <ul class="medidores"><li><span>Acidez</span><b style="--v:0.8;--i:0"></b><em>Brillante</em></li><li><span>Cuerpo</span><b style="--v:0.55;--i:1"></b><em>Medio</em></li><li><span>Dulzor</span><b style="--v:0.85;--i:2"></b><em>Alto</em></li><li><span>Amargor</span><b style="--v:0.3;--i:3"></b><em>Suave</em></li></ul>
-          <p class="notas-t">Caramelo y miel · chocolate con leche · nuez tostada</p>
-          <dl class="mini"><div><dt>Aroma</dt><dd>Floral, dulce, a nuez</dd></div><div><dt>Grano</dt><dd>Marrón castaño, sin aceites</dd></div><div><dt>Ideal para</dt><dd>Filtrado y V60</dd></div></dl>
+      <div class="lbs revela" id="lbs" style="--d:.15s">
+        <article class="lb" data-r="medio">
+          <div class="lb-foto"><span class="etiqueta">Bolsa 250 g</span><span class="real">Foto real</span><img src="img/bolsa-noche.jpg" width="720" height="726" alt="Bolsa negra de café Limphoria Black de 250 gramos" loading="lazy"></div>
+          <div class="lb-datos">
+            <h3>Limphoria Black Caramelo</h3>
+            <p class="det">Arábica · cierre zip</p>
+            <p class="lb-tueste"><i class="grano-m" data-swatch="medio" aria-hidden="true"></i><span><b>Tostado medio</b><br>9–11 min · 210–220 °C</span></p>
+            <p class="lb-notas">Caramelo y miel · chocolate con leche · nuez tostada</p>
+            <div class="lb-acc"><a class="lb-ficha" href="caramelo/">Ver ficha →</a>
+              <div class="anadir" data-id="caramelo"><button type="button" class="mas" data-d="1" aria-label="Añadir Caramelo al pedido">Añadir</button>
+                <div class="cant" hidden><button type="button" data-d="-1" aria-label="Quitar uno de Caramelo">−</button><output aria-live="polite">0</output><button type="button" data-d="1" aria-label="Añadir uno de Caramelo">+</button></div></div></div>
+          </div>
         </article>
-        <article class="tc" data-r="oscuro" id="tc-oscuro" role="tabpanel">
-          <header><i class="grano-m" data-swatch="oscuro" aria-hidden="true"></i><div><h3>Chocolate italiano</h3><p>Tostado oscuro</p></div><a href="chocolate-italiano/">Ver ficha →</a></header>
-          <p class="cifras"><span><b>12–15</b> min</span><span><b>240–250</b> °C</span></p>
-          <ul class="medidores"><li><span>Acidez</span><b style="--v:0.1;--i:0"></b><em>Casi nula</em></li><li><span>Cuerpo</span><b style="--v:1;--i:1"></b><em>Alto y denso</em></li><li><span>Dulzor</span><b style="--v:0.3;--i:2"></b><em>Bajo</em></li><li><span>Amargor</span><b style="--v:0.95;--i:3"></b><em>Intenso</em></li></ul>
-          <p class="notas-t">Chocolate amargo · toffee oscuro · madera ahumada</p>
-          <dl class="mini"><div><dt>Aroma</dt><dd>Ahumado, cacao puro</dd></div><div><dt>Grano</dt><dd>Casi negro, con aceites brillantes</dd></div><div><dt>Ideal para</dt><dd>Espresso italiano</dd></div></dl>
+        <article class="lb" data-r="oscuro">
+          <div class="lb-foto"><span class="etiqueta">Bolsa 250 g</span><span class="real">Foto real</span><img src="img/bolsa-noche.jpg" width="720" height="726" alt="Bolsa negra de café Limphoria Black de 250 gramos" loading="lazy"></div>
+          <div class="lb-datos">
+            <h3>Limphoria Black Chocolate italiano</h3>
+            <p class="det">Arábica · cierre zip</p>
+            <p class="lb-tueste"><i class="grano-m" data-swatch="oscuro" aria-hidden="true"></i><span><b>Tostado oscuro</b><br>12–15 min · 240–250 °C</span></p>
+            <p class="lb-notas">Chocolate amargo · toffee oscuro · madera ahumada</p>
+            <div class="lb-acc"><a class="lb-ficha" href="chocolate-italiano/">Ver ficha →</a>
+              <div class="anadir" data-id="chocolate"><button type="button" class="mas" data-d="1" aria-label="Añadir Chocolate italiano al pedido">Añadir</button>
+                <div class="cant" hidden><button type="button" data-d="-1" aria-label="Quitar uno de Chocolate italiano">−</button><output aria-live="polite">0</output><button type="button" data-d="1" aria-label="Añadir uno de Chocolate italiano">+</button></div></div></div>
+          </div>
         </article>
       </div>
     </div>
@@ -501,26 +527,21 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   let pedido = {};
   try { pedido = JSON.parse(localStorage.getItem('limphoria-pedido')) || {}; } catch (e) { pedido = {}; }
   Object.keys(pedido).forEach(k => { if (!CAFES.some(c => c.id === k)) delete pedido[k]; });   // limpia pedidos viejos
-  $('#piezas').innerHTML = `<article class="pieza unica revela">
-      <div class="escaparate"><span class="etiqueta">Bolsa 250 g</span><span class="real">Foto real</span><img class="foto-prod" src="img/bolsa-noche.jpg" width="720" height="726" alt="Bolsa negra de café Limphoria de 250 gramos con el logo de la taza, de noche entre plantas" loading="lazy"></div>
-      <div class="datos"><h3>Limphoria Black</h3><p class="det">Arábica · cierre zip</p>
-        <div class="tuestes">${TUESTES.map(t => `<div class="tueste">
-          <a class="tueste-ficha" href="${t.url}"><b>${t.nombre}</b><span>${t.tueste}</span><em>Ver ficha →</em></a>
-          <div class="anadir" data-id="${t.id}"><button type="button" class="mas" data-d="1" aria-label="Añadir ${t.nombre} al pedido">Añadir</button>
-            <div class="cant" hidden><button type="button" data-d="-1" aria-label="Quitar uno de ${t.nombre}">−</button><output aria-live="polite">0</output><button type="button" data-d="1" aria-label="Añadir uno de ${t.nombre}">+</button></div></div></div>`).join('')}</div></div></article>`
+  $('#piezas').innerHTML = ''
     + PROXIMOS.map((c, i) => `<article class="pieza proximo revela" style="--d:${.08 + i * .07}s">
       <div class="escaparate"><span class="etiqueta">${c.linea}</span><span class="real">Próximamente</span><div class="flota">${bolsaSVG(c)}</div></div>
       <div class="datos"><h3>${c.nombre} <span class="it">${c.linea}</span></h3><p class="det">${c.det}</p>
         <div class="anadir"><button type="button" class="mas" disabled aria-disabled="true">Próximamente</button></div></div></article>`).join('');
 
-  $('#piezas').addEventListener('click', e => {
+  const alClic = e => {
     const b = e.target.closest('button[data-d]'); if (!b || !b.closest('.anadir[data-id]')) return;
     const id = b.closest('.anadir').dataset.id;
     pedido[id] = clamp((pedido[id] || 0) + +b.dataset.d, 0, 20);
     if (!pedido[id]) delete pedido[id];
     guardar(); pintar();
     if (+b.dataset.d > 0) { const k = $('#contador'); k.classList.add('pulso'); setTimeout(() => k.classList.remove('pulso'), 260); }
-  });
+  };
+  $('#piezas').addEventListener('click', alClic); $('#lbs').addEventListener('click', alClic);
   function guardar() { try { localStorage.setItem('limphoria-pedido', JSON.stringify(pedido)); } catch (e) {} }
 
   function pintar() {
