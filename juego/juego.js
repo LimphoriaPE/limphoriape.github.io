@@ -593,6 +593,7 @@ for (const [tipo, n, rmin, rmax] of [['vaca', 6, 120, 320], ['burro', 4, 60, 260
   const a = animal(tipo), ang = azar() * 6.28, r = rmin + azar() * (rmax - rmin), x = PUEBLO.x + Math.sin(ang) * r, z = PUEBLO.z + Math.cos(ang) * r;
   ponerEn(a.g, x, z); FAUNA.push({ ...a, base: new THREE.Vector3(x, 0, z), dest: new THREE.Vector3(x, 0, z), vel: tipo === 'gallina' ? 1.2 : tipo === 'perro' ? 2.5 : .8, espera: azar() * 6 });
 }
+{ const a = animal('burro'), x = FINCA.x + 40, z = FINCA.z + 25; ponerEn(a.g, x, z); FAUNA.push({ ...a, base: new THREE.Vector3(x, 0, z), dest: new THREE.Vector3(x, 0, z), vel: .8, espera: 3 }); }
 // gavilanes planeando sobre las crestas y loros
 const AVES = [];
 for (let i = 0; i < 10; i++) {
@@ -601,7 +602,18 @@ for (let i = 0; i < 10; i++) {
 }
 
 /* ───────────── jugador ───────────── */
-const jugador = persona({ poncho: 0x7a1e1e }); escena.add(jugador);
+// protagonista propio de Limphoria: poncho verde con franja dorada, chullo rojo con pompón y bufanda dorada
+function protagonista() {
+  const g = persona({ poncho: 0x2f6b3a }); const [, , , , , ala, copa, cinta] = g.children; g.remove(ala, copa, cinta);
+  const chullo = new THREE.Mesh(new THREE.ConeGeometry(.23, .42, 10), mat(0xb3262a)); chullo.position.y = 2.12;
+  const banda = cil(.235, .235, .09, 0xf2efe8, 10); banda.position.y = 1.96; const pompon = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), mat(0xf2efe8)); pompon.position.y = 2.36;
+  const orejas = [-1, 1].map(s => { const o = caja(.07, .22, .12, 0xb3262a); o.position.set(s * .2, 1.8, 0); return o; });
+  const bufanda = new THREE.Mesh(new THREE.TorusGeometry(.2, .06, 6, 14), mat(0xd9b46a)); bufanda.rotation.x = Math.PI / 2; bufanda.position.y = 1.66;
+  const punta = caja(.1, .35, .05, 0xd9b46a); punta.position.set(.12, 1.48, .2);
+  const franja = cil(.505, .505, .07, 0xd9b46a, 6); franja.position.y = .82; const bolsa = caja(.32, .42, .16, 0x0d0d0d); bolsa.position.set(0, 1.4, -.24); const sello = caja(.2, .06, .01, 0xd9b46a); sello.position.set(0, 1.45, -.33);
+  g.add(chullo, banda, pompon, ...orejas, bufanda, punta, franja, bolsa, sello); g.traverse(o => o.castShadow = true); return g;
+}
+const jugador = protagonista(); escena.add(jugador);
 const J = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, suelo: true, agachado: false, aliento: 1, primera: false, agua: 'tierra', aire: 40, tSalp: 0 };
 const AIRE_MAX = 40; jugador.rotation.order = 'YXZ';
 const camAng = { yaw: Math.PI, pitch: .25, dist: 6.5 };
@@ -676,7 +688,7 @@ const JOY = { x: 0, y: 0, id: null };
 }
 const BOT = {};
 document.querySelectorAll('#tactil button').forEach(b => {
-  b.addEventListener('pointerdown', e => { e.preventDefault(); BOT[b.dataset.k] = true; navigator.vibrate?.(12); ({ salto: () => T.Space = true, agachar: () => tecla('KeyC'), usar: () => tecla('usar'), vista: () => tecla('KeyV'), inv: () => tecla('KeyI'), mapa: () => tecla('KeyM'), camara: () => tecla('KeyC') })[b.dataset.k]?.(); });
+  b.addEventListener('pointerdown', e => { e.preventDefault(); BOT[b.dataset.k] = true; navigator.vibrate?.(12); ({ salto: () => T.Space = true, turbo: () => {}, agachar: () => tecla('KeyC'), usar: () => tecla('usar'), vista: () => tecla('KeyV'), inv: () => tecla('KeyI'), mapa: () => tecla('KeyM'), camara: () => tecla('KeyC') })[b.dataset.k]?.(); });
   b.addEventListener('pointerup', () => { BOT[b.dataset.k] = false; if (b.dataset.k === 'salto') T.Space = false; });
 });
 { // acelerador táctil vertical
@@ -696,18 +708,21 @@ function tecla(k) {
   if (E.modo === 'pie') {
     if (k === 'KeyV') { J.primera = !J.primera; }
     if (k === 'KeyC' && J.agua !== 'nado' && J.agua !== 'buceo') { J.agachado = !J.agachado; }
-    if (k === 'KeyE' || k === 'usar') { const c = cercano(); if (c?.tipo === 'avion' && k === 'usar') return subir(); if (c && c.tipo !== 'avion') return conversar(c); }
-    if (k === 'KeyF' || k === 'usar') { if (avion.position.distanceTo(J.pos) < 7) subir(); }
+    if (k === 'KeyE' || k === 'KeyF' || k === 'Enter' || k === 'usar') { // una sola tecla de acción para todo
+      if (J.burro) return desmontar();
+      const c = cercano(); if (!c) return; if (c.tipo === 'avion') return subir(); if (c.tipo === 'burro') return montar(c.a); return conversar(c); }
     if (k === 'KeyP') modoFoto = !modoFoto;
   } else {
     if (k === 'KeyC') A.cam = (A.cam + 1) % 2;
-    if (k === 'KeyF' || k === 'usar') { if (A.enSuelo && A.vel < 2) bajar(); else aviso('Detén la avioneta en tierra para bajar', 1600); }
+    if (k === 'KeyE' || k === 'KeyF' || k === 'Enter' || k === 'usar') { if (A.enSuelo && A.vel < 3) bajar(); else aviso('Aterriza y frena para bajar', 1600); }
   }
 }
 let modoFoto = false;
+function montar(a) { J.burro = a; a.montado = true; J.agachado = false; aviso('Montado en el burro · E o «Usar» para bajar', 2400); }
+function desmontar() { const a = J.burro; if (!a) return; a.montado = false; a.dest.copy(a.g.position); a.base.copy(a.g.position); J.burro = null; J.pos.x += Math.cos(J.yaw) * 1.4; J.pos.z -= Math.sin(J.yaw) * 1.4; jugador.position.y = J.pos.y; }
 
 /* ───────────── subir y bajar ───────────── */
-function subir() { E.modo = 'avion'; jugador.visible = false; $('#vuelo').hidden = false; $('#tactil').classList.add('en-aire'); document.exitPointerLock?.(); aviso(TACTIL ? 'Sube el acelerador de la derecha para avanzar' : 'Shift o ↑ acelera · W/S cabeceo · A/D alabeo', 3600); }
+function subir() { E.modo = 'avion'; jugador.visible = false; $('#vuelo').hidden = false; $('#tactil').classList.add('en-aire'); document.exitPointerLock?.(); aviso(TACTIL ? 'Joystick arriba: despegar y subir · a los lados: girar' : 'W o ↑ despega y sube · S baja · A/D gira · Shift turbo · E bajar', 4200); }
 function bajar() {
   E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); A.acel = 0;
   derecha.set(1, 0, 0).applyQuaternion(avion.quaternion); J.pos.copy(avion.position).addScaledVector(derecha, -3); J.pos.y = altura(J.pos.x, J.pos.z); J.vel.set(0, 0, 0);
@@ -722,6 +737,7 @@ function cercano() {
   if (best) return best; // la tienda tiene prioridad si estás en su puerta
   for (const n of NPCS) { const d = Math.hypot(n.o.position.x - J.pos.x, n.o.position.z - J.pos.z); if (d < bd) { bd = d; best = { tipo: 'npc', n }; } }
   if (!best && avion.position.distanceTo(J.pos) < 7) best = { tipo: 'avion' };
+  if (!best && !J.burro) for (const a of FAUNA) if (a.tipo === 'burro' && a.g.position.distanceTo(J.pos) < 3.2) { best = { tipo: 'burro', a }; break; }
   return best;
 }
 function conversar(c) {
@@ -763,6 +779,7 @@ const panelAbierto = () => [...document.querySelectorAll('.panel')].some(p => !p
 function abrir(sel, pintar) { if (!$(sel).hidden) return cerrarPaneles(); cerrarPaneles(); pintar(); $(sel).hidden = false; document.exitPointerLock?.(); }
 function cerrarPaneles() { document.querySelectorAll('.panel').forEach(p => p.hidden = true); }
 document.querySelectorAll('[data-cerrar]').forEach(b => b.addEventListener('click', cerrarPaneles));
+$('#minimapa').addEventListener('click', () => jugando && abrir('#mapa', pintarMapaGrande));
 
 /* ───────────── mapas ───────────── */
 const relieve = document.createElement('canvas'); relieve.width = relieve.height = N;
@@ -791,7 +808,7 @@ function aviso(t, ms) { const a = $('#aviso'); a.textContent = t; a.hidden = fal
 const nombreZona = (x, z, h) => { if (Math.hypot(x - FINCA.x, z - FINCA.z) < 130) return 'Finca Limphoria'; const sb = SIEMBRAS.find(p => Math.hypot(x - p.x, z - p.z) < Math.max(p.lu, p.lv) / 2); if (sb) return sb.n; const dp = Math.hypot(x - PUEBLO.x, z - PUEBLO.z); if (dp < 260) return 'Tunal'; if (enPista(x, z)) return 'Pista de Tunal'; if (h > 2450) return 'Pajonal de las cumbres'; if (h > 1900) return 'Bosque de neblina'; if (h > 900) return 'Cafetales de Lalaquiz'; return 'Valle del río'; };
 function actualizarHUD() {
   const yo = E.modo === 'avion' ? avion.position : J.pos, hh = Math.floor(E.hora), mm = Math.floor((E.hora - hh) * 60);
-  $('#dinero').textContent = fmt(E.dinero); $('#hora').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  $('#dinero').textContent = fmt(E.dinero); $('#hora').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${CLIMA.nombre}`;
   $('#altitud').textContent = `${Math.round(yo.y).toLocaleString('es-PE')} m`; $('#zona').textContent = nombreZona(yo.x, yo.z, altura(yo.x, yo.z));
 }
 
@@ -810,7 +827,45 @@ function cielos() {
   for (const l of LUCES) l.material.color.setHex(dia < .35 ? 0xffc46a : 0x332a10);
   for (const m of LUZ_CASA) m.emissive?.setHex(dia < .4 ? (m.transparent ? 0x6a4a1c : 0xffc46a) : 0x000000);
   if (POST) { POST.bloom.strength = lerp(.55, .32, dia); POST.grado.uniforms.uNoche.value = 1 - dia; }
+  { const c = CLIMA.ahora, gris = c.nub * .55 + c.niebla * .3;
+    sol.intensity *= 1 - c.nub * .75; hemi.intensity *= 1 - c.nub * .25; renderer.toneMappingExposure *= 1 - c.lluvia * .18;
+    const l = (escena.fog.color.r + escena.fog.color.g + escena.fog.color.b) / 3; escena.fog.color.lerp(new THREE.Color(l * .92, l * .95, l), gris);
+    su.turbidity.value = 6 + c.nub * 12; su.rayleigh.value = 1.6 - c.nub; NIEBLA.uNbF.value = .55 + c.niebla * .45; NIEBLA.uNbEsc.value = 420 + c.niebla * 500;
+    CLIMA.U.uCol.value.copy(escena.fog.color).multiplyScalar(1.15);
+    nubesAltas.malla.material.uniforms.uLuz.value.multiplyScalar(1 - c.nub * .4); }
 }
+
+/* ───────────── clima: despejado, nublado, llovizna, lluvia y neblina, con transiciones suaves ───────────── */
+const CLIMA = (() => {
+  const ESTADOS = { despejado: { nub: 0, lluvia: 0, niebla: 0 }, nublado: { nub: .7, lluvia: 0, niebla: .15 }, llovizna: { nub: .8, lluvia: .35, niebla: .35 }, lluvia: { nub: 1, lluvia: 1, niebla: .5 }, neblina: { nub: .5, lluvia: 0, niebla: 1 } };
+  const SIGUE = { despejado: ['despejado', 'nublado', 'nublado', 'neblina'], nublado: ['despejado', 'llovizna', 'lluvia', 'neblina'], llovizna: ['nublado', 'lluvia', 'despejado'], lluvia: ['llovizna', 'nublado'], neblina: ['despejado', 'nublado', 'llovizna'] };
+  const NOMBRE = { despejado: 'Despejado', nublado: 'Nublado', llovizna: 'Llovizna', lluvia: 'Lluvia', neblina: 'Neblina' };
+  const ahora = { nub: 0, lluvia: 0, niebla: 0 }; let estado = 'despejado', resta = 90 + Math.random() * 90;
+  // lluvia: gotas como líneas que caen en una caja que sigue a la cámara (una sola llamada de dibujo)
+  const ND = NIVEL === 'baja' ? 1200 : NIVEL === 'media' ? 2500 : 4500, pos = new Float32Array(ND * 6);
+  for (let i = 0; i < ND; i++) { const x = (Math.random() - .5) * 60, y = Math.random() * 40, z = (Math.random() - .5) * 60; pos.set([x, y, z, x, y - .7, z], i * 6); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const U = { uT: { value: 0 }, uCam: { value: new THREE.Vector3() }, uI: { value: 0 }, uCol: { value: new THREE.Color(.75, .8, .85) } };
+  const lineas = new THREE.LineSegments(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: U,
+    vertexShader: `uniform float uT, uI; uniform vec3 uCam; varying float vA;
+      void main(){ vec3 p = position; float sem = fract(sin(dot(floor(p.xz * 3.), vec2(12.9, 78.2))) * 43758.5);
+        p.y = mod(p.y - uT * 22. - sem * 40. - uCam.y, 40.) - 20.; p.x = mod(p.x - uCam.x + uT * 2.5, 60.) - 30.; p.z = mod(p.z - uCam.z, 60.) - 30.;
+        p.y += mod(float(gl_VertexID), 2.) > .5 ? -.7 : 0.; p.x += mod(float(gl_VertexID), 2.) > .5 ? .08 : 0.;
+        vA = step(sem, uI) * (1. - smoothstep(18., 30., length(p.xz)));
+        gl_Position = projectionMatrix * viewMatrix * vec4(p + uCam, 1.); }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uI; varying float vA; void main(){ if (vA < .01) discard; gl_FragColor = vec4(uCol, vA * .55); }` }));
+  lineas.frustumCulled = false; lineas.renderOrder = 4; escena.add(lineas);
+  return {
+    get estado() { return estado; }, get nombre() { return NOMBRE[estado]; }, ahora, U, lineas,
+    cambiar(e) { estado = e; resta = 120 + Math.random() * 150; if (jugando) toast('Cambia el clima', NOMBRE[e]); },
+    update(dt, cam, bajoAgua) {
+      resta -= dt; if (resta < 0) { const l = SIGUE[estado]; this.cambiar(l[Math.floor(Math.random() * l.length)]); }
+      const o = ESTADOS[estado], k = 1 - Math.exp(-dt / 12); for (const c in ahora) ahora[c] = lerp(ahora[c], o[c], k);
+      U.uT.value += dt; U.uCam.value.copy(cam); U.uI.value = ahora.lluvia * (cam.y - altura(cam.x, cam.z) < 600 ? 1 : 0);
+      lineas.visible = U.uI.value > .02 && !bajoAgua;
+    },
+  };
+})();
 
 /* ───────────── calidad en tiempo real ───────────── */
 // resolución dinámica (escala del lienzo entre escalaMin y 1 para sostener el tiempo por cuadro), límite de FPS,
@@ -868,7 +923,7 @@ function pasoJugador(dt) {
   const kx = (pulsado('KeyD') ? 1 : 0) - (pulsado('KeyA') ? 1 : 0) + JOY.x, kz = (pulsado('KeyW') ? 1 : 0) - (pulsado('KeyS') ? 1 : 0) - JOY.y;
   const m = Math.min(1, Math.hypot(kx, kz)), corre = (pulsado('ShiftLeft') || pulsado('ShiftRight') || Math.hypot(JOY.x, JOY.y) > .92) && !J.agachado && J.aliento > .05;
   const alto = J.pos.y > 2000;
-  let v = J.agachado ? 2.2 : corre ? 8.5 : 4.4;
+  let v = J.burro ? (corre ? 11 : 6.5) : J.agachado ? 2.2 : corre ? 8.5 : 4.4;
   if (m > .1) {
     const ang = camAng.yaw + Math.atan2(-kx, kz) + Math.PI; const dx = Math.sin(ang), dz = Math.cos(ang);
     const sube = (altura(J.pos.x + dx * 1.5, J.pos.z + dz * 1.5) - altura(J.pos.x, J.pos.z)) / 1.5; v *= clamp(1 - Math.max(0, sube) * .9, .35, 1.1);
@@ -881,6 +936,7 @@ function pasoJugador(dt) {
   const W = AGUA.aguaEn(J.pos.x, J.pos.z), fondoW = altura(J.pos.x, J.pos.z), honda = W.superficieY - fondoW;
   const bajar = pulsado('KeyC') || pulsado('ControlLeft') || pulsado('ControlRight') || BOT.agachar, subirA = pulsado('Space');
   if (bajar && honda > 1.25) J.sumergido = true;
+  if (J.burro && honda > .9) { desmontar(); aviso('El burro no entra al agua honda', 1800); }
   const antes = J.agua;
   if (honda > 1.25 && J.pos.y < W.superficieY - .4) J.agua = J.pos.y + 1.55 < W.superficieY - .05 ? 'buceo' : 'nado';
   else J.agua = honda > .25 && J.pos.y < W.superficieY ? 'vadeo' : 'tierra';
@@ -918,8 +974,9 @@ function pasoJugador(dt) {
   const suelo = altura(J.pos.x, J.pos.z); if (J.pos.y <= suelo) { J.pos.y = suelo; J.vel.y = 0; J.suelo = true; }
   const nada = J.agua === 'nado' || J.agua === 'buceo', vh = Math.hypot(J.vel.x, J.vel.z);
   jugador.position.copy(J.pos); jugador.rotation.y = J.yaw; jugador.scale.y = J.agachado ? .72 : 1;
+  if (J.burro) { const b = J.burro.g; b.position.set(J.pos.x, J.pos.y, J.pos.z); b.rotation.y = J.yaw - Math.PI / 2; b.position.y += Math.abs(Math.sin(tiempo * 9)) * Math.min(1, Math.hypot(J.vel.x, J.vel.z) / 6) * .08; jugador.position.y += .95; }
   jugador.rotation.x = lerp(jugador.rotation.x, nada ? (J.agua === 'buceo' ? clamp(1.25 - J.vel.y * .35, .3, 2.2) : vh > .5 ? 1.15 : .25) : 0, 1 - Math.exp(-dt * 5));
-  if (nada) { jugador.position.y += Math.sin(jugador.rotation.x) * .9 * (J.agua === 'nado' ? 1 : 0); animarPasos(jugador, tiempo * 1.6, Math.min(1, vh / 2 + .3)); } else animarPasos(jugador, tiempo, vh / 4);
+  if (J.burro) animarPasos(jugador, 0, 0); else if (nada) { jugador.position.y += Math.sin(jugador.rotation.x) * .9 * (J.agua === 'nado' ? 1 : 0); animarPasos(jugador, tiempo * 1.6, Math.min(1, vh / 2 + .3)); } else animarPasos(jugador, tiempo, vh / 4);
   if (Math.hypot(J.pos.x - CUMBRE.x, J.pos.z - CUMBRE.z) < 25) { cumplir('cumbre'); logro('cumbre', 'Altura sin límite'); }
   // cámara
   if (J.primera) { camara.position.set(J.pos.x, J.pos.y + (J.agachado ? 1.2 : 1.72), J.pos.z); camara.rotation.set(0, 0, 0); camara.quaternion.setFromEuler(new THREE.Euler(-camAng.pitch * .8, camAng.yaw + Math.PI, 0, 'YXZ')); jugador.visible = false; }
@@ -929,7 +986,8 @@ function pasoJugador(dt) {
     objetivoCam.y = Math.max(objetivoCam.y, altura(objetivoCam.x, objetivoCam.z) + .6); camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * 12)); camara.lookAt(J.pos.x, J.pos.y + (J.agua === 'buceo' ? .8 : 1.4), J.pos.z);
   }
   // indicaciones
-  const c = cercano(); if (c?.tipo === 'avion') aviso(TACTIL ? 'Toca «Usar» para subir a la avioneta' : 'Presiona F para subir a la avioneta'); else if (c) aviso((TACTIL ? 'Toca «Usar»' : 'E') + ' · ' + (c.tipo === 'tienda' ? c.t.nombre : c.n.nombre + (c.n.comercio ? ' · comercia' : ''))); else if (!$('#aviso').dataset.fijo) $('#aviso').hidden = true;
+  const c = J.burro ? null : cercano(); if (TACTIL) { const t = J.burro ? 'Bajar' : c?.tipo === 'avion' ? 'Subir' : c?.tipo === 'burro' ? 'Montar' : c ? 'Hablar' : 'Usar'; const bu = $('#tactil .a-pie [data-k=usar]'); if (bu.textContent !== t) bu.textContent = t; }
+  if (c?.tipo === 'burro') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · montar el burro'); else if (c?.tipo === 'avion') aviso(TACTIL ? 'Toca «Subir» para entrar a la avioneta' : 'Presiona E para subir a la avioneta'); else if (c) aviso((TACTIL ? 'Toca «Usar»' : 'E') + ' · ' + (c.tipo === 'tienda' ? c.t.nombre : c.n.nombre + (c.n.comercio ? ' · comercia' : ''))); else if (!$('#aviso').dataset.fijo) $('#aviso').hidden = true;
 }
 
 let fundiendo = 0;
@@ -946,11 +1004,16 @@ function ahogo(dt) {
 const g9 = 9.8, PERDIDA = 22;
 function pasoAvion(dt) {
   // controles
-  let p = (pulsado('KeyS') ? 1 : 0) - (pulsado('KeyW') ? 1 : 0) + JOY.y, r = (pulsado('KeyA') ? 1 : 0) - (pulsado('KeyD') ? 1 : 0) - JOY.x, y = (pulsado('KeyQ') ? 1 : 0) - (pulsado('KeyE') ? 1 : 0) + (BOT.timonI ? 1 : 0) - (BOT.timonD ? 1 : 0);
-  const gp = navigator.getGamepads?.()[0]; if (gp) { p += gp.axes[1] || 0; r -= gp.axes[0] || 0; A.acel = clamp(A.acel + ((gp.buttons[7]?.value || 0) - (gp.buttons[6]?.value || 0)) * dt * .6, 0, 1); }
-  if (pulsado('ShiftLeft') || pulsado('ShiftRight') || pulsado('ArrowUp')) A.acel = clamp(A.acel + dt * .55, 0, 1);
-  if (pulsado('ControlLeft') || pulsado('ControlRight') || pulsado('ArrowDown')) A.acel = clamp(A.acel - dt * .55, 0, 1);
-  if (A.enSuelo && A.vel < 1 && A.acel < .05 && (p || r)) aviso(TACTIL ? 'Sube el acelerador de la derecha para avanzar' : 'Acelera con Shift o la flecha ↑ para avanzar', 1800);
+  // modo sencillo: arriba = subir, abajo = bajar, izquierda/derecha = girar. El motor se maneja solo:
+  // en tierra, arriba acelera y despega; en el aire va a crucero (Shift o «Turbo» más rápido, Ctrl más lento).
+  const sube = (pulsado('KeyW') || pulsado('ArrowUp') ? 1 : 0) - (pulsado('KeyS') || pulsado('ArrowDown') ? 1 : 0) - JOY.y;
+  let p = sube, r = (pulsado('KeyA') || pulsado('ArrowLeft') ? 1 : 0) - (pulsado('KeyD') || pulsado('ArrowRight') ? 1 : 0) - JOY.x, y = 0;
+  const gp = navigator.getGamepads?.()[0]; if (gp) { p -= gp.axes[1] || 0; r -= gp.axes[0] || 0; }
+  const turbo = pulsado('ShiftLeft') || pulsado('ShiftRight') || pulsado('Space') || BOT.turbo || (gp?.buttons[7]?.value > .5), lento = pulsado('ControlLeft') || pulsado('ControlRight') || (gp?.buttons[6]?.value > .5);
+  const objetivo = A.enSuelo ? (sube > .2 || turbo ? 1 : sube < -.2 ? 0 : A.vel > 3 ? A.acel : 0) : turbo ? 1 : lento ? .4 : .72;
+  A.acel = lerp(A.acel, objetivo, 1 - Math.exp(-dt * (A.enSuelo && objetivo === 0 ? 4 : 1.2)));
+  if (A.enSuelo) { y = r; if (sube < -.2) A.vel = Math.max(0, A.vel - dt * 9); } // en tierra: girar es timón y abajo frena
+  if (A.enSuelo && A.vel < 1 && sube <= .2 && !turbo) aviso(TACTIL ? 'Empuja el joystick hacia arriba para despegar' : 'Mantén W o ↑ para despegar', 1800);
   $('#acel-t i').style.height = (A.acel * 100) + '%'; $('#acel-t b').textContent = Math.round(A.acel * 100) + '%';
   fwd.set(0, 0, 1).applyQuaternion(avion.quaternion); arriba.set(0, 1, 0).applyQuaternion(avion.quaternion); derecha.set(1, 0, 0).applyQuaternion(avion.quaternion);
   const autoridad = clamp(A.vel / 30, 0, 1), pitchA = Math.asin(clamp(fwd.y, -1, 1));
@@ -958,12 +1021,11 @@ function pasoAvion(dt) {
   A.vel += (A.acel * 14 - .006 * A.vel * A.vel - g9 * Math.sin(pitchA) - (A.enSuelo ? (A.acel < .05 ? 4 : .6) : 0)) * dt; A.vel = Math.max(0, A.vel);
   if (A.enSuelo) {
     // rodaje: solo timón y levantar la nariz cuando hay velocidad
-    tmpQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (y + r * .6) * dt * .8 * clamp(A.vel / 8, .2, 1)); avion.quaternion.premultiply(tmpQ);
-    if (A.vel > 24 && p < 0) { tmpQ.setFromAxisAngle(derecha, -p * dt * .7); avion.quaternion.premultiply(tmpQ); }
-    if (A.vel > 30 && p <= 0 && fwd.y < .12) { tmpQ.setFromAxisAngle(derecha, -dt * .25); avion.quaternion.premultiply(tmpQ); } // rota solo al llegar a velocidad
+    tmpQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), y * dt * .8 * clamp(A.vel / 8, .2, 1)); avion.quaternion.premultiply(tmpQ);
+    if (A.vel > 30 && p >= 0 && fwd.y < .12) { tmpQ.setFromAxisAngle(derecha, -dt * .25); avion.quaternion.premultiply(tmpQ); } // rota solo al llegar a velocidad
   } else {
     if (p > 0 && fwd.y > .42) p = 0; if (p < 0 && fwd.y < -.5) p = 0; // límites de cabeceo (arcade)
-    tmpQ.setFromAxisAngle(derecha, -p * dt * .75 * autoridad); avion.quaternion.premultiply(tmpQ);
+    tmpQ.setFromAxisAngle(derecha, -p * dt * .6 * autoridad); avion.quaternion.premultiply(tmpQ);
     if (Math.abs(p) < .1) { tmpQ.setFromAxisAngle(derecha, (fwd.y - .04) * dt * .6); avion.quaternion.premultiply(tmpQ); } // sin mando, la nariz vuelve a un ascenso suave
     if ((r > 0 && derecha.y < -.75) || (r < 0 && derecha.y > .75)) r = 0; // alabeo máximo ~50°
     tmpQ.setFromAxisAngle(fwd, -r * dt * 1.2 * autoridad); avion.quaternion.premultiply(tmpQ);
@@ -999,7 +1061,7 @@ function pasoAvion(dt) {
   // cámara de persecución o cabina
   if (A.cam === 0) { tmp.copy(fwd).setY(0).normalize(); objetivoCam.copy(avion.position).addScaledVector(tmp, -16).add(new THREE.Vector3(0, 4.5, 0)); objetivoCam.y = Math.max(objetivoCam.y, altura(objetivoCam.x, objetivoCam.z) + 1); camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * 5)); camara.up.set(0, 1, 0).lerp(arriba, .35).normalize(); tmp.copy(avion.position).addScaledVector(fwd, 12); camara.lookAt(tmp); }
   else { camara.position.copy(avion.position).addScaledVector(arriba, 2.6).addScaledVector(fwd, 1.1); camara.quaternion.copy(avion.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0))); }
-  if (A.enSuelo && A.vel < 2) aviso(TACTIL ? 'Toca «Bajar» para salir de la avioneta' : 'Presiona F para bajar');
+  if (A.enSuelo && A.vel < 3) aviso(TACTIL ? 'Toca «Bajar» para salir de la avioneta' : 'Presiona E para bajar');
   else if (!A.enSuelo && /bajar/.test($('#aviso').textContent)) $('#aviso').hidden = true;
 }
 function choque() {
@@ -1015,10 +1077,11 @@ function audio() {
   motor.type = 'sawtooth'; filtro.type = 'lowpass'; filtro.frequency.value = 500; gm.gain.value = 0; motor.connect(filtro).connect(gm).connect(maestro); motor.start();
   const ruido = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const fuente = ac.createBufferSource(); fuente.buffer = ruido; fuente.loop = true; const fv = ac.createBiquadFilter(); fv.type = 'bandpass'; fv.frequency.value = 600; const gv = ac.createGain(); gv.gain.value = 0; fuente.connect(fv).connect(gv).connect(maestro); fuente.start();
-  AU = { ac, motor, gm, gv, fv, maestro };
+  const fl = ac.createBiquadFilter(); fl.type = 'highpass'; fl.frequency.value = 2500; const gl = ac.createGain(); gl.gain.value = 0; fuente.connect(fl).connect(gl).connect(maestro);
+  AU = { ac, motor, gm, gv, fv, maestro, gl };
 }
 function pasoAudio() { if (!AU) return; const en = E.modo === 'avion'; AU.motor.frequency.value = 45 + A.acel * 70 + A.vel * .4; AU.gm.gain.value = en ? .05 + A.acel * .07 : 0; AU.gv.gain.value = en ? Math.min(.12, A.vel / 600) : (J.pos.y > 2400 ? .05 : .015); AU.fv.frequency.value = 400 + A.vel * 8;
-  AU.maestro.frequency.setTargetAtTime(AGUA_EST.bajo ? 800 : 18000, AU.ac.currentTime, .08); if (AGUA_EST.bajo) AU.gv.gain.value = .03; }
+  AU.maestro.frequency.setTargetAtTime(AGUA_EST.bajo ? 800 : 18000, AU.ac.currentTime, .08); if (AGUA_EST.bajo) AU.gv.gain.value = .03; AU.gl.gain.value = CLIMA.ahora.lluvia * .09; }
 
 function npcs(dt) {
   const cp = camara.position;
@@ -1031,7 +1094,7 @@ function npcs(dt) {
     o.position.y = altura(o.position.x, o.position.z); n.etiqueta.visible = E.modo === 'pie' && o.position.distanceTo(J.pos) < 14;
   }
   for (const a of FAUNA) {
-    if (!a.g.visible) continue;
+    if (!a.g.visible || a.montado) continue;
     const g = a.g, d = Math.hypot(a.dest.x - g.position.x, a.dest.z - g.position.z);
     if (a.tipo === 'perro' && E.modo === 'pie' && g.position.distanceTo(J.pos) < 30 && g.position.distanceTo(J.pos) > 3) a.dest.set(J.pos.x + 2, 0, J.pos.z + 2);
     if (d < .6) { a.espera -= dt; if (a.espera < 0) { a.dest.set(a.base.x + (azar() * 2 - 1) * 25, 0, a.base.z + (azar() * 2 - 1) * 25); a.espera = 2 + azar() * 8; } }
@@ -1068,6 +1131,7 @@ function cuadro(ahora) {
   TERRENO_U.uT.value = tiempo; if (window.AGUA_PISCINA) { AGUA_PISCINA.material.map.offset.set(tiempo * .01, tiempo * .006); }
   VEG?.update(camara.position, camara.position.y - altura(camara.position.x, camara.position.z), tiempo);
   { LUZ.uSolDir.value.copy(solDir); LUZ.uSolCol.value.copy(sol.color).multiplyScalar(sol.intensity * .42); LUZ.uAmb.value.copy(hemi.color).multiplyScalar(hemi.intensity * .55);
+    { const d = .00011 * (1 + CLIMA.ahora.niebla * 9 + CLIMA.ahora.lluvia * 3); if (!AGUA_EST.bajo) escena.fog.density = d; AGUA.restaurarNiebla(escena.fog.color, d); CLIMA.update(dt, camara.position, AGUA_EST.bajo); }
     AGUA_EST = AGUA.update(camara.position, tiempo, dt, { dir: solDir, col: sol.color, cielo: escena.fog.color, dia: clamp(solDir.y * 3 + .3, .15, 1) });
     PECES.update(E.modo === 'pie' ? J.pos : camara.position, E.modo === 'pie' ? J.vel : tmp.set(0, 0, 0), dt, E.modo === 'pie' && AGUA.aguaEn(J.pos.x, J.pos.z).profundidad > -2 && camara.position.distanceTo(J.pos) < 30); }
   sol.position.copy(cp).addScaledVector(solDir, 400); sol.target.position.copy(cp); sol.target.updateMatrixWorld();
@@ -1165,5 +1229,5 @@ btn.addEventListener('click', async () => {
 });
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
-window.__juego = { FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
+window.__juego = { CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

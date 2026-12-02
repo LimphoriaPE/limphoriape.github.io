@@ -330,7 +330,12 @@ a{color:inherit}
 /* compartir y pie */
 .compartir{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center;border-top:1px solid var(--linea);padding-top:clamp(56px,8vw,96px)}
 .qr{width:200px;height:200px;background:var(--hueso);border-radius:12px;padding:14px}
-.qr svg{width:100%;height:100%}
+.qr{display:block}.qr svg{width:100%;height:100%;display:block}
+.qrs{display:flex;flex-wrap:wrap;gap:20px}
+.qr-btn{display:flex;flex-direction:column;align-items:center;gap:10px;text-decoration:none;color:inherit;border-radius:14px;transition:transform .2s var(--ease)}
+.qr-btn:hover{transform:translateY(-3px)}.qr-btn:active{transform:scale(.97)}.qr-btn:focus-visible{outline:2px solid var(--oro);outline-offset:4px}
+.qr-pie{font:500 13px Jost,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+@media (max-width:700px){.compartir{grid-template-columns:1fr}.qrs{justify-content:center}.qr{width:150px;height:150px}}
 .compartir h2{margin:0 0 14px;font:900 clamp(40px,5vw,72px)/1 var(--titulo)}
 .compartir h2 .it{text-transform:none;color:var(--oro2)}
 .final .compartir{padding-block:clamp(56px,8vw,100px)}
@@ -473,10 +478,13 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 
   <section class="gut final" aria-labelledby="t-comp">
     <div class="compartir wrap">
-      <div class="qr" id="qr" role="img" aria-label="Código QR de la tienda Limphoria"></div>
+      <div class="qrs">
+        <a class="qr-btn" id="qr-tienda-a" href="/" aria-label="Abrir la tienda Limphoria"><span class="qr" id="qr"></span><span class="qr-pie">Tienda</span></a>
+        <a class="qr-btn" id="qr-juego-a" href="/juego/" aria-label="Abrir el juego Vuelo de Origen"><span class="qr" id="qr-juego"></span><span class="qr-pie">Juego · Vuelo de Origen</span></a>
+      </div>
       <div>
         <h2 id="t-comp">Lleva la casa <span class="it">contigo</span></h2>
-        <p>Escanea el código con la cámara del celular y abre la tienda donde estés.</p>
+        <p>Escanea un código con la cámara del celular, o tócalo aquí: uno abre la tienda y el otro el juego Vuelo de Origen.</p>
         <p class="enlace" id="enlace"></p>
       </div>
     </div>
@@ -772,7 +780,10 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 
   /* ── QR de esta misma dirección ── */
   const ENLACE = location.protocol.startsWith('http') ? location.origin + '/' : 'https://limphoriape.github.io/';
-  if (window.qrcode) { const q = qrcode(0, 'M'); q.addData(ENLACE); q.make(); $('#qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); }
+  const JUEGO = ENLACE + 'juego/';
+  const pintarQR = (sel, url) => { const q = qrcode(0, 'M'); q.addData(url); q.make(); $(sel).innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); };
+  if (window.qrcode) { pintarQR('#qr', ENLACE); pintarQR('#qr-juego', JUEGO); }
+  $('#qr-tienda-a').href = ENLACE; $('#qr-juego-a').href = JUEGO;
   $('#enlace').textContent = ENLACE.replace(/^https?:\/\//, '').replace(/\/$/, '');
 }
 </script>

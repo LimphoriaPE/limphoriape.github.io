@@ -15,19 +15,19 @@ export const TABLA = {
     nombre: 'Media', terrenoCeldas: 449,
     vegMalla: 120, vegBillboard: 1200, bosqueLejano: true, pastoRadio: 70,
     sombra: { mapa: 1024, extension: 60, blob: true }, agua: 'cielo', post: { aa: 'smaa', bloom: true, ao: false, rayos: false },
-    fpsMax: 60, fpsMaxMovil: 30, msObjetivo: 33.3, escalaMin: .65, pixelMax: 1.5, nubes: 110,
+    fpsMax: 60, fpsMaxMovil: 30, msObjetivo: 33.3, escalaMin: .65, pixelMax: 1.3, nubes: 110,
   },
   alta: {
     nombre: 'Alta', terrenoCeldas: 513,
     vegMalla: 220, vegBillboard: 2500, bosqueLejano: true, pastoRadio: 110,
     sombra: { mapa: 2048, extension: 80, blob: false }, agua: 'refraccion', post: { aa: 'smaa', bloom: true, ao: true, rayos: false },
-    fpsMax: 60, msObjetivo: 16.6, escalaMin: .7, pixelMax: 1.75, nubes: 160,
+    fpsMax: 60, msObjetivo: 16.6, escalaMin: .7, pixelMax: 1.5, nubes: 160,
   },
   ultra: {
     nombre: 'Ultra', terrenoCeldas: 641,
     vegMalla: 350, vegBillboard: 4000, bosqueLejano: true, pastoRadio: 160,
     sombra: { mapa: 2048, extension: 120, blob: false }, agua: 'reflejo', post: { aa: 'smaa', bloom: true, ao: true, rayos: true },
-    fpsMax: 0, msObjetivo: 16.6, escalaMin: .75, pixelMax: 2, nubes: 200,
+    fpsMax: 0, msObjetivo: 16.6, escalaMin: .75, pixelMax: 1.75, nubes: 200,
   },
 };
 
@@ -51,7 +51,7 @@ export function perfilDispositivo() {
   if (/swiftshader|llvmpipe|software|mali-4|mali-t|adreno \(tm\) [1-5]\d\d\b|powervr sgx|intel\(r\) hd graphics [2-5]\d\d\b/.test(g) || memoria <= 2) nivel = 'baja';
   else if (movil) nivel = /apple gpu|adreno \(tm\) (6[4-9]|7)\d\d|mali-g7|mali-g6[18]|xclipse|immortalis/.test(g) && memoria >= 6 ? 'media' : 'baja';
   else if (/rtx|radeon rx [67]\d|radeon rx [5]\d{3}|rx [67]\d{3}|apple m[2-9] (pro|max|ultra)|arc a7/.test(g)) nivel = 'ultra';
-  else if (/nvidia|geforce|gtx|radeon|apple m\d|iris xe|arc/.test(g)) nivel = 'alta';
+  else if (/nvidia|geforce|gtx|radeon|apple m\d|arc/.test(g)) nivel = 'alta';
   else nivel = 'media';
   if (nucleos <= 2 && nivel !== 'baja') nivel = NIVELES[NIVELES.indexOf(nivel) - 1];
   return { gpu, memoria, nucleos, movil, nivel };

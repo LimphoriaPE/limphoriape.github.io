@@ -23,7 +23,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .chip{padding:7px 14px;border-radius:999px;background:rgba(10,10,10,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--linea);font-size:13px;letter-spacing:.04em}
 .chip b{font-weight:500;color:var(--oro)}
 .hud-der{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-#minimapa{width:150px;height:150px;border-radius:50%;border:1px solid var(--linea);background:#111;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#minimapa{pointer-events:auto;cursor:pointer;width:150px;height:150px;border-radius:50%;border:1px solid var(--linea);background:#111;box-shadow:0 8px 30px rgba(0,0,0,.35)}
 .encargos{list-style:none;margin:0;padding:10px 14px;max-width:270px;border-radius:12px;background:rgba(10,10,10,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--linea);font-size:12.5px;line-height:1.4}
 .encargos li{padding:3px 0 3px 20px;position:relative}.encargos li::before{content:"○";position:absolute;left:0;color:var(--oro)}
 .encargos li.hecho{color:var(--gris);text-decoration:line-through}.encargos li.hecho::before{content:"●"}
@@ -63,7 +63,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #tactil .botones button{min-width:56px;min-height:56px;border-radius:16px;border:1px solid rgba(255,255,255,.3);background:rgba(10,10,10,.42);font-size:11px;letter-spacing:.04em}
 #tactil .botones button.grande{background:rgba(217,180,106,.35);border-color:var(--oro)}
 #tactil .botones button:active{background:rgba(244,244,242,.35)}
-#tactil .en-vuelo{display:none}#tactil.en-aire .a-pie{display:none}#tactil.en-aire .en-vuelo{display:grid;grid-template-columns:repeat(2,80px)}
+#tactil .en-vuelo{display:none}#tactil.en-aire .a-pie{display:none}#tactil.en-aire .en-vuelo{display:grid;grid-template-columns:repeat(2,80px)}#tactil.en-aire .acel-t{display:none!important}
 .acel-t{display:none}
 #tactil.en-aire .acel-t{display:block;position:fixed;right:calc(max(16px,env(safe-area-inset-right)) + 182px);bottom:max(16px,env(safe-area-inset-bottom));width:64px;height:min(200px,calc(100svh - 150px));border-radius:16px;border:1px solid var(--oro);background:rgba(10,10,10,.45);overflow:hidden;touch-action:none}
 .acel-t i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,rgba(217,180,106,.85),rgba(217,180,106,.35))}
