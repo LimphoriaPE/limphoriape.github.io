@@ -147,7 +147,7 @@ a{color:inherit}
 .plano h2{margin:0;font:900 clamp(52px,9vw,140px)/.9 var(--titulo);letter-spacing:-.02em}
 .plano h2 .it{font-weight:400;display:block;text-transform:none;font-size:.62em;color:var(--oro2)}
 .plano p{margin:0;font-size:18px;line-height:1.7;font-family:Jost,sans-serif;font-weight:300;color:var(--desc);letter-spacing:0;text-transform:none}
-/* notas de Limphoria: el paisaje de Canchaque de fondo */
+/* (antes) paisaje de fondo */
 .notas-esc{overflow:hidden;isolation:isolate}
 .notas-fondo{position:absolute;inset:0;z-index:-1;overflow:hidden}
 .notas-fondo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:30% 62%;transform:scale(1.12);will-change:transform}
@@ -161,6 +161,64 @@ a{color:inherit}
 .notas-fondo img{object-position:40% 60%}
 .notas-esc .ritual>div{grid-column:auto}
 }
+/* notas de Limphoria: el tueste, vivo y en una sola pantalla */
+.notas-esc{position:relative;min-height:100svh;display:grid;align-content:center;padding-block:max(92px,calc(env(safe-area-inset-top,0px) + 84px)) 28px}
+.notas{width:100%;max-width:1120px}
+.notas h2{margin:0;font:900 min(clamp(48px,6vw,88px),calc((100vw - 2 * max(6vw,20px)) / 8.4))/.95 var(--titulo);letter-spacing:-.02em;white-space:nowrap}
+.notas-base{margin:10px 0 0;font:400 14px/1.5 Jost,sans-serif;letter-spacing:.04em;color:var(--desc)}
+.notas-base i{font-family:var(--frase)}
+.curva{margin:clamp(18px,3svh,30px) 0 0;position:relative}
+.curva-barra{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#8d9157 0%,#c9a45c 33%,#a8693a 56%,#6b3e22 76%,#3a2216 88%,#120b08 100%);clip-path:inset(0 100% 0 0 round 5px);transition:clip-path 1.6s cubic-bezier(.65,0,.35,1) .25s}
+.curva.visto .curva-barra{clip-path:inset(0 0 0 0 round 5px)}
+.curva-barra i{position:absolute;top:-3px;bottom:-3px;width:1px;background:rgba(244,244,242,.55)}
+.curva-sup,.curva-inf{position:relative;height:22px;margin:0;font:400 11px/1 Jost,sans-serif;letter-spacing:.08em;color:var(--hueso2)}
+.curva-sup{margin-bottom:6px}.curva-inf{margin-top:8px}
+.curva-inf span{position:absolute;top:0;white-space:nowrap}
+.curva-inf span:not(:first-child){transform:translateX(-50%)}
+.hito{position:absolute;bottom:0;transform:translateX(-100%);padding-right:6px;white-space:nowrap;color:var(--hueso);font-weight:500}
+.hito::after{content:"";position:absolute;right:0;top:-4px;bottom:-14px;width:2px;border-radius:1px;background:var(--hueso)}
+.hito.osc{transform:translateX(-100%)}
+.hito b{font-weight:500}
+.selector{display:none}
+.tuestes-c{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2vw,24px);margin-top:clamp(18px,3svh,30px)}
+.tc{padding:clamp(18px,2.2vw,26px);border:1px solid var(--linea);border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0))}
+.tc header{display:flex;align-items:center;gap:14px}
+.tc header>div{flex:1}
+.tc h3{margin:0;font:900 clamp(24px,2.4vw,32px)/1.05 var(--titulo)}
+.tc header p{margin:2px 0 0;font:400 11px/1.3 Jost,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--hueso2)}
+.tc header a{font:400 11px Jost,sans-serif;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--hueso);white-space:nowrap;padding:8px 0}
+.tc header a:hover{text-decoration:underline;text-underline-offset:4px}
+.grano-m{--lleno:1;display:block;flex:none;width:34px;height:24px;border-radius:50%;position:relative;transform:rotate(-24deg) scale(calc(.55 + .45 * var(--lleno)));opacity:calc(.3 + .7 * var(--lleno));transition:transform .25s var(--ease)}
+.grano-m::after{content:"";position:absolute;left:12%;right:12%;top:46%;height:2px;border-radius:2px;background:rgba(0,0,0,.75);transform:skewY(-8deg)}
+.grano-m[data-swatch="medio"]{background:radial-gradient(70% 70% at 35% 30%,#b77a45,#7a4723 60%,#4a2a15)}
+.grano-m[data-swatch="oscuro"]{background:radial-gradient(70% 70% at 35% 30%,#4a3326,#1c120d 60%,#0b0706);box-shadow:inset -3px -3px 6px rgba(255,255,255,.05),inset 3px 3px 5px rgba(255,236,210,.18)}
+.cifras{display:flex;gap:22px;margin:16px 0 0;font:300 13px/1 Jost,sans-serif;color:var(--hueso2)}
+.cifras b{font:400 26px/1 Jost,sans-serif;color:var(--hueso);font-variant-numeric:tabular-nums}
+.medidores{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:9px}
+.medidores li{display:grid;grid-template-columns:5.2em minmax(0,1fr) 7.2em;align-items:center;gap:12px;font:300 13px/1.2 Jost,sans-serif;color:var(--desc)}
+.medidores b{position:relative;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+.medidores b::after{content:"";position:absolute;inset:0;border-radius:2px;background:var(--hueso);transform-origin:left;transform:scaleX(0);transition:transform 1.1s var(--ease);transition-delay:calc(.35s + var(--i) * .08s)}
+.tuestes-c.visto .medidores b::after{transform:scaleX(var(--v))}
+.medidores em{font-style:normal;color:var(--hueso);text-align:right}
+.notas-t{margin:16px 0 0;font:italic 400 clamp(16px,1.4vw,19px)/1.4 var(--frase);color:var(--hueso)}
+.mini{margin:14px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-top:1px solid var(--linea);padding-top:12px}
+.mini dt{font:400 10px/1 Jost,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--hueso2)}
+.mini dd{margin:5px 0 0;font:300 13px/1.35 Jost,sans-serif;color:var(--hueso)}
+@media(max-width:899px){
+.notas-esc{padding-top:max(126px,calc(env(safe-area-inset-top,0px) + 118px));padding-bottom:12px}
+.notas-base{font-size:12.5px}
+.curva-inf span:nth-child(2){display:none}
+.hito{font-size:11px}.hito b{display:none}
+.selector{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.selector button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 10px;border:1px solid var(--linea);border-radius:999px;background:none;color:var(--desc);font:500 13px Jost,sans-serif;cursor:pointer}
+.selector button[aria-selected="true"]{border-color:var(--hueso);color:var(--hueso);background:rgba(255,255,255,.06)}
+.selector .grano-m{width:22px;height:16px}
+.tuestes-c{grid-template-columns:minmax(0,1fr);margin-top:12px}
+.tc:not(.activo){display:none}
+.tc header .grano-m{display:none}
+.cifras{margin-top:10px}.medidores{margin-top:12px;gap:8px}.notas-t{margin-top:12px}
+}
+.transito{position:fixed;inset:0;width:100%;height:100%;z-index:15;pointer-events:none;opacity:0}
 .ritual{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,6vw,96px);align-items:center}
 .ritual figure{margin:0;position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:4px}
 .ritual figure img{position:absolute;inset:-8% 0;width:100%;height:116%;object-fit:cover;object-position:60% 50%;will-change:transform}
@@ -279,7 +337,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 .escaparate .flota{width:46%;will-change:transform}
 .escaparate .flota svg{width:100%}
 .revela.visto{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.revela,.linea-in>span,.ficha{opacity:1!important;transform:none!important;transition:none!important}.portada .chorro-marco{transform:none!important;transition:none}.palabra{opacity:1!important}.plano{clip-path:none!important}.notas-fondo img{transform:none!important}.vertido-chorro{clip-path:none!important;transition:none!important}.portada .vertido-chorro{clip-path:none!important}.portada{height:auto}.portada-fija{position:relative;min-height:100svh}.desliza{display:none}.granos-lienzo{display:none}.vertido-texto{opacity:1!important;transform:none!important}.progreso{display:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.revela,.linea-in>span,.ficha{opacity:1!important;transform:none!important;transition:none!important}.portada .chorro-marco{transform:none!important;transition:none}.palabra{opacity:1!important}.plano{clip-path:none!important}.notas-fondo img{transform:none!important}.vertido-chorro{clip-path:none!important;transition:none!important}.portada .vertido-chorro{clip-path:none!important}.portada{height:auto}.portada-fija{position:relative;min-height:100svh}.desliza{display:none}.granos-lienzo{display:none}.transito{display:none}.curva-barra{clip-path:none!important}.medidores b::after{transform:scaleX(var(--v))!important;transition:none!important}.vertido-texto{opacity:1!important;transform:none!important}.progreso{display:none}}
 @media(max-width:1180px){.portada-in{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.titulo .lema-h br{display:none}.titulo .lema-h{font-size:clamp(27px,7.6vw,36px)}}
 @media(max-width:900px){
@@ -332,25 +390,34 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     </div>
   </section>
 
-  <section class="cap gut notas-esc" id="ritual" aria-labelledby="t-ritual">
-    <div class="ritual wrap">
-      <div>
-        <h2 id="t-ritual" class="revela">Notas de Limphoria</h2>
-        <h3 class="ficha-t revela">Especificaciones</h3>
-        <ul class="metodos">
-          <li class="revela" style="--d:0s"><span>Especie</span><span>Arábica <i>(Coffea arabica)</i></span></li>
-          <li class="revela" style="--d:.05s"><span>Sabor</span><span>Caramelo o chocolate italiano, según el tostado</span></li>
-          <li class="revela" style="--d:.1s"><span>Perfil</span><span>Espresso italiano <a class="enlace-col" href="#coleccion">según su presentación en los lotes</a></span></li>
-          <li class="revela" style="--d:.14s"><span>Origen</span><span>Canchaque, Huancabamba · Piura, Perú</span></li>
-          <li class="revela" style="--d:.18s"><span>Presentación</span><span>Bolsa de 250 g con cierre zip</span></li>
-          <li class="revela" style="--d:.22s"><span>Tostado</span><span><b class="tueste-n">Caramelo</b> · tostado medio<br><b class="tueste-n">Chocolate italiano</b> · tostado oscuro</span></li>
-        </ul>
-        <h3 class="ficha-t revela">Cómo molerlo</h3>
-        <ul class="metodos">
-          <li class="revela" style="--d:0s"><span>Espresso</span><span>Molido fino</span></li>
-          <li class="revela" style="--d:.07s"><span>Filtrado</span><span>Molido medio</span></li>
-          <li class="revela" style="--d:.13s"><span>Prensa francesa</span><span>Molido grueso</span></li>
-        </ul>
+  <section class="gut notas-esc" id="ritual" aria-labelledby="t-ritual">
+    <div class="notas wrap">
+      <h2 id="t-ritual" class="revela">Notas de Limphoria</h2>
+      <p class="notas-base revela" style="--d:.05s">Arábica <i>(Coffea arabica)</i> · Canchaque, Huancabamba · Piura, Perú · Bolsa de 250 g</p>
+      <figure class="curva revela" style="--d:.1s" aria-label="Curva de tueste: Caramelo se detiene entre 215 y 220 °C; Chocolate italiano entre 240 y 250 °C">
+        <div class="curva-sup"><span class="hito" style="left:76.7%;--a:3.3%"><b>Caramelo · </b>220°</span><span class="hito osc" style="left:93.3%;--a:6.7%"><b>Chocolate italiano · </b>250°</span></div>
+        <div class="curva-barra"><i style="left:33.3%"></i><i style="left:56.7%"></i><i style="left:86.7%"></i></div>
+        <figcaption class="curva-inf"><span style="left:0">100° Secado</span><span style="left:33.3%">Maillard</span><span style="left:56.7%">1er crack</span><span style="left:86.7%">2do crack</span></figcaption>
+      </figure>
+      <div class="selector" role="tablist" aria-label="Elige el tostado">
+        <button type="button" role="tab" aria-selected="true" aria-controls="tc-medio" data-r="medio"><i class="grano-m" data-swatch="medio" aria-hidden="true"></i>Caramelo</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="tc-oscuro" data-r="oscuro"><i class="grano-m" data-swatch="oscuro" aria-hidden="true"></i>Chocolate italiano</button>
+      </div>
+      <div class="tuestes-c revela" style="--d:.15s">
+        <article class="tc activo" data-r="medio" id="tc-medio" role="tabpanel">
+          <header><i class="grano-m" data-swatch="medio" aria-hidden="true"></i><div><h3>Caramelo</h3><p>Tostado medio</p></div><a href="caramelo/">Ver ficha →</a></header>
+          <p class="cifras"><span><b>9–11</b> min</span><span><b>210–220</b> °C</span></p>
+          <ul class="medidores"><li><span>Acidez</span><b style="--v:0.8;--i:0"></b><em>Brillante</em></li><li><span>Cuerpo</span><b style="--v:0.55;--i:1"></b><em>Medio</em></li><li><span>Dulzor</span><b style="--v:0.85;--i:2"></b><em>Alto</em></li><li><span>Amargor</span><b style="--v:0.3;--i:3"></b><em>Suave</em></li></ul>
+          <p class="notas-t">Caramelo y miel · chocolate con leche · nuez tostada</p>
+          <dl class="mini"><div><dt>Aroma</dt><dd>Floral, dulce, a nuez</dd></div><div><dt>Grano</dt><dd>Marrón castaño, sin aceites</dd></div><div><dt>Ideal para</dt><dd>Filtrado y V60</dd></div></dl>
+        </article>
+        <article class="tc" data-r="oscuro" id="tc-oscuro" role="tabpanel">
+          <header><i class="grano-m" data-swatch="oscuro" aria-hidden="true"></i><div><h3>Chocolate italiano</h3><p>Tostado oscuro</p></div><a href="chocolate-italiano/">Ver ficha →</a></header>
+          <p class="cifras"><span><b>12–15</b> min</span><span><b>240–250</b> °C</span></p>
+          <ul class="medidores"><li><span>Acidez</span><b style="--v:0.1;--i:0"></b><em>Casi nula</em></li><li><span>Cuerpo</span><b style="--v:1;--i:1"></b><em>Alto y denso</em></li><li><span>Dulzor</span><b style="--v:0.3;--i:2"></b><em>Bajo</em></li><li><span>Amargor</span><b style="--v:0.95;--i:3"></b><em>Intenso</em></li></ul>
+          <p class="notas-t">Chocolate amargo · toffee oscuro · madera ahumada</p>
+          <dl class="mini"><div><dt>Aroma</dt><dd>Ahumado, cacao puro</dd></div><div><dt>Grano</dt><dd>Casi negro, con aceites brillantes</dd></div><div><dt>Ideal para</dt><dd>Espresso italiano</dd></div></dl>
+        </article>
       </div>
     </div>
   </section>
@@ -379,6 +446,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     </div>
   </section>
 </main>
+<canvas class="transito" id="transito" aria-hidden="true"></canvas>
 
 <footer class="gut wrap">
   <span>© 2026 Limphoria · Del descanso profundo a la energía que transforma la rutina</span>
@@ -524,6 +592,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     mv.opacity = (entra * (1 - sale)).toFixed(3);
     mv.transform = `scale(${(1.06 - .06 * entra + .03 * sale).toFixed(4)})`;
     if (desarme) desarme(tv);
+    if (transito) { const rt = $('#ritual').getBoundingClientRect().top; transito(clamp((alto * 1.02 - rt) / (alto * .95), 0, 1)); }
     const vt = $('#vertidoTexto').style, tx = clamp((tv - .62) / .3, 0, 1);
     vt.opacity = (tx * (1 - sale)).toFixed(3); vt.transform = `translate3d(0, ${((1 - tx) * 28).toFixed(1)}px, 0)`;
 
@@ -606,6 +675,62 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
         if (m > 0) { ctx.globalAlpha = m; ctx.rotate(q.ang); ctx.drawImage(q.gr, -q.lado / 2, -q.lado / 2, q.lado, q.lado); }
         ctx.globalAlpha = 1;
       }
+    };
+  })();
+
+
+  /* notas: en el celular se elige un tostado a la vez */
+  document.querySelectorAll('.selector button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.selector button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+    document.querySelectorAll('.tc').forEach(c => c.classList.toggle('activo', c.dataset.r === b.dataset.r));
+  }));
+
+  /* continuidad: los granos que caen del cofre siguen cayendo hasta los dos tostados (medio y oscuro) */
+  const transito = (() => {
+    const cv = $('#transito'); if (!cv || reducido) return null;
+    const ctx = cv.getContext('2d');
+    let semilla = 23; const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+    const hacer = (c1, c2, c3, brillo) => {
+      const c = document.createElement('canvas'), S = 96; c.width = c.height = S;
+      const g = c.getContext('2d'); g.translate(S / 2, S / 2); g.scale(S / 1.1, S / 1.1);
+      const gr = g.createRadialGradient(-.16, -.14, .02, 0, 0, .62);
+      gr.addColorStop(0, c1); gr.addColorStop(.45, c2); gr.addColorStop(1, c3);
+      g.beginPath(); g.ellipse(0, 0, .5, .36, 0, 0, 7); g.fillStyle = gr; g.fill();
+      g.beginPath(); g.moveTo(-.42, .02); g.bezierCurveTo(-.14, -.11, .12, .13, .42, -.02);
+      g.strokeStyle = 'rgba(10,5,3,.9)'; g.lineWidth = .075; g.lineCap = 'round'; g.stroke();
+      g.beginPath(); g.ellipse(-.13, -.15, .2, .08, -.35, 0, 7); g.fillStyle = `rgba(255,232,200,${brillo})`; g.fill();
+      return c;
+    };
+    const base = hacer('rgb(72,47,33)', 'rgb(37,23,16)', 'rgb(16,9,6)', .12);
+    const color = { medio: hacer('rgb(183,122,69)', 'rgb(122,71,35)', 'rgb(70,40,20)', .1), oscuro: hacer('rgb(74,51,38)', 'rgb(28,18,13)', 'rgb(8,5,4)', .38) };
+    const G = Array.from({ length: 28 }, (_, i) => ({ r: i % 2 ? 'oscuro' : 'medio', x0: .08 + azar() * .84, y0: -.05 - azar() * .25, d: azar() * .32,
+      rot: azar() * 6.28, giro: (azar() - .5) * 9, tam: 30 + azar() * 18, arco: (azar() - .5) * .22 }));
+    let W = 0, H = 0, dpr = 1, vivo = false;
+    const medir = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; };
+    medir(); addEventListener('resize', () => { medir(); requestAnimationFrame(mover); });
+    const destino = r => { const e = [...document.querySelectorAll(`[data-swatch="${r}"]`)].find(x => x.offsetWidth > 0); if (!e) return [W / 2, H]; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+    const llenar = (m, o) => document.querySelectorAll('.grano-m').forEach(e => e.style.setProperty('--lleno', (e.dataset.swatch === 'medio' ? m : o).toFixed(3)));
+    return u => {
+      if (u <= 0 || u >= 1) { if (vivo) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); cv.style.opacity = 0; vivo = false; } llenar(u >= 1 ? 1 : 0, u >= 1 ? 1 : 0); return; }
+      if (!vivo) { cv.style.opacity = 1; vivo = true; }
+      const T = { medio: destino('medio'), oscuro: destino('oscuro') }, llegados = { medio: 0, oscuro: 0 };
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+      for (const g of G) {
+        const p = clamp((u - g.d) / .62, 0, 1); if (p <= 0) continue;
+        if (p >= 1) { llegados[g.r]++; continue; }
+        const [tx, ty] = T[g.r], sx = g.x0 * W, sy = g.y0 * H;
+        const q = p * p;                                                   // cae cada vez más rápido
+        const k = p * p * (3 - 2 * p);
+        const x = sx + (tx - sx) * k + g.arco * W * Math.sin(Math.PI * p), y = sy + (ty - sy) * q;
+        const t = clamp((p - .2) / .6, 0, 1), esc = (g.tam / 96) * (1.25 - .85 * p) * 2.2;
+        const al = p > .9 ? (1 - p) / .1 : Math.min(1, p * 8);
+        ctx.setTransform(dpr * esc, 0, 0, dpr * esc, dpr * x, dpr * y); ctx.rotate(g.rot + g.giro * p);
+        if (t < 1) { ctx.globalAlpha = al * (1 - t); ctx.drawImage(base, -48, -48); }
+        if (t > 0) { ctx.globalAlpha = al * t; ctx.drawImage(color[g.r], -48, -48); }
+        if (p > .9) llegados[g.r] += (p - .9) / .1;
+      }
+      ctx.globalAlpha = 1;
+      llenar(llegados.medio / 14, llegados.oscuro / 14);
     };
   })();
 
