@@ -503,7 +503,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   Object.keys(pedido).forEach(k => { if (!CAFES.some(c => c.id === k)) delete pedido[k]; });   // limpia pedidos viejos
   $('#piezas').innerHTML = `<article class="pieza unica revela">
       <div class="escaparate"><span class="etiqueta">Bolsa 250 g</span><span class="real">Foto real</span><img class="foto-prod" src="img/bolsa-noche.jpg" width="720" height="726" alt="Bolsa negra de café Limphoria de 250 gramos con el logo de la taza, de noche entre plantas" loading="lazy"></div>
-      <div class="datos"><h3>Limphoria Black</h3><p class="det">Bolsa de 250 g · Arábica de Canchaque · cierre zip</p>
+      <div class="datos"><h3>Limphoria Black</h3><p class="det">Bolsa de 250 g · Arábica · cierre zip</p>
         <div class="tuestes">${TUESTES.map(t => `<div class="tueste">
           <a class="tueste-ficha" href="${t.url}"><b>${t.nombre}</b><span>${t.tueste}</span><em>Ver ficha →</em></a>
           <div class="anadir" data-id="${t.id}"><button type="button" class="mas" data-d="1" aria-label="Añadir ${t.nombre} al pedido">Añadir</button>
