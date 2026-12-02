@@ -119,11 +119,21 @@ h1{margin:8px 0 10px;font:900 clamp(52px,7vw,104px)/.92 var(--titulo);letter-spa
 .pasos li::before{content:"0" counter(paso);grid-row:span 2;font:400 26px/1 Jost,sans-serif;color:var(--acento);font-variant-numeric:tabular-nums}
 .pasos b{font:700 19px/1.2 var(--titulo);color:var(--hueso)}
 .pasos span{font:300 15px/1.6 Jost,sans-serif;color:var(--desc)}
-.chips.proc{margin-top:14px}
-.chips.proc li{font-size:15px;padding:12px 22px;color:var(--hueso);border-color:color-mix(in srgb,var(--acento) 45%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--acento) 16%,transparent),transparent);opacity:0;transform:translateY(14px) scale(.96);transition:opacity .6s var(--ease),transform .6s var(--ease),border-color .3s,background-color .3s;transition-delay:calc(var(--i) * .09s)}
-.proceso.visto .chips.proc li{opacity:1;transform:none}
-.chips.proc li:hover{border-color:var(--acento);transform:translateY(-3px)}
-@media (prefers-reduced-motion:reduce){.chips.proc li{opacity:1;transform:none}}
+.ideal,.proceso{padding:22px;border:1px solid var(--linea);border-radius:14px;background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--acento) 10%,transparent),transparent 60%)}
+.ideal .titulo-l,.proceso .titulo-l{margin:0}
+.momentos,.prep{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.momentos li{display:flex;align-items:center;gap:12px;padding:14px;border-radius:12px;background:rgba(255,255,255,.035);font:400 14px/1.3 Jost,sans-serif;color:var(--hueso)}
+.ico{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:color-mix(in srgb,var(--acento) 18%,transparent);color:var(--acento)}
+.ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.prep{grid-template-columns:repeat(3,minmax(0,1fr))}
+.prep li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:16px 8px;border-radius:12px;background:rgba(255,255,255,.035)}
+.prep .ico{width:48px;height:48px}.prep .ico svg{width:24px;height:24px}
+.prep small{font:400 10px/1 Jost,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--hueso2)}
+.prep b{font:700 17px/1.15 var(--titulo);color:var(--hueso)}
+.momentos li,.prep li{opacity:0;transform:translateY(12px);transition:opacity .6s var(--ease),transform .6s var(--ease);transition-delay:calc(var(--i) * .08s)}
+.ideal.visto li,.proceso.visto li{opacity:1;transform:none}
+@media(max-width:380px){.momentos{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.momentos li,.prep li{opacity:1;transform:none;transition:none}}
 .fuente{margin:0;font:300 12px/1.5 Jost,sans-serif;color:var(--hueso2)}
 @media(max-width:520px){.kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kpi:last-child{grid-column:1/-1}.barras li{grid-template-columns:7.6em minmax(0,1fr) 2.4em;font-size:13px}}
 @media (prefers-reduced-motion:reduce){.l-este-p{stroke-dashoffset:0;transition:none}.area,.punto,.punto-t{opacity:1;transition:none}.radar-este{transform:none;transition:none}.barras b::after{transform:scaleX(var(--v));transition:none}}
@@ -191,9 +201,9 @@ footer{padding-block:28px 40px;border-top:1px solid var(--linea);font-size:13px;
         <ul class="barras"><li><span>Cacao puro</span><b style="--v:0.95;--i:0"></b><em>95</em></li><li><span>Toffee oscuro</span><b style="--v:0.8;--i:1"></b><em>80</em></li><li><span>Madera ahumada</span><b style="--v:0.75;--i:2"></b><em>75</em></li><li><span>Tabaco y especias</span><b style="--v:0.6;--i:3"></b><em>60</em></li><li><span>Frutal</span><b style="--v:0.05;--i:4"></b><em>5</em></li></ul>
       </figure>
 
-      <div class="ideal"><h2 class="titulo-l">Ideal para</h2><ul class="chips"><li>Lunes en modo héroe</li><li>Ideas brillantes a las 7 a. m.</li><li>Bailar mientras se prepara</li><li>Arrancar el día con todo</li></ul></div>
+      <div class="ideal"><h2 class="titulo-l">Ideal para</h2><ul class="momentos"><li style="--i:0"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span>Lunes en modo héroe</span></li><li style="--i:1"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></span><span>Ideas brillantes a las 7 a. m.</span></li><li style="--i:2"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span><span>Bailar mientras se prepara</span></li><li style="--i:3"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><span>Arrancar el día con todo</span></li></ul></div>
       <div class="proceso"><h2 class="titulo-l">Proceso de preparación</h2>
-        <ul class="chips proc"><li style="--i:0">Espresso italiano</li><li style="--i:1">Moka</li><li style="--i:2">Molido fino</li></ul>
+        <ul class="prep"><li style="--i:0"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/><path d="M3 21h14"/></svg></span><small>Método</small><b>Espresso italiano</b></li><li style="--i:1"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 3h8l-1 7H9z"/><path d="M9 10l-2 11h10l-2-11"/><path d="M16 5h2.5l-1.5 4"/></svg></span><small>Método</small><b>Moka</b></li><li style="--i:2"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="6" cy="7" r="1"/><circle cx="10" cy="5" r="1"/><circle cx="14" cy="7" r="1"/><circle cx="18" cy="5" r="1"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="10" r="1"/><circle cx="16" cy="11" r="1"/><circle cx="6" cy="15" r="1"/><circle cx="10" cy="14" r="1"/><circle cx="14" cy="15" r="1"/><circle cx="18" cy="14" r="1"/><circle cx="8" cy="19" r="1"/><circle cx="12" cy="18" r="1"/><circle cx="16" cy="19" r="1"/></g></svg></span><small>Molienda</small><b>Fina</b></li></ul>
       </div>
       <p class="fuente">Valores típicos del tostado oscuro, según la guía de tueste de Limphoria.</p>
     </section>
@@ -226,7 +236,7 @@ footer{padding-block:28px 40px;border-top:1px solid var(--linea);font-size:13px;
   $('#cant').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (b) cambiar(+b.dataset.d); });
   pintar();
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visto'); io.unobserve(e.target); } }), { threshold: .3 });
-  document.querySelectorAll('.g,.proceso').forEach(g => io.observe(g));
+  document.querySelectorAll('.g,.proceso,.ideal').forEach(g => io.observe(g));
 })();
 </script>
 </body>
