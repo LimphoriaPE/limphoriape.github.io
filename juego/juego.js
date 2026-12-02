@@ -1316,7 +1316,9 @@ function poseMoto(on) { // sentado: piernas a las estriberas, brazos al manubrio
   if (on) { for (const [p, sx] of [[a, -1], [b, 1]]) { p.rotation.set(-.35, 0, sx * -.14); p.position.set(sx * .17, .43, .14); } c.rotation.set(-.75, 0, .12); d.rotation.set(-.75, 0, -.12); }
   else { a.rotation.set(0, 0, 0); b.rotation.set(0, 0, 0); a.position.set(-.13, .4, 0); b.position.set(.13, .4, 0); c.rotation.set(0, 0, 0); d.rotation.set(0, 0, 0); }
 }
-function etiquetasMoto(on) { if (!TACTIL) return; $('#tactil [data-k=salto] span').textContent = on ? 'Frenar' : 'Saltar'; $('#tactil [data-k=agachar] span').textContent = on ? 'Turbo' : 'Agachar'; }
+const ICO_MOTO = { salto: '<circle cx="12" cy="12" r="8"/><path d="M8 12h8"/>', agachar: '<path d="M5 17l7-7 7 7M5 11l7-7 7 7"/>' }, ICO_PIE = {};
+function etiquetasMoto(on) { if (!TACTIL) return; // en la moto: «Frenar» con señal de alto y «Turbo» con doble flecha
+  for (const [k, pie, moto] of [['salto', 'Saltar', 'Frenar'], ['agachar', 'Agachar', 'Turbo']]) { const b = $(`#tactil .a-pie [data-k=${k}]`), svg = b.querySelector('svg'); ICO_PIE[k] ??= svg.innerHTML; svg.innerHTML = on ? ICO_MOTO[k] : ICO_PIE[k]; b.querySelector('span').textContent = on ? moto : pie; } }
 function montarMoto(m) {
   J.moto = m; m.montada = true; J.agachado = false; m.yaw = m.g.rotation.y; m.y = m.g.position.y; m.v = 0; m.vy = 0; m.pitch = 0; m.caballito = 0; m.suelo = true; m.pata.visible = false;
   m.g.add(jugador); jugador.position.set(0, .48, -.28); jugador.rotation.set(.22, 0, 0); jugador.scale.y = 1; poseMoto(true); jugador.visible = !J.primera;
