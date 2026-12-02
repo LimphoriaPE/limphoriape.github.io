@@ -562,10 +562,19 @@ function pintarEncargos() { $('#encargos').innerHTML = '<li class="t">Encargos</
 let toastT; function toast(a, b) { const t = $('#toast'); t.innerHTML = `<small>${a}</small><b>${b}</b>`; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); }
 
 /* NPC del pueblo */
+// versión simple de una persona: todo el cuerpo en una sola malla con colores por vértice (1 llamada en vez de ~8)
+const MAT_SIMPLE = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+function simplificar(g) {
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), geos = [];
+  g.traverse(o => { if (!o.isMesh) return; const q = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()); q.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    for (const n of Object.keys(q.attributes)) if (n !== 'position' && n !== 'normal') q.deleteAttribute(n);
+    const c = o.material.color || new THREE.Color(1, 1, 1), col = new Float32Array(q.attributes.position.count * 3); for (let i = 0; i < col.length; i += 3) { col[i] = c.r; col[i + 1] = c.g; col[i + 2] = c.b; } q.setAttribute('color', new THREE.BufferAttribute(col, 3)); geos.push(q); });
+  const m = new THREE.Mesh(mergeGeometries(geos), MAT_SIMPLE); geos.forEach(q => q.dispose()); m.visible = false; m.castShadow = true; g.add(m); g.userData.simple = m;
+}
 const NPCS = NOMBRES.map(([nombre, oficio, mujer], i) => {
   const o = persona({ mujer: !!mujer, poncho: [0x8a2a24, 0x5a2a1a, 0x7a3a2a, 0x3a3a5a, 0x6a1a1a][i % 5], falda: [0x2f6db0, 0xb02f5a, 0x2fa06a, 0xd08a2a][i % 4], saco: oficio.startsWith('Caficult') });
   const a = azar() * 6.28, r = 10 + azar() * 70, casa = new THREE.Vector3(PUEBLO.x + Math.sin(a) * r, 0, PUEBLO.z + Math.cos(a) * r);
-  ponerEn(o, casa.x, casa.z);
+  ponerEn(o, casa.x, casa.z); simplificar(o);
   const etiqueta = new THREE.Sprite(new THREE.SpriteMaterial({ map: cartel(nombre, 512, 96, 'rgba(10,10,10,0.6)'), depthTest: false })); etiqueta.scale.set(3.2, .6, 1); etiqueta.position.y = 2.7; etiqueta.visible = false; o.add(etiqueta);
   const com = i % 3 === 0 ? COMERCIA[(i / 3) % COMERCIA.length] : null;
   return { o, nombre, oficio, casa, dest: casa.clone(), etiqueta, comercio: com, humor: .4 + azar() * .5, espera: azar() * 5 };
@@ -850,7 +859,7 @@ function pintarAjustes() {
 }
 
 /* ───────────── bucle ───────────── */
-let AGUA_EST = { bajo: false }, VEG = null;
+let AGUA_EST = { bajo: false }, VEG = null, HUMO = null;
 let jugando = false, ultimo = performance.now(), fpsProm = 60, tAcum = 0, tGuardar = 0, tiempo = 0;
 const reloj = new THREE.Vector3(), tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
 const objetivoCam = new THREE.Vector3();
@@ -1064,11 +1073,11 @@ function cuadro(ahora) {
   sol.position.copy(cp).addScaledVector(solDir, 400); sol.target.position.copy(cp); sol.target.updateMatrixWorld();
   { const sp = tmp.copy(camara.position).addScaledVector(solDir, 1000).project(camara), fr = camara.getWorldDirection(new THREE.Vector3()).dot(solDir);
     POST.grado.uniforms.uSol.value.set(sp.x * .5 + .5, sp.y * .5 + .5); POST.grado.uniforms.uSolI.value = fr > 0 ? clamp(solDir.y * 4, 0, 1) * clamp(fr * 2, 0, 1) : 0; POST.grado.uniforms.uAsp.value = camara.aspect; }
-  HUMO.U.uT.value = tiempo; HUMO.U.uLuz.value.copy(hemi.color).lerp(sol.color, .5).multiplyScalar(clamp(solDir.y * 2 + .35, .25, 1)); HUMO.malla.visible = camara.position.distanceTo(PUEBLO) < 3500;
+  if (HUMO) { HUMO.U.uT.value = tiempo; HUMO.U.uLuz.value.copy(hemi.color).lerp(sol.color, .5).multiplyScalar(clamp(solDir.y * 2 + .35, .25, 1)); HUMO.malla.visible = camara.position.distanceTo(PUEBLO) < 3500; }
   blobs.update(); if (!window.__sinDinamica) resolucionDinamica(dt);
   if ((tAcum2 += dt) > .5) { tAcum2 = 0; const cp2 = camara.position; // LOD por distancia (también fuera del juego, p. ej. en la pantalla de inicio)
     for (const o of LEJANOS) o.visible = o.getWorldPosition(tmp).distanceTo(cp2) < 350;
-    for (const n of NPCS) n.o.visible = n.o.position.distanceTo(cp2) < 150; for (const a of FAUNA) a.g.visible = a.g.position.distanceTo(cp2) < 180; for (const b of AVES) b.g.visible = b.g.position.distanceTo(cp2) < 1800; $('#fps').textContent = Math.round(fpsProm) + ' FPS · ' + Math.round(CAL.escala * 100) + '%'; if (!$('#ajustes').hidden) pintarAjustes(); }
+    for (const n of NPCS) { const d = n.o.position.distanceTo(cp2), full = d < 60; n.o.visible = d < 150; if (n.o.userData.full !== full) { n.o.userData.full = full; for (const c of n.o.children) if (c !== n.etiqueta) c.visible = c === n.o.userData.simple ? !full : full; } } for (const a of FAUNA) a.g.visible = a.g.position.distanceTo(cp2) < 180; for (const b of AVES) b.g.visible = b.g.position.distanceTo(cp2) < 1800; $('#fps').textContent = Math.round(fpsProm) + ' FPS · ' + Math.round(CAL.escala * 100) + '%'; if (!$('#ajustes').hidden) pintarAjustes(); }
   POST.comp.render();
 }
 let tAcum2 = 0;
@@ -1117,7 +1126,7 @@ function fusionarEstaticos() {
 }
 const FUSION = fusionarEstaticos();
 /* humo de fogones: las casas más grandes del pueblo y la finca echan humo (una sola llamada de dibujo) */
-const HUMO = (() => {
+HUMO = (() => {
   const casas = COLISION.filter(c => Math.hypot(c.x - PUEBLO.x, c.z - PUEBLO.z) < 140).sort((a, b) => b.w * b.d - a.w * a.d).slice(0, 7);
   const focos = casas.map(c => [c.x + c.w * .4 * c.c, altura(c.x, c.z) + 5.5, c.z - c.w * .4 * c.s]), POR = 14;
   const base = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeometry(); geo.index = base.index; geo.attributes.position = base.attributes.position; geo.attributes.uv = base.attributes.uv;
