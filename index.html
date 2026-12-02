@@ -178,7 +178,7 @@ a{color:inherit}
 
 /* colección */
 .coleccion header{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:clamp(36px,5vw,64px)}
-.coleccion h2{margin:0;font:900 clamp(52px,8vw,124px)/.9 var(--titulo);letter-spacing:-.02em}
+.coleccion h2{margin:0;font:900 min(clamp(52px,7vw,110px),calc((100vw - 2 * max(6vw,20px)) / 8.4))/.9 var(--titulo);letter-spacing:-.02em;white-space:nowrap}
 .coleccion h2 .it{font-weight:400;text-transform:none;color:var(--oro2);font-size:.6em;display:block}
 .aviso-muestra{margin:0;max-width:22rem;font-size:15px;line-height:1.6;font-family:Jost,sans-serif;font-weight:300;color:var(--desc);letter-spacing:0;text-transform:none}
 .piezas{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(14px,1.6vw,24px)}
@@ -355,7 +355,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   <section class="cap gut coleccion" id="coleccion" aria-labelledby="t-col">
     <div class="wrap">
       <header>
-        <h2 id="t-col" class="revela">Los lotes<span class="it">Limphoria</span></h2>
+        <h2 id="t-col" class="revela">Lotes de Limphoria</h2>
       </header>
       <div class="piezas" id="piezas"></div>
     </div>
