@@ -136,3 +136,6 @@ body:has(.panel:not([hidden])) #tactil{display:none}
 #hud,#tactil,#tactil .botones,.hud-sup,.hud-der{pointer-events:none}
 #hud button,#hud canvas,#tactil button,#tactil .palanca{pointer-events:auto}#tactil .joy{pointer-events:none}
 #tactil .joy{touch-action:none}
+
+.moto-hud{position:fixed;left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:baseline;gap:6px;padding:6px 18px;border-radius:999px;background:rgba(10,10,10,.42);backdrop-filter:blur(8px);color:var(--hueso);pointer-events:none}.moto-hud b{font:400 26px Jost;font-variant-numeric:tabular-nums}.moto-hud small{font-size:11px;letter-spacing:.15em;color:var(--gris)}.moto-hud em{font-style:normal;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--gris);margin-left:10px}
+@media (pointer:coarse){.moto-hud{bottom:auto;top:max(56px,env(safe-area-inset-top))}.moto-hud b{font-size:20px}}
