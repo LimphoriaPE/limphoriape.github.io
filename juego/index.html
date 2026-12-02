@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Limphoria: Vuelo de Origen</title>
+<meta name="description" content="Vuela sobre el territorio real donde nace el café Limphoria (Lalaquiz, Huancabamba, Piura), aterriza, camina al pueblo y comercia con su gente.">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overlock:wght@400;700;900&family=Jost:wght@300;400;500&family=Bodoni+Moda:ital@1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="juego.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="lienzo"></canvas>
+<div id="nube-velo"></div>
+<div id="fundido"></div>
+
+<!-- pantalla de inicio -->
+<section id="inicio" class="inicio">
+  <div class="inicio-in">
+    <p class="sello">Limphoria</p>
+    <h1>Vuelo de Origen</h1>
+    <p class="frase">Origen sin filtro</p>
+    <p class="lugar">Lalaquiz · Huancabamba · Piura · Perú<br><span>Relieve real · 12 × 12 km</span></p>
+    <button id="despegar" class="boton-oro" disabled>Cargando el territorio…</button>
+    <details class="controles-ayuda"><summary>Controles</summary>
+      <div><b>A pie</b> WASD moverse · Shift correr · Espacio saltar · C agacharse · V 1ª/3ª persona · E hablar/comerciar · F subir a la avioneta · I inventario · M mapa · P modo foto · arrastra o haz clic para mirar</div>
+      <div><b>Avioneta</b> W/S cabeceo · A/D alabeo · Q/E timón · Shift/Ctrl acelerador · C cámara · F bajar (detenido)</div>
+      <div><b>Celular</b> en horizontal: joystick a la izquierda, arrastra a la derecha para mirar, botones en pantalla.</div>
+    </details>
+  </div>
+</section>
+
+<!-- HUD -->
+<div id="hud" hidden>
+  <div class="hud-sup">
+    <div class="chip"><b id="dinero">S/ 50.00</b></div>
+    <div class="chip" id="hora">06:30</div>
+    <div class="chip" id="altitud">1 108 m</div>
+    <div class="chip" id="zona">Pista de Tunal</div>
+  </div>
+  <div class="hud-der">
+    <canvas id="minimapa" width="168" height="168"></canvas>
+    <ol id="encargos" class="encargos"></ol>
+  </div>
+  <div id="vuelo" class="vuelo" hidden>
+    <div><small>Velocidad</small><b id="vel">0</b> km/h</div>
+    <div><small>Acelerador</small><i class="barra"><i id="acel"></i></i></div>
+    <div id="perdida" class="perdida" hidden>Pérdida</div>
+  </div>
+  <div id="aliento" class="aliento"><i></i></div>
+  <div id="aviso" class="aviso" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+</div>
+
+<!-- comercio -->
+<aside id="tienda" class="panel" hidden aria-modal="true" role="dialog">
+  <header><div><small id="t-oficio"></small><h2 id="t-nombre"></h2></div><button class="cerrar" data-cerrar>×</button></header>
+  <p id="t-dialogo" class="dialogo"></p>
+  <div class="t-cols">
+    <section><h3>Vende</h3><ul id="t-vende" class="lista"></ul></section>
+    <section><h3>Te compra</h3><ul id="t-compra" class="lista"></ul></section>
+  </div>
+  <section id="t-trueque-sec"><h3>Trueque</h3><ul id="t-trueque" class="lista"></ul></section>
+  <p id="t-msg" class="t-msg"></p>
+  <footer><span>Reputación en el pueblo: <b id="t-rep">50</b></span><span id="t-hora-mercado"></span></footer>
+</aside>
+
+<!-- inventario -->
+<aside id="inventario" class="panel" hidden role="dialog">
+  <header><div><small>Tu alforja</small><h2>Inventario</h2></div><button class="cerrar" data-cerrar>×</button></header>
+  <ul id="inv-lista" class="rejilla"></ul>
+  <footer><span>Peso: <b id="inv-peso">0</b> kg</span><span>Valor: <b id="inv-valor">S/ 0</b></span></footer>
+</aside>
+
+<!-- mapa -->
+<aside id="mapa" class="panel panel-mapa" hidden role="dialog">
+  <header><div><small>Lalaquiz · Huancabamba</small><h2>Mapa</h2></div><button class="cerrar" data-cerrar>×</button></header>
+  <canvas id="mapa-grande" width="600" height="600"></canvas>
+</aside>
+
+<!-- controles táctiles -->
+<div id="tactil" hidden>
+  <div id="joy" class="joy"><i></i></div>
+  <div class="botones a-pie">
+    <button data-k="salto">Saltar</button><button data-k="agachar">Agachar</button><button data-k="usar" class="grande">Usar</button>
+    <button data-k="vista">1ª/3ª</button><button data-k="inv">Alforja</button><button data-k="mapa">Mapa</button>
+  </div>
+  <div class="botones en-vuelo">
+    <button data-k="timonI">◀ Timón</button><button data-k="timonD">Timón ▶</button><button data-k="usar">Bajar</button><button data-k="camara">Cámara</button>
+  </div>
+  <input id="acelerador" class="acelerador" type="range" min="0" max="100" value="0" aria-label="Acelerador">
+</div>
+<div id="girar" class="girar"><p>Gira tu teléfono<br><small>Vuelo de Origen se juega en horizontal</small></p></div>
+
+<script type="module" src="juego.js"></script>
+</body>
+</html>

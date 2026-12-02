@@ -1,0 +1,665 @@
+// Limphoria: Vuelo de Origen — mundo abierto en el navegador sobre el relieve real de Lalaquiz (Huancabamba, Piura).
+// Three.js puro, sin paso de compilación. 1 unidad = 1 metro.
+import * as THREE from 'three';
+import { Sky } from 'three/addons/objects/Sky.js';
+
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const TACTIL = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+const MOVIL = TACTIL && Math.min(screen.width, screen.height) < 900;
+let semilla = 20260512; const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
+
+/* ───────────── terreno real ───────────── */
+const META = await (await fetch('terreno/heightmap.json')).json();
+const N = META.celdas, CELDA = META.metro_por_celda, MITAD = META.tamano_m / 2;
+const ALT = new Float32Array(N * N), RIO = new Float32Array(N * N);
+{
+  const img = new Image(); img.src = 'terreno/heightmap.png'; await img.decode();
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, N, N).data;
+  for (let i = 0; i < N * N; i++) { ALT[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 10; RIO[i] = d[i * 4 + 2] / 255; }
+}
+const muestra = (arr, x, z) => {
+  const fx = clamp((x + MITAD) / CELDA, 0, N - 1.001), fz = clamp((z + MITAD) / CELDA, 0, N - 1.001);
+  const c = Math.floor(fx), r = Math.floor(fz), u = fx - c, v = fz - r, i = r * N + c;
+  // igual que la triangulación de PlaneGeometry (diagonal de a→d)
+  return arr[i] * (1 - u) * (1 - v) + arr[i + 1] * u * (1 - v) + arr[i + N] * (1 - u) * v + arr[i + N + 1] * u * v;
+};
+const altura = (x, z) => muestra(ALT, x, z);
+const pendiente = (x, z) => { const e = 6; return Math.atan(Math.hypot(altura(x + e, z) - altura(x - e, z), altura(x, z + e) - altura(x, z - e)) / (2 * e)); };
+const PUEBLO = new THREE.Vector3(META.pueblo.xz[0], META.pueblo.alt, META.pueblo.xz[1]);
+const PISTA = { x: META.pista.xz[0], z: META.pista.xz[1], y: META.pista.alt, ang: META.pista.angulo, largo: META.pista.largo, ancho: 26 };
+let CUMBRE = new THREE.Vector3(); { let m = -1; for (let i = 0; i < N * N; i++) if (ALT[i] > m) { m = ALT[i]; CUMBRE.set((i % N) * CELDA - MITAD, m, Math.floor(i / N) * CELDA - MITAD); } }
+const enPista = (x, z) => { const dx = x - PISTA.x, dz = z - PISTA.z, c = Math.cos(PISTA.ang), s = Math.sin(PISTA.ang); const u = dx * c + dz * s, v = -dx * s + dz * c; return Math.abs(u) < PISTA.largo / 2 && Math.abs(v) < PISTA.ancho; };
+
+/* ───────────── render ───────────── */
+const renderer = new THREE.WebGLRenderer({ canvas: $('#lienzo'), antialias: !MOVIL, powerPreference: 'high-performance' });
+let ratio = Math.min(devicePixelRatio, MOVIL ? 1.3 : 1.75); renderer.setPixelRatio(ratio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .55;
+renderer.shadowMap.enabled = !MOVIL; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const escena = new THREE.Scene();
+const camara = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .3, 16000);
+escena.fog = new THREE.FogExp2(0xa9c3d6, .00011);
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix(); });
+
+const cielo = new Sky(); cielo.scale.setScalar(30000); escena.add(cielo);
+const su = cielo.material.uniforms; su.turbidity.value = 6; su.rayleigh.value = 1.6; su.mieCoefficient.value = .004; su.mieDirectionalG.value = .82;
+const sol = new THREE.DirectionalLight(0xfff1dc, 2.4); sol.castShadow = !MOVIL;
+sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 10, far: 800 }); sol.shadow.bias = -.0005;
+escena.add(sol, sol.target);
+const hemi = new THREE.HemisphereLight(0xcfe3ff, 0x4a5a2c, .9); escena.add(hemi);
+
+/* malla del terreno: colores por piso ecológico (altitud), pendiente, ríos y caminos */
+{
+  const geo = new THREE.PlaneGeometry(META.tamano_m, META.tamano_m, N - 1, N - 1); geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3);
+  const C = h => new THREE.Color(h);
+  const pisos = [[300, C(0x9a8a55)], [700, C(0x7d8a43)], [950, C(0x3f6b2a)], [1900, C(0x2d5a22)], [2300, C(0x244a26)], [2750, C(0x6f7a45)], [3400, C(0x8a8a6a)]];
+  const roca = C(0x6d6458), agua = C(0x3f6f86), camino = C(0x8a6a48), tmp = new THREE.Color();
+  const caminoSeg = [[PUEBLO.x, PUEBLO.z, PISTA.x, PISTA.z]];
+  for (let i = 0; i < pos.count; i++) {
+    const h = ALT[i]; pos.setY(i, h);
+    let k = 0; while (k < pisos.length - 2 && h > pisos[k + 1][0]) k++;
+    tmp.copy(pisos[k][1]).lerp(pisos[k + 1][1], clamp((h - pisos[k][0]) / (pisos[k + 1][0] - pisos[k][0]), 0, 1));
+    const x = pos.getX(i), z = pos.getZ(i);
+    const r = i % N, f = Math.floor(i / N), dh = Math.hypot(ALT[f * N + Math.min(r + 1, N - 1)] - h, ALT[Math.min(f + 1, N - 1) * N + r] - h) / CELDA;
+    tmp.lerp(roca, clamp((dh - .75) * 1.6, 0, .85));
+    tmp.lerp(agua, clamp(RIO[i] * 1.6 - .25, 0, .9));
+    for (const [ax, az, bx, bz] of caminoSeg) { const vx = bx - ax, vz = bz - az, t = clamp(((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz), 0, 1); if (Math.hypot(x - ax - vx * t, z - az - vz * t) < 40) tmp.lerp(camino, .7); }
+    const ruido = .92 + azar() * .16; col.set([tmp.r * ruido, tmp.g * ruido, tmp.b * ruido], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+  const t = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); t.receiveShadow = true; escena.add(t);
+}
+
+/* ───────────── utilidades de modelado low‑poly ───────────── */
+const matCache = {}; const mat = (c, o = {}) => matCache[c + JSON.stringify(o)] ??= new THREE.MeshLambertMaterial({ color: c, flatShading: true, ...o });
+const caja = (w, h, d, c) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
+const cil = (rt, rb, h, c, s = 8) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, s), mat(c));
+const cartel = (texto, w = 512, h = 128, fondo = '#1a1a1a', tinta = '#f4f4f2') => {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  g.fillStyle = fondo; g.fillRect(0, 0, w, h); g.fillStyle = tinta; g.font = `700 ${h * .46}px Overlock, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(texto, w / 2, h / 2 + 4);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+};
+const ponerEn = (o, x, z, dy = 0) => { o.position.set(x, altura(x, z) + dy, z); escena.add(o); return o; };
+const COLISION = []; // cajas del pueblo para el jugador
+const solido = (x, z, w, d, rot = 0) => COLISION.push({ x, z, w: w / 2 + .4, d: d / 2 + .4, c: Math.cos(rot), s: Math.sin(rot) });
+
+/* ───────────── vegetación con instancing ───────────── */
+const cerca = (x, z) => Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 230 || (Math.abs((x - PISTA.x) * Math.cos(PISTA.ang) + (z - PISTA.z) * Math.sin(PISTA.ang)) < PISTA.largo / 2 + 40 && Math.abs(-(x - PISTA.x) * Math.sin(PISTA.ang) + (z - PISTA.z) * Math.cos(PISTA.ang)) < 70) || Math.abs(x) > MITAD - 60 || Math.abs(z) > MITAD - 60;
+function sembrar(geoCopa, matCopa, geoTronco, matTronco, total, acepta, escalaF) {
+  const copa = new THREE.InstancedMesh(geoCopa, matCopa, total), tronco = geoTronco ? new THREE.InstancedMesh(geoTronco, matTronco, total) : null;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color();
+  let n = 0, intentos = 0;
+  while (n < total && intentos++ < total * 40) {
+    const x = (azar() * 2 - 1) * MITAD, z = (azar() * 2 - 1) * MITAD; if (cerca(x, z)) continue;
+    const h = altura(x, z), sl = pendiente(x, z); if (!acepta(h, sl, x, z)) continue;
+    const e = escalaF(); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), azar() * 6.28); s.set(e, e * (.85 + azar() * .3), e); p.set(x, h - .3, z); m.compose(p, q, s);
+    copa.setMatrixAt(n, m); tronco?.setMatrixAt(n, m); c.setHSL(.27 + azar() * .06, .45, .2 + azar() * .1); copa.setColorAt?.(n, c); n++;
+  }
+  copa.count = n; if (tronco) tronco.count = n; copa.castShadow = true;
+  escena.add(copa); tronco && escena.add(tronco); return copa;
+}
+const DENS = MOVIL ? .45 : 1;
+const RIOJS = (x, z) => muestra(RIO, x, z);
+// árboles de sombra (guaba/pacae) y bosque montano
+{
+  const copa = new THREE.IcosahedronGeometry(4.2, 0); copa.translate(0, 8, 0);
+  const tronco = new THREE.CylinderGeometry(.35, .5, 7, 5); tronco.translate(0, 3.5, 0);
+  sembrar(copa, mat(0xffffff), tronco, mat(0x5a4430), Math.round(7000 * DENS), (h, sl) => h > 650 && h < 2650 && sl < .72 && azar() < (h > 1900 ? .95 : .55), () => .7 + azar() * .9);
+}
+// eucaliptos: altos y rectos
+{
+  const copa = new THREE.ConeGeometry(2.2, 14, 6); copa.translate(0, 16, 0);
+  const tronco = new THREE.CylinderGeometry(.25, .4, 12, 5); tronco.translate(0, 6, 0);
+  sembrar(copa, mat(0xffffff), tronco, mat(0xb9ab92), Math.round(1800 * DENS), (h, sl) => h > 1100 && h < 2300 && sl < .6, () => .8 + azar() * .6);
+}
+// cafetos (zona cafetalera 900–1900 m), más densos cerca del pueblo
+const cafetos = (() => {
+  const g = new THREE.IcosahedronGeometry(1, 0); g.scale(1, 1.25, 1); g.translate(0, 1.1, 0);
+  return sembrar(g, mat(0xffffff), null, null, Math.round(9000 * DENS), (h, sl, x, z) => h > 900 && h < 1900 && sl < .6 && azar() < (Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 1600 ? 1 : .25), () => .9 + azar() * .5);
+})();
+// plátanos en el fondo cálido del valle
+{
+  const g = new THREE.ConeGeometry(2.6, 2, 5, 1, true); g.rotateX(Math.PI); g.translate(0, 5, 0);
+  const t = new THREE.CylinderGeometry(.3, .35, 4.5, 5); t.translate(0, 2.2, 0);
+  sembrar(g, mat(0xffffff, { side: THREE.DoubleSide }), t, mat(0x7c8b4a), Math.round(2200 * DENS), (h, sl) => h > 300 && h < 1300 && sl < .55 && azar() < .7, () => .8 + azar() * .5);
+}
+// pajonal en las cumbres
+{
+  const g = new THREE.ConeGeometry(.7, 1.4, 4); g.translate(0, .6, 0);
+  const pj = sembrar(g, mat(0xffffff), null, null, Math.round(5000 * DENS), (h, sl) => h > 2450 && sl < .9, () => .8 + azar() * .7);
+  const c = new THREE.Color(); for (let i = 0; i < pj.count; i++) { c.setHSL(.13 + azar() * .04, .45, .45 + azar() * .1); pj.setColorAt(i, c); }
+}
+
+/* ───────────── nubes: mar de nubes en los valles y nubes en las cumbres ───────────── */
+const texNube = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  for (let i = 0; i < 18; i++) { const x = 30 + azar() * 68, y = 34 + azar() * 60, r = 18 + azar() * 26, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }
+  const t = new THREE.CanvasTexture(c); return t;
+})();
+function capaNubes(puntos) {
+  const base = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeometry(); geo.index = base.index; geo.attributes.position = base.attributes.position; geo.attributes.uv = base.attributes.uv;
+  geo.setAttribute('iPos', new THREE.InstancedBufferAttribute(new Float32Array(puntos.flatMap(p => [p[0], p[1], p[2]])), 3));
+  geo.setAttribute('iTam', new THREE.InstancedBufferAttribute(new Float32Array(puntos.map(p => p[3])), 1));
+  geo.instanceCount = puntos.length;
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true,
+    uniforms: { mapa: { value: texNube }, uOpac: { value: 1 }, uLuz: { value: new THREE.Color(1, 1, 1) }, ...THREE.UniformsLib.fog },
+    vertexShader: `attribute vec3 iPos; attribute float iTam; varying vec2 vUv; varying float vA;
+#include <fog_pars_vertex>
+      void main(){ vUv=uv; vec4 mvPosition=modelViewMatrix*vec4(iPos,1.); mvPosition.xy+=position.xy*iTam; gl_Position=projectionMatrix*mvPosition; vA=smoothstep(iTam*.15,iTam*.7,-mvPosition.z);
+#include <fog_vertex>
+}`,
+    fragmentShader: `uniform sampler2D mapa; uniform float uOpac; uniform vec3 uLuz; varying vec2 vUv; varying float vA;
+#include <fog_pars_fragment>
+      void main(){ vec4 t=texture2D(mapa,vUv); gl_FragColor=vec4(uLuz,t.a*uOpac*vA);
+#include <fog_fragment>
+}` });
+  const malla = new THREE.Mesh(geo, m); malla.frustumCulled = false; escena.add(malla); return { malla, puntos };
+}
+const nubesAltas = capaNubes(Array.from({ length: MOVIL ? 140 : 260 }, () => { const x = (azar() * 2 - 1) * MITAD * 1.2, z = (azar() * 2 - 1) * MITAD * 1.2; return [x, 2450 + azar() * 500, z, 260 + azar() * 340]; }));
+const marNubes = capaNubes((() => { const r = []; let k = 0; while (r.length < (MOVIL ? 160 : 300) && k++ < 20000) { const x = (azar() * 2 - 1) * MITAD, z = (azar() * 2 - 1) * MITAD, h = altura(x, z); if (h < 820) r.push([x, 860 + azar() * 70, z, 220 + azar() * 220]); } return r; })());
+
+/* ───────────── pista de aterrizaje ───────────── */
+{
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(PISTA.largo, PISTA.ancho * 2), mat(0x9a7a55)); p.rotation.set(-Math.PI / 2, 0, -PISTA.ang); p.position.set(PISTA.x, PISTA.y + .08, PISTA.z); p.receiveShadow = true; escena.add(p);
+  for (let k = -6; k <= 6; k++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(14, 1), mat(0xe8e0d0)); l.rotation.set(-Math.PI / 2, 0, -PISTA.ang); l.position.set(PISTA.x + Math.cos(PISTA.ang) * k * 50, PISTA.y + .12, PISTA.z + Math.sin(PISTA.ang) * k * 50); escena.add(l); }
+  for (const lado of [-1, 1]) { // mangas de viento
+    const g = new THREE.Group(), m = cil(.08, .08, 7, 0xdddddd); m.position.y = 3.5; const s = cil(.5, .25, 3, 0xe06a2a, 8); s.rotation.z = Math.PI / 2; s.position.set(1.5, 6.8, 0); g.add(m, s);
+    ponerEn(g, PISTA.x + Math.cos(PISTA.ang) * lado * PISTA.largo / 2.2 - Math.sin(PISTA.ang) * 40, PISTA.z + Math.sin(PISTA.ang) * lado * PISTA.largo / 2.2 + Math.cos(PISTA.ang) * 40);
+  }
+}
+
+/* ───────────── el pueblo ───────────── */
+const TIENDAS = [];
+{
+  const P = PUEBLO, y0 = P.y;
+  // plaza y pileta
+  const plaza = new THREE.Mesh(new THREE.CircleGeometry(30, 24), mat(0xb7ab98)); plaza.rotation.x = -Math.PI / 2; plaza.position.set(P.x, y0 + .06, P.z); plaza.receiveShadow = true; escena.add(plaza);
+  const pil = new THREE.Group(), col = cil(.5, .7, 2.6, 0xd8d2c4, 8), aguaP = cil(2.6, 2.6, .1, 0x5d8fa6, 16); col.position.y = 1.3; aguaP.position.y = .45; pil.add(cil(3, 3.2, .8, 0xd8d2c4, 16), col, aguaP);
+  pil.position.set(P.x, y0, P.z); escena.add(pil); solido(P.x, P.z, 6.4, 6.4);
+  // iglesia
+  const ig = new THREE.Group(), nave = caja(14, 9, 22, 0xf1ece2); nave.position.y = 4.5; const techo = caja(15, 1, 23, 0x8a3b2a); techo.position.y = 9.4;
+  const torre = caja(5, 17, 5, 0xf1ece2); torre.position.set(0, 8.5, 12); const cup = new THREE.Mesh(new THREE.ConeGeometry(3.4, 4, 4), mat(0x8a3b2a)); cup.position.set(0, 19, 12); cup.rotation.y = Math.PI / 4;
+  const cruz = caja(.3, 2, .3, 0x333333); cruz.position.set(0, 22, 12); const cruz2 = caja(1.2, .3, .3, 0x333333); cruz2.position.set(0, 22.5, 12);
+  const puerta = caja(3, 5, .3, 0x5a3a22); puerta.position.set(0, 2.5, 14.6);
+  ig.add(nave, techo, torre, cup, cruz, cruz2, puerta); ig.traverse(o => o.castShadow = true); ig.position.set(P.x, y0, P.z - 58); escena.add(ig); solido(P.x, P.z - 58, 15, 24); solido(P.x, P.z - 46, 5, 5);
+  // tiendas alrededor de la plaza
+  const DEF = [
+    { id: 'queseria', nombre: 'Quesería La Laguna', ang: -.9, color: 0xe9dfc7 },
+    { id: 'panaderia', nombre: 'Panadería San Lorenzo', ang: -.3, color: 0xe7c99b },
+    { id: 'cafeteria', nombre: 'Cafetería Limphoria', ang: .35, color: 0x1a1a1a, marca: true },
+    { id: 'bodega', nombre: 'Bodega Tambo Chico', ang: 2.2, color: 0xd9c3a0 },
+    { id: 'frutas', nombre: 'Frutas de Ullma', ang: 2.85, color: 0xe2b679 },
+    { id: 'panela', nombre: 'Panela Caracucho', ang: 3.6, color: 0xc89b6a },
+  ];
+  for (const d of DEF) {
+    const r = 44, x = P.x + Math.sin(d.ang) * r, z = P.z + Math.cos(d.ang) * r, rot = d.ang + Math.PI;
+    const g = new THREE.Group(), cuerpo = caja(12, 5, 9, d.color); cuerpo.position.y = 2.5;
+    const techo = caja(13.5, .5, 10.5, d.marca ? 0x2a2a2a : 0x9aa0a6); techo.position.y = 5.3; techo.rotation.x = .08;
+    const alero = caja(12, .25, 2.4, 0x6a4a30); alero.position.set(0, 4, 5.4);
+    const puerta = caja(2.4, 3.4, .2, d.marca ? 0xd9b46a : 0x5a3a22); puerta.position.set(0, 1.7, 4.55);
+    const letrero = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.6), new THREE.MeshBasicMaterial({ map: cartel(d.nombre, 768, 136, d.marca ? '#0d0d0d' : '#2c4a2a', d.marca ? '#d9b46a' : '#f4f4f2') })); letrero.position.set(0, 4.6, 4.62);
+    g.add(cuerpo, techo, alero, puerta, letrero); g.traverse(o => o.castShadow = true);
+    g.position.set(x, y0, z); g.rotation.y = rot; escena.add(g); solido(x, z, 12, 9, rot);
+    TIENDAS.push({ ...d, pos: new THREE.Vector3(x + Math.sin(rot) * 6.5, y0, z + Math.cos(rot) * 6.5) });
+  }
+  // casas de adobe con calamina o teja
+  for (let i = 0; i < 26; i++) {
+    const a = azar() * 6.28, r = 85 + azar() * 120, x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r; if (Math.hypot(x - (P.x), z - (P.z - 58)) < 25) continue;
+    const w = 7 + azar() * 4, d = 6 + azar() * 3, h = 3.2 + azar() * 1.5, g = new THREE.Group();
+    const cu = caja(w, h, d, [0xc9a77c, 0xb8946a, 0xd6bd96, 0xe8e0d0][i % 4]); cu.position.y = h / 2;
+    const te = caja(w + 1.2, .35, d + 1.4, azar() < .5 ? 0x9aa0a6 : 0x9c4a32); te.position.y = h + .2; te.rotation.x = .1;
+    const pu = caja(1.4, 2.4, .2, 0x5a3a22); pu.position.set(0, 1.2, d / 2 + .05);
+    g.add(cu, te, pu); g.traverse(o => o.castShadow = true); const rot = Math.atan2(P.x - x, P.z - z);
+    ponerEn(g, x, z, -.2).rotation.y = rot; solido(x, z, w, d, rot);
+  }
+  // secadero de café (tendal con granos al sol)
+  const sx = P.x + 95, sz = P.z + 30, sec = new THREE.Mesh(new THREE.PlaneGeometry(24, 14), mat(0x8d8a84)); sec.rotation.x = -Math.PI / 2; ponerEn(sec, sx, sz, .1);
+  const granos = new THREE.InstancedMesh(new THREE.SphereGeometry(.09, 4, 3), mat(0x7a2a1c), 1400), m4 = new THREE.Matrix4();
+  for (let i = 0; i < 1400; i++) { m4.makeTranslation(sx - 11 + azar() * 22, altura(sx, sz) + .16, sz - 6 + azar() * 12); granos.setMatrixAt(i, m4); } escena.add(granos);
+  // postes de luz amarilla
+  window.LUCES = [];
+  for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28, x = P.x + Math.sin(a) * 33, z = P.z + Math.cos(a) * 33, g = new THREE.Group(), po = cil(.1, .12, 5, 0x333333); po.position.y = 2.5; const fo = new THREE.Mesh(new THREE.SphereGeometry(.35, 8, 6), new THREE.MeshBasicMaterial({ color: 0x332a10 })); fo.position.y = 5.1; g.add(po, fo); ponerEn(g, x, z); LUCES.push(fo); }
+  // letrero de caserío (verde, como en las fotos)
+  const lt = new THREE.Group(), pa = cil(.08, .08, 3, 0x666666); pa.position.y = 1.5; const pl = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: cartel('Caserío Tunal', 512, 128, '#1f6b3a'), side: THREE.DoubleSide })); pl.position.y = 3; lt.add(pa, pl);
+  const lx = lerp(P.x, PISTA.x, .45), lz = lerp(P.z, PISTA.z, .45); ponerEn(lt, lx + 12, lz).lookAt(PISTA.x, altura(lx, lz) + 3, PISTA.z);
+  // cruz en la cumbre (mirador)
+  const cz = new THREE.Group(), c1 = caja(.5, 6, .5, 0xeeeeee); c1.position.y = 3; const c2 = caja(3, .5, .5, 0xeeeeee); c2.position.y = 4.5; cz.add(c1, c2); ponerEn(cz, CUMBRE.x, CUMBRE.z);
+}
+
+/* ───────────── personas (vestimenta de la sierra piurana) ───────────── */
+const PIEL = [0x8d5a3b, 0x7a4b30, 0xa06a48, 0x6e4329];
+function persona({ mujer = false, poncho = 0x8a2a24, falda = 0x3a6aa8, saco = false } = {}) {
+  const g = new THREE.Group(), piel = PIEL[Math.floor(azar() * PIEL.length)];
+  const piernaI = caja(.22, .8, .22, 0x2a2a2a), piernaD = piernaI.clone(); piernaI.position.set(-.13, .4, 0); piernaD.position.set(.13, .4, 0);
+  const cuerpo = mujer ? new THREE.Mesh(new THREE.ConeGeometry(.55, .95, 8), mat(falda)) : new THREE.Mesh(new THREE.ConeGeometry(.5, .9, 6), mat(poncho));
+  cuerpo.position.y = mujer ? .72 : 1.2;
+  const torso = caja(.5, .55, .3, mujer ? 0xf2efe8 : 0xf2efe8); torso.position.y = mujer ? 1.35 : 1.35;
+  const manta = mujer ? new THREE.Mesh(new THREE.ConeGeometry(.42, .5, 6), mat(poncho)) : null; if (manta) manta.position.y = 1.42;
+  const cabeza = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 6), mat(piel)); cabeza.position.y = 1.85;
+  const ala = cil(.48, .48, .04, 0xe2cf98, 12); ala.position.y = 2.02; const copa = cil(.2, .24, .22, 0xe2cf98, 10); copa.position.y = 2.14; const cinta = cil(.245, .245, .05, 0x222222, 10); cinta.position.y = 2.07;
+  g.add(piernaI, piernaD, cuerpo, torso, cabeza, ala, copa, cinta); manta && g.add(manta);
+  if (mujer) { const t = cil(.04, .04, .7, 0x111111, 4); t.position.set(0, 1.5, -.15); t.rotation.x = .15; g.add(t); }
+  if (saco) { const s = caja(.45, .6, .3, 0xb59a6a); s.position.set(0, 1.5, -.3); g.add(s); }
+  g.traverse(o => o.castShadow = true); g.userData.piernas = [piernaI, piernaD]; return g;
+}
+const animarPasos = (o, t, vel) => { const [a, b] = o.userData.piernas, s = Math.sin(t * 9) * Math.min(vel, 1) * .5; a.rotation.x = s; b.rotation.x = -s; };
+
+/* ───────────── economía ───────────── */
+const ITEMS = {
+  cafe: { n: 'Café Limphoria', u: 'kg', i: '☕', p: 22, kg: 1 }, queso_f: { n: 'Queso fresco', u: 'u', i: '🧀', p: 8, kg: .5 }, queso_m: { n: 'Queso mantecoso', u: 'u', i: '🧈', p: 12, kg: .5 },
+  quesillo: { n: 'Quesillo', u: 'u', i: '🥛', p: 6, kg: .4 }, pan: { n: 'Pan de piso (6)', u: 'bolsa', i: '🍞', p: 3, kg: .4 }, bizcocho: { n: 'Bizcochos', u: 'bolsa', i: '🥐', p: 4, kg: .3 },
+  gaseosa: { n: 'Gaseosa', u: 'u', i: '🥤', p: 3, kg: .6 }, velas: { n: 'Velas', u: 'paq', i: '🕯️', p: 2, kg: .2 }, arroz: { n: 'Arroz', u: 'kg', i: '🍚', p: 4, kg: 1 },
+  platano: { n: 'Plátano', u: 'mano', i: '🍌', p: 2, kg: 1 }, naranja: { n: 'Naranjas', u: 'docena', i: '🍊', p: 4, kg: 2 }, chirimoya: { n: 'Chirimoya', u: 'u', i: '🍈', p: 4, kg: .6 },
+  panela: { n: 'Panela', u: 'atado', i: '🟫', p: 5, kg: 1 }, rompope: { n: 'Rompope de Canchaque', u: 'botella', i: '🍶', p: 15, kg: 1 }, taza: { n: 'Taza de café Limphoria', u: 'u', i: '☕', p: 4, kg: 0 },
+};
+const LUGAR_TIENDA = {
+  queseria: { oficio: 'Quesería', vende: ['queso_f', 'queso_m', 'quesillo'], compra: ['cafe', 'panela'], trueque: [['cafe', 1, 'queso_m', 2]], dialogo: ['Buenos días, joven. El mantecoso está recién hechito.', '¿Va a llevar quesito? De aquí no hay otro igual.'], humor: .7 },
+  panaderia: { oficio: 'Panadería', vende: ['pan', 'bizcocho'], compra: ['panela'], trueque: [['panela', 1, 'pan', 2]], dialogo: ['El pan de piso sale calientito a las seis, ¿ya probó?', 'Pase nomás, con confianza.'], humor: .8 },
+  cafeteria: { oficio: 'Cafetería Limphoria', vende: ['taza', 'cafe'], compra: ['cafe'], trueque: [], dialogo: ['Bienvenido a Limphoria. Del descanso profundo a la energía que transforma la rutina.', 'Este café nace aquicito, en las laderas de Lalaquiz.'], humor: .9 },
+  bodega: { oficio: 'Bodega', vende: ['gaseosa', 'velas', 'arroz'], compra: ['cafe', 'naranja'], trueque: [['cafe', 1, 'arroz', 5]], dialogo: ['¿Qué le falta, caserito?', 'Hay velas pa la fiesta del Carmen, no se olvide.'], humor: .5 },
+  frutas: { oficio: 'Puesto de frutas', vende: ['platano', 'naranja', 'chirimoya'], compra: ['cafe', 'pan'], trueque: [['pan', 1, 'naranja', 1]], dialogo: ['Chirimoya bien dulcecita, de la bajada del río.', 'Las naranjas de Ullma son las mejores, oiga.'], humor: .6 },
+  panela: { oficio: 'Puesto de panela', vende: ['panela', 'rompope'], compra: ['cafe', 'queso_f'], trueque: [['cafe', 1, 'panela', 3], ['queso_f', 1, 'panela', 1]], dialogo: ['La panela es del trapiche de mi compadre, puro jugo de caña.', '¿Me cambia su cafecito por panela? Le hago buen trato.'], humor: .6 },
+};
+const NOMBRES = [['Don Eusebio', 'Arriero', 0], ['Doña Rosa', 'Quesera', 1], ['Don Faustino', 'Caficultor', 0], ['Doña Celinda', 'Vendedora de panela', 1], ['Don Aurelio', 'Caficultor', 0], ['Doña Herminia', 'Tejedora de ponchos', 1], ['Juanito', 'Escolar', 0], ['Don Teodoro', 'Trapichero', 0], ['Doña Nelly', 'Frutera', 1], ['Don Wilmer', 'Mototaxista', 0], ['Doña Fidelia', 'Caficultora', 1], ['Don Segundo', 'Rezador', 0], ['Doña Maruja', 'Comerciante', 1], ['Don Policarpo', 'Ganadero', 0]];
+const LINEAS = ['Buenas, buenas. ¿De dónde nos visita?', 'Arriba en la cumbre las nubes se tocan con la mano, dicen.', 'Este año la cosecha ha venido buena, gracias a Dios.', 'En septiembre es la fiesta de la Virgen del Carmen, venga nomás.', 'Cuidado en la bajada al río, que resbala.', 'El café se seca tres días en el tendal, si el sol acompaña.', 'Usted vino en esa avioneta, ¿no? Qué bonito se ha de ver todo de arriba.'];
+const COMERCIA = [['cafe', 'panela'], ['queso_f', 'chirimoya'], ['panela', 'platano'], ['cafe', 'queso_f']];
+
+const estadoInicial = () => ({ dinero: 50, inv: { cafe: 2 }, rep: 50, hora: 7.2, modo: 'avion', pos: null, encargos: {}, logros: {} });
+let E; try { E = JSON.parse(localStorage.getItem('limphoria-juego')) || estadoInicial(); } catch { E = estadoInicial(); }
+const guardar = () => { try { localStorage.setItem('limphoria-juego', JSON.stringify(E)); } catch {} };
+const agregar = (id, q) => { E.inv[id] = (E.inv[id] || 0) + q; if (E.inv[id] <= 0) delete E.inv[id]; };
+const fmt = n => 'S/ ' + n.toFixed(2);
+const factorPrecio = () => (E.hora >= 6 && E.hora < 10 ? .88 : 1) * (E.rep >= 70 ? .9 : E.rep < 30 ? 1.15 : 1);
+
+const ENCARGOS = [
+  { id: 'aterriza', t: 'Aterriza en la pista de Tunal' },
+  { id: 'queso', t: 'Compra queso mantecoso en la quesería' },
+  { id: 'trueque', t: 'Cambia café por panela con alguien del pueblo' },
+  { id: 'cumbre', t: 'Sube a pie hasta la cruz de la cumbre' },
+  { id: 'nubes', t: 'Vuela a través de las nubes de las cumbres' },
+];
+const cumplir = id => { if (E.encargos[id]) return; E.encargos[id] = true; E.rep = clamp(E.rep + 4, 0, 100); toast('Encargo cumplido', ENCARGOS.find(e => e.id === id).t); pintarEncargos(); guardar(); };
+const logro = (id, t) => { if (E.logros[id]) return; E.logros[id] = true; setTimeout(() => toast('Logro', t), 1200); guardar(); };
+function pintarEncargos() { $('#encargos').innerHTML = '<li class="t">Encargos</li>' + ENCARGOS.map(e => `<li class="${E.encargos[e.id] ? 'hecho' : ''}">${e.t}</li>`).join(''); }
+let toastT; function toast(a, b) { const t = $('#toast'); t.innerHTML = `<small>${a}</small><b>${b}</b>`; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); }
+
+/* NPC del pueblo */
+const NPCS = NOMBRES.map(([nombre, oficio, mujer], i) => {
+  const o = persona({ mujer: !!mujer, poncho: [0x8a2a24, 0x5a2a1a, 0x7a3a2a, 0x3a3a5a, 0x6a1a1a][i % 5], falda: [0x2f6db0, 0xb02f5a, 0x2fa06a, 0xd08a2a][i % 4], saco: oficio.startsWith('Caficult') });
+  const a = azar() * 6.28, r = 10 + azar() * 70, casa = new THREE.Vector3(PUEBLO.x + Math.sin(a) * r, 0, PUEBLO.z + Math.cos(a) * r);
+  ponerEn(o, casa.x, casa.z);
+  const etiqueta = new THREE.Sprite(new THREE.SpriteMaterial({ map: cartel(nombre, 512, 96, 'rgba(10,10,10,0.6)'), depthTest: false })); etiqueta.scale.set(3.2, .6, 1); etiqueta.position.y = 2.7; etiqueta.visible = false; o.add(etiqueta);
+  const com = i % 3 === 0 ? COMERCIA[(i / 3) % COMERCIA.length] : null;
+  return { o, nombre, oficio, casa, dest: casa.clone(), etiqueta, comercio: com, humor: .4 + azar() * .5, espera: azar() * 5 };
+});
+// arriero con burro hacia la pista y niños en la plaza ya están en la lista; fauna:
+const FAUNA = [];
+function animal(tipo) {
+  const g = new THREE.Group(); let alto = 1;
+  if (tipo === 'vaca') { const c = caja(2, 1.1, .9, azar() < .5 ? 0x6a4a3a : 0xe8e0d0); c.position.y = 1.2; const h = caja(.6, .6, .6, 0x5a3a2a); h.position.set(1.2, 1.5, 0); g.add(c, h); for (const [x, z] of [[.7, .3], [.7, -.3], [-.7, .3], [-.7, -.3]]) { const p = caja(.2, .7, .2, 0x2a2a2a); p.position.set(x, .35, z); g.add(p); } }
+  if (tipo === 'burro') { const c = caja(1.4, .8, .6, 0x8a8478); c.position.y = 1; const h = caja(.5, .5, .4, 0x8a8478); h.position.set(.9, 1.45, 0); const o1 = caja(.08, .4, .1, 0x8a8478); o1.position.set(.95, 1.85, .12); const al = caja(.8, .5, .8, 0xb59a6a); al.position.y = 1.5; g.add(c, h, o1, al); for (const [x, z] of [[.5, .2], [.5, -.2], [-.5, .2], [-.5, -.2]]) { const p = caja(.14, .6, .14, 0x4a4a4a); p.position.set(x, .3, z); g.add(p); } }
+  if (tipo === 'perro') { const c = caja(.8, .35, .3, 0xc8a070); c.position.y = .45; const h = caja(.3, .3, .3, 0xc8a070); h.position.set(.5, .65, 0); g.add(c, h); alto = .5; }
+  if (tipo === 'gallina') { const c = new THREE.Mesh(new THREE.SphereGeometry(.22, 6, 5), mat(azar() < .5 ? 0xf2efe8 : 0x8a4a2a)); c.position.y = .3; const cr = caja(.06, .1, .1, 0xc02a2a); cr.position.set(.18, .5, 0); g.add(c, cr); alto = .3; }
+  g.traverse(o => o.castShadow = true); return { g, tipo, alto };
+}
+for (const [tipo, n, rmin, rmax] of [['vaca', 6, 120, 320], ['burro', 4, 60, 260], ['perro', 4, 10, 80], ['gallina', 10, 15, 90]]) for (let i = 0; i < n; i++) {
+  const a = animal(tipo), ang = azar() * 6.28, r = rmin + azar() * (rmax - rmin), x = PUEBLO.x + Math.sin(ang) * r, z = PUEBLO.z + Math.cos(ang) * r;
+  ponerEn(a.g, x, z); FAUNA.push({ ...a, base: new THREE.Vector3(x, 0, z), dest: new THREE.Vector3(x, 0, z), vel: tipo === 'gallina' ? 1.2 : tipo === 'perro' ? 2.5 : .8, espera: azar() * 6 });
+}
+// gavilanes planeando sobre las crestas y loros
+const AVES = [];
+for (let i = 0; i < 10; i++) {
+  const g = new THREE.Group(), a1 = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .5), mat(0x3a2a1a, { side: THREE.DoubleSide })), a2 = a1.clone(); a1.position.x = -.8; a2.position.x = .8; g.add(a1, a2);
+  const cx = (azar() * 2 - 1) * 4000, cz = (azar() * 2 - 1) * 4000; escena.add(g); AVES.push({ g, a1, a2, cx, cz, r: 60 + azar() * 140, h: altura(cx, cz) + 120 + azar() * 200, f: azar() * 6.28, v: .15 + azar() * .15 });
+}
+
+/* ───────────── jugador ───────────── */
+const jugador = persona({ poncho: 0x7a1e1e }); escena.add(jugador);
+const J = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, suelo: true, agachado: false, aliento: 1, primera: false };
+const camAng = { yaw: Math.PI, pitch: .25, dist: 6.5 };
+
+/* ───────────── avioneta ───────────── */
+const avion = new THREE.Group();
+{
+  const blanco = 0xf2f2ee, oro = 0xd9b46a;
+  const fus = caja(1.3, 1.3, 7, blanco); fus.position.set(0, 1.6, 0);
+  const cola = caja(.8, .8, 2.4, blanco); cola.position.set(0, 1.8, -4.4);
+  const franja = caja(1.32, .25, 8, oro); franja.position.set(0, 1.45, -.4);
+  const ala = caja(11, .18, 1.6, blanco); ala.position.set(0, 2.35, .6);
+  const est = caja(3.4, .12, .9, blanco); est.position.set(0, 1.95, -5.2);
+  const tim = caja(.12, 1.4, 1, blanco); tim.position.set(0, 2.6, -5.3);
+  const cabina = caja(1.15, .7, 1.6, 0x26323a); cabina.position.set(0, 2.45, 1.2);
+  const nariz = caja(1, 1, .6, 0x333333); nariz.position.set(0, 1.6, 3.75);
+  const helice = new THREE.Group(); const pala = caja(2.4, .18, .06, 0x222222); helice.add(pala); helice.position.set(0, 1.6, 4.1);
+  const ruedas = []; for (const [x, z] of [[-1.1, .6], [1.1, .6], [0, 3.2]]) { const r = cil(.28, .28, .2, 0x111111, 10); r.rotation.z = Math.PI / 2; r.position.set(x, .3, z); ruedas.push(r); const p = caja(.08, .8, .08, 0x666666); p.position.set(x, .7, z); avion.add(p); }
+  const marca = new THREE.Mesh(new THREE.PlaneGeometry(3.2, .5), new THREE.MeshBasicMaterial({ map: cartel('LIMPHORIA', 512, 80, '#f2f2ee', '#0d0d0d') }));
+  const marca2 = marca.clone(); marca.position.set(.66, 2.05, -1); marca.rotation.y = Math.PI / 2; marca2.position.set(-.66, 2.05, -1); marca2.rotation.y = -Math.PI / 2;
+  avion.add(fus, cola, franja, ala, est, tim, cabina, nariz, helice, ...ruedas, marca, marca2); avion.traverse(o => o.castShadow = true);
+  avion.userData.helice = helice; escena.add(avion);
+}
+const A = { vel: 0, acel: 0, enSuelo: true, caida: 0, cam: 0 };
+const fwd = new THREE.Vector3(), arriba = new THREE.Vector3(), derecha = new THREE.Vector3();
+function avionEnPista() {
+  const x = PISTA.x - Math.cos(PISTA.ang) * (PISTA.largo / 2 - 30), z = PISTA.z - Math.sin(PISTA.ang) * (PISTA.largo / 2 - 30);
+  avion.position.set(x, altura(x, z), z); avion.quaternion.setFromEuler(new THREE.Euler(0, Math.PI / 2 - PISTA.ang, 0)); A.vel = 0; A.acel = 0; A.enSuelo = true; A.caida = 0;
+}
+
+/* ───────────── entrada (teclado, mouse, táctil, gamepad) ───────────── */
+const T = {}; const pulsado = k => !!T[k];
+addEventListener('keydown', e => { if (e.repeat) return; T[e.code] = true; tecla(e.code); }); addEventListener('keyup', e => T[e.code] = false);
+let arrastre = null;
+$('#lienzo').addEventListener('pointerdown', e => { if (!jugando) return; if (TACTIL && e.clientX < innerWidth * .45) return; arrastre = { id: e.pointerId, x: e.clientX, y: e.clientY }; if (!TACTIL && !document.pointerLockElement && E.modo === 'pie') $('#lienzo').requestPointerLock?.(); });
+addEventListener('pointermove', e => { if (document.pointerLockElement) { mirar(e.movementX, e.movementY); return; } if (!arrastre || e.pointerId !== arrastre.id) return; mirar(e.clientX - arrastre.x, e.clientY - arrastre.y); arrastre.x = e.clientX; arrastre.y = e.clientY; });
+addEventListener('pointerup', e => { if (arrastre && e.pointerId === arrastre.id) arrastre = null; });
+addEventListener('wheel', e => { camAng.dist = clamp(camAng.dist + e.deltaY * .01, 3, 14); }, { passive: true });
+function mirar(dx, dy) { camAng.yaw -= dx * .0045; camAng.pitch = clamp(camAng.pitch + dy * .0035, -.6, 1.2); }
+// joystick
+const JOY = { x: 0, y: 0, id: null };
+{
+  const j = $('#joy'), p = j.querySelector('i');
+  j.addEventListener('pointerdown', e => { JOY.id = e.pointerId; j.setPointerCapture(e.pointerId); mover(e); });
+  j.addEventListener('pointermove', e => e.pointerId === JOY.id && mover(e));
+  const soltar = () => { JOY.id = null; JOY.x = JOY.y = 0; p.style.transform = ''; };
+  j.addEventListener('pointerup', soltar); j.addEventListener('pointercancel', soltar);
+  function mover(e) { const r = j.getBoundingClientRect(), dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2), m = Math.min(1, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); JOY.x = Math.cos(a) * m; JOY.y = Math.sin(a) * m; p.style.transform = `translate(${JOY.x * 44}px,${JOY.y * 44}px)`; }
+}
+const BOT = {};
+document.querySelectorAll('#tactil button').forEach(b => {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); BOT[b.dataset.k] = true; navigator.vibrate?.(12); ({ salto: () => T.Space = true, agachar: () => tecla('KeyC'), usar: () => tecla('usar'), vista: () => tecla('KeyV'), inv: () => tecla('KeyI'), mapa: () => tecla('KeyM'), camara: () => tecla('KeyC') })[b.dataset.k]?.(); });
+  b.addEventListener('pointerup', () => { BOT[b.dataset.k] = false; if (b.dataset.k === 'salto') T.Space = false; });
+});
+$('#acelerador').addEventListener('input', e => A.acel = e.target.value / 100);
+
+function tecla(k) {
+  if (!jugando) return;
+  if (k === 'Escape') return cerrarPaneles();
+  if (k === 'KeyI') return abrir('#inventario', pintarInventario);
+  if (k === 'KeyM') return abrir('#mapa', pintarMapaGrande);
+  if (panelAbierto()) return;
+  if (E.modo === 'pie') {
+    if (k === 'KeyV') { J.primera = !J.primera; }
+    if (k === 'KeyC') { J.agachado = !J.agachado; }
+    if (k === 'KeyE' || k === 'usar') { const c = cercano(); if (c?.tipo === 'avion' && k === 'usar') return subir(); if (c && c.tipo !== 'avion') return conversar(c); }
+    if (k === 'KeyF' || k === 'usar') { if (avion.position.distanceTo(J.pos) < 7) subir(); }
+    if (k === 'KeyP') modoFoto = !modoFoto;
+  } else {
+    if (k === 'KeyC') A.cam = (A.cam + 1) % 2;
+    if (k === 'KeyF' || k === 'usar') { if (A.enSuelo && A.vel < 2) bajar(); else aviso('Detén la avioneta en tierra para bajar', 1600); }
+  }
+}
+let modoFoto = false;
+
+/* ───────────── subir y bajar ───────────── */
+function subir() { E.modo = 'avion'; jugador.visible = false; $('#vuelo').hidden = false; $('#tactil').classList.add('vuelo'); document.exitPointerLock?.(); aviso('Shift acelera · W/S cabeceo · A/D alabeo', 2600); }
+function bajar() {
+  E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('vuelo'); A.acel = 0; $('#acelerador').value = 0;
+  derecha.set(1, 0, 0).applyQuaternion(avion.quaternion); J.pos.copy(avion.position).addScaledVector(derecha, -3); J.pos.y = altura(J.pos.x, J.pos.z); J.vel.set(0, 0, 0);
+  if (enPista(avion.position.x, avion.position.z)) cumplir('aterriza');
+}
+
+/* ───────────── comercio ───────────── */
+let socio = null;
+function cercano() {
+  let best = null, bd = 4.2;
+  for (const t of TIENDAS) { const d = Math.hypot(t.pos.x - J.pos.x, t.pos.z - J.pos.z); if (d < bd) { bd = d; best = { tipo: 'tienda', t }; } }
+  for (const n of NPCS) { const d = Math.hypot(n.o.position.x - J.pos.x, n.o.position.z - J.pos.z); if (d < bd) { bd = d; best = { tipo: 'npc', n }; } }
+  if (!best && avion.position.distanceTo(J.pos) < 7) best = { tipo: 'avion' };
+  return best;
+}
+function conversar(c) {
+  if (c.tipo === 'tienda') { const L = LUGAR_TIENDA[c.t.id]; socio = { nombre: c.t.nombre, oficio: L.oficio, vende: L.vende, compra: L.compra, trueque: L.trueque, dialogo: L.dialogo[Math.floor(azar() * L.dialogo.length)], humor: L.humor, id: c.t.id }; }
+  else { const n = c.n; n.o.lookAt(J.pos.x, n.o.position.y, J.pos.z);
+    socio = n.comercio ? { nombre: n.nombre, oficio: n.oficio + ' · comercia', vende: [n.comercio[1]], compra: [n.comercio[0]], trueque: [[n.comercio[0], 1, n.comercio[1], n.comercio[1] === 'panela' ? 3 : 2]], dialogo: LINEAS[Math.floor(azar() * LINEAS.length)] + ' ¿Hacemos un trato?', humor: n.humor, id: 'npc' }
+      : { nombre: n.nombre, oficio: n.oficio, vende: [], compra: [], trueque: [], dialogo: LINEAS[Math.floor(azar() * LINEAS.length)], humor: n.humor, id: 'npc' }; }
+  abrir('#tienda', pintarTienda);
+}
+const ofertas = {};
+function pintarTienda(msg = '') {
+  const s = socio, f = factorPrecio();
+  $('#t-nombre').textContent = s.nombre; $('#t-oficio').textContent = s.oficio; $('#t-dialogo').textContent = '«' + s.dialogo + '»';
+  $('#t-vende').innerHTML = s.vende.map(id => { const it = ITEMS[id], p = ofertas[id] ?? it.p * f; return `<li><span>${it.i} ${it.n}</span><em>${fmt(p)}</em><button data-comprar="${id}">Comprar</button><button class="reg" data-regatear="${id}">Regatear</button></li>`; }).join('') || '<li><span>Hoy no vende nada.</span></li>';
+  $('#t-compra').innerHTML = s.compra.map(id => { const it = ITEMS[id], p = it.p * .8 / f; return `<li><span>${it.i} ${it.n} <small>(tienes ${E.inv[id] || 0})</small></span><em>${fmt(p)}</em><button data-vender="${id}" ${E.inv[id] ? '' : 'disabled'}>Vender</button></li>`; }).join('') || '<li><span>No compra nada.</span></li>';
+  $('#t-trueque-sec').hidden = !s.trueque.length;
+  $('#t-trueque').innerHTML = s.trueque.map(([a, qa, b, qb], i) => `<li><span>${qa} ${ITEMS[a].u} ${ITEMS[a].i} ${ITEMS[a].n} → ${qb} ${ITEMS[b].i} ${ITEMS[b].n}</span><button data-trueque="${i}" ${(E.inv[a] || 0) >= qa ? '' : 'disabled'}>Cambiar</button></li>`).join('');
+  $('#t-msg').textContent = msg; $('#t-rep').textContent = E.rep;
+  $('#t-hora-mercado').textContent = E.hora >= 6 && E.hora < 10 ? 'Mercado de la mañana: mejores precios' : '';
+}
+$('#tienda').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !socio) return; const f = factorPrecio();
+  if (b.dataset.comprar) { const id = b.dataset.comprar, p = ofertas[id] ?? ITEMS[id].p * f; if (E.dinero < p) return pintarTienda('No te alcanza la plata.'); E.dinero -= p; agregar(id, 1); delete ofertas[id]; E.rep = clamp(E.rep + 1, 0, 100); if (id === 'queso_m') cumplir('queso'); actualizarHUD(); guardar(); return pintarTienda(`Compraste ${ITEMS[id].n}. ¡Gracias, vuelva pronto!`); }
+  if (b.dataset.vender) { const id = b.dataset.vender, p = ITEMS[id].p * .8 / f; agregar(id, -1); E.dinero += p; actualizarHUD(); guardar(); return pintarTienda(`Vendiste ${ITEMS[id].n} por ${fmt(p)}.`); }
+  if (b.dataset.trueque) { const [a, qa, c, qc] = socio.trueque[+b.dataset.trueque]; agregar(a, -qa); agregar(c, qc); E.rep = clamp(E.rep + 2, 0, 100); if ((a === 'cafe' && c === 'panela')) cumplir('trueque'); guardar(); return pintarTienda(`Trato hecho: ${qc} ${ITEMS[c].n} por tu ${ITEMS[a].n}.`); }
+  if (b.dataset.regatear) {
+    const id = b.dataset.regatear, base = ITEMS[id].p * f, actual = ofertas[id] ?? base, propuesta = actual * .82, tolerancia = .1 + socio.humor * .15;
+    if (propuesta >= base * (1 - tolerancia)) { ofertas[id] = propuesta; return pintarTienda(`«Ya, ya, por ser usted: ${fmt(propuesta)}.»`); }
+    if (propuesta >= base * .62) { ofertas[id] = (propuesta + actual) / 2; return pintarTienda(`«Ni pa usted ni pa mí: ${fmt(ofertas[id])}, ¿le parece?»`); }
+    E.rep = clamp(E.rep - 5, 0, 100); guardar(); return pintarTienda('«¡Ay, no, eso ya es abuso!» Se ofendió un poquito (−5 de reputación).');
+  }
+});
+function pintarInventario() {
+  const ids = Object.keys(E.inv);
+  $('#inv-lista').innerHTML = ids.length ? ids.map(id => `<li><i>${ITEMS[id].i}</i><b>${ITEMS[id].n}</b><span>${E.inv[id]} ${ITEMS[id].u} · ${fmt(ITEMS[id].p * E.inv[id])}</span></li>`).join('') : '<li>Tu alforja está vacía.</li>';
+  $('#inv-peso').textContent = ids.reduce((s, id) => s + ITEMS[id].kg * E.inv[id], 0).toFixed(1); $('#inv-valor').textContent = fmt(ids.reduce((s, id) => s + ITEMS[id].p * E.inv[id], 0));
+}
+const panelAbierto = () => [...document.querySelectorAll('.panel')].some(p => !p.hidden);
+function abrir(sel, pintar) { if (!$(sel).hidden) return cerrarPaneles(); cerrarPaneles(); pintar(); $(sel).hidden = false; document.exitPointerLock?.(); }
+function cerrarPaneles() { document.querySelectorAll('.panel').forEach(p => p.hidden = true); }
+document.querySelectorAll('[data-cerrar]').forEach(b => b.addEventListener('click', cerrarPaneles));
+
+/* ───────────── mapas ───────────── */
+const relieve = document.createElement('canvas'); relieve.width = relieve.height = N;
+{
+  const g = relieve.getContext('2d'), d = g.createImageData(N, N);
+  for (let i = 0; i < N * N; i++) { const h = ALT[i], s = clamp((ALT[i] - (ALT[i + 1] ?? h)) * .06 + .5, 0, 1), t = (h - META.min) / (META.max - META.min);
+    const r = RIO[i] > .35; d.data.set(r ? [70, 130, 170, 255] : [40 + t * 120 * s + 30 * s, 70 + t * 90 * s + 40 * s, 40 + t * 50 * s + 10 * s, 255], i * 4); }
+  g.putImageData(d, 0, 0);
+}
+const aMapa = (x, z, W) => [(x + MITAD) / META.tamano_m * W, (z + MITAD) / META.tamano_m * W];
+function dibujarMapa(cv, zoom) {
+  const g = cv.getContext('2d'), W = cv.width, yo = E.modo === 'avion' ? avion.position : J.pos;
+  g.save(); g.fillStyle = '#111'; g.fillRect(0, 0, W, W);
+  if (zoom) { const esc = W / (2400 / CELDA); g.translate(W / 2, W / 2); g.scale(esc, esc); g.translate(-(yo.x + MITAD) / CELDA, -(yo.z + MITAD) / CELDA); g.drawImage(relieve, 0, 0); g.restore(); g.save(); }
+  else g.drawImage(relieve, 0, 0, W, W);
+  const pto = (x, z, c, r, t) => { let [px, py] = aMapa(x, z, W); if (zoom) { px = W / 2 + (x - yo.x) / 2400 * W; py = W / 2 + (z - yo.z) / 2400 * W; } g.fillStyle = c; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); if (t) { g.fillStyle = '#f4f4f2'; g.font = '500 13px Jost'; g.fillText(t, px + r + 3, py + 4); } };
+  pto(PUEBLO.x, PUEBLO.z, '#d9b46a', zoom ? 4 : 6, !zoom && 'Tunal'); pto(PISTA.x, PISTA.z, '#f4f4f2', zoom ? 3 : 5, !zoom && 'Pista'); pto(CUMBRE.x, CUMBRE.z, '#e8e0d0', zoom ? 3 : 5, !zoom && `Cumbre ${Math.round(CUMBRE.y)} m`);
+  let [px, py] = zoom ? [W / 2, W / 2] : aMapa(yo.x, yo.z, W); const dir = E.modo === 'avion' ? fwd : new THREE.Vector3(Math.sin(J.yaw), 0, Math.cos(J.yaw)), a = Math.atan2(dir.x, -dir.z);
+  g.translate(px, py); g.rotate(a); g.fillStyle = '#ff5a3c'; g.beginPath(); g.moveTo(0, -8); g.lineTo(5, 6); g.lineTo(-5, 6); g.fill(); g.restore();
+}
+function pintarMapaGrande() { dibujarMapa($('#mapa-grande'), false); }
+
+/* ───────────── HUD ───────────── */
+let avisoT;
+function aviso(t, ms) { const a = $('#aviso'); a.textContent = t; a.hidden = false; clearTimeout(avisoT); if (ms) avisoT = setTimeout(() => a.hidden = true, ms); }
+const nombreZona = (x, z, h) => { const dp = Math.hypot(x - PUEBLO.x, z - PUEBLO.z); if (dp < 260) return 'Tunal'; if (enPista(x, z)) return 'Pista de Tunal'; if (h > 2450) return 'Pajonal de las cumbres'; if (h > 1900) return 'Bosque de neblina'; if (h > 900) return 'Cafetales de Lalaquiz'; return 'Valle del río'; };
+function actualizarHUD() {
+  const yo = E.modo === 'avion' ? avion.position : J.pos, hh = Math.floor(E.hora), mm = Math.floor((E.hora - hh) * 60);
+  $('#dinero').textContent = fmt(E.dinero); $('#hora').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  $('#altitud').textContent = `${Math.round(yo.y).toLocaleString('es-PE')} m`; $('#zona').textContent = nombreZona(yo.x, yo.z, altura(yo.x, yo.z));
+}
+
+/* ───────────── día y noche ───────────── */
+const solDir = new THREE.Vector3();
+function cielos() {
+  const t = (E.hora - 6) / 12 * Math.PI, elev = Math.sin(t) * 1.2 - .05, az = -1.1 + (E.hora - 6) / 12 * 1.4;
+  solDir.setFromSphericalCoords(1, Math.PI / 2 - elev, az); su.sunPosition.value.copy(solDir);
+  const dia = clamp(elev * 3 + .3, 0, 1), dorado = clamp(1 - Math.abs(elev - .12) * 6, 0, 1);
+  sol.intensity = 3.2 * clamp(elev * 4, 0, 1); sol.color.setRGB(1, lerp(.95, .72, dorado), lerp(.86, .5, dorado));
+  hemi.intensity = .25 + 1.15 * dia; renderer.toneMappingExposure = lerp(.28, .78, dia);
+  escena.fog.color.setRGB(lerp(.05, .66, dia) + dorado * .1, lerp(.06, .76, dia), lerp(.1, .84, dia) - dorado * .05);
+  const luz = new THREE.Color().setRGB(lerp(.25, 1, dia), lerp(.27, lerp(1, .85, dorado), dia), lerp(.35, lerp(1, .78, dorado), dia));
+  nubesAltas.malla.material.uniforms.uLuz.value.copy(luz); marNubes.malla.material.uniforms.uLuz.value.copy(luz);
+  marNubes.malla.material.uniforms.uOpac.value = clamp(1 - (E.hora - 8) / 2.5, 0, 1) + clamp((E.hora - 18.5) / 2, 0, .6);
+  for (const l of LUCES) l.material.color.setHex(dia < .35 ? 0xffc46a : 0x332a10);
+}
+
+/* ───────────── bucle ───────────── */
+let jugando = false, ultimo = performance.now(), fpsProm = 60, tAcum = 0, tGuardar = 0, tiempo = 0;
+const reloj = new THREE.Vector3(), tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
+const objetivoCam = new THREE.Vector3();
+
+function pasoJugador(dt) {
+  const kx = (pulsado('KeyD') ? 1 : 0) - (pulsado('KeyA') ? 1 : 0) + JOY.x, kz = (pulsado('KeyW') ? 1 : 0) - (pulsado('KeyS') ? 1 : 0) - JOY.y;
+  const m = Math.min(1, Math.hypot(kx, kz)), corre = (pulsado('ShiftLeft') || pulsado('ShiftRight') || Math.hypot(JOY.x, JOY.y) > .92) && !J.agachado && J.aliento > .05;
+  const alto = J.pos.y > 2000;
+  let v = J.agachado ? 2.2 : corre ? 8.5 : 4.4;
+  if (m > .1) {
+    const ang = camAng.yaw + Math.atan2(-kx, kz) + Math.PI; const dx = Math.sin(ang), dz = Math.cos(ang);
+    const sube = (altura(J.pos.x + dx * 1.5, J.pos.z + dz * 1.5) - altura(J.pos.x, J.pos.z)) / 1.5; v *= clamp(1 - Math.max(0, sube) * .9, .35, 1.1);
+    J.vel.x = lerp(J.vel.x, dx * v * m, 1 - Math.exp(-dt * 10)); J.vel.z = lerp(J.vel.z, dz * v * m, 1 - Math.exp(-dt * 10));
+    J.yaw = Math.atan2(J.vel.x, J.vel.z);
+  } else { J.vel.x *= Math.exp(-dt * 12); J.vel.z *= Math.exp(-dt * 12); }
+  J.aliento = clamp(J.aliento + (corre && m > .1 ? -(alto ? .22 : .1) : .12) * dt, 0, 1); $('#aliento').classList.toggle('ver', J.aliento < .98); $('#aliento i').style.width = J.aliento * 100 + '%';
+  // pendiente > 45°: se resbala
+  const sl = pendiente(J.pos.x, J.pos.z); if (sl > .78 && J.suelo) { const e = 2, gx = altura(J.pos.x + e, J.pos.z) - altura(J.pos.x - e, J.pos.z), gz = altura(J.pos.x, J.pos.z + e) - altura(J.pos.x, J.pos.z - e); J.vel.x -= gx * 2 * dt * 6; J.vel.z -= gz * 2 * dt * 6; }
+  if (pulsado('Space') && J.suelo) { J.vel.y = 5.6; J.suelo = false; }
+  J.vel.y -= 18 * dt; J.pos.addScaledVector(J.vel, dt);
+  for (const c of COLISION) { const dx = J.pos.x - c.x, dz = J.pos.z - c.z, u = dx * c.c - dz * c.s, w = dx * c.s + dz * c.c; if (Math.abs(u) < c.w && Math.abs(w) < c.d) { const pu = c.w - Math.abs(u), pw = c.d - Math.abs(w); let nu = u, nw = w; if (pu < pw) nu = Math.sign(u) * c.w; else nw = Math.sign(w) * c.d; J.pos.x = c.x + nu * c.c + nw * c.s; J.pos.z = c.z - nu * c.s + nw * c.c; } }
+  if (avion.position.distanceTo(J.pos) < 3.5) { tmp.subVectors(J.pos, avion.position).setY(0).setLength(3.5); J.pos.x = avion.position.x + tmp.x; J.pos.z = avion.position.z + tmp.z; }
+  J.pos.x = clamp(J.pos.x, -MITAD + 70, MITAD - 70); J.pos.z = clamp(J.pos.z, -MITAD + 70, MITAD - 70);
+  const suelo = altura(J.pos.x, J.pos.z); if (J.pos.y <= suelo) { J.pos.y = suelo; J.vel.y = 0; J.suelo = true; }
+  jugador.position.copy(J.pos); jugador.rotation.y = J.yaw; jugador.scale.y = J.agachado ? .72 : 1; animarPasos(jugador, tiempo, Math.hypot(J.vel.x, J.vel.z) / 4);
+  if (Math.hypot(J.pos.x - CUMBRE.x, J.pos.z - CUMBRE.z) < 25) { cumplir('cumbre'); logro('cumbre', 'Altura sin límite'); }
+  // cámara
+  if (J.primera) { camara.position.set(J.pos.x, J.pos.y + (J.agachado ? 1.2 : 1.72), J.pos.z); camara.rotation.set(0, 0, 0); camara.quaternion.setFromEuler(new THREE.Euler(-camAng.pitch * .8, camAng.yaw + Math.PI, 0, 'YXZ')); jugador.visible = false; }
+  else {
+    jugador.visible = true; const d = camAng.dist, cy = Math.cos(camAng.pitch);
+    objetivoCam.set(J.pos.x + Math.sin(camAng.yaw) * d * cy, J.pos.y + 1.6 + Math.sin(camAng.pitch) * d, J.pos.z + Math.cos(camAng.yaw) * d * cy);
+    objetivoCam.y = Math.max(objetivoCam.y, altura(objetivoCam.x, objetivoCam.z) + .6); camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * 12)); camara.lookAt(J.pos.x, J.pos.y + 1.4, J.pos.z);
+  }
+  // indicaciones
+  const c = cercano(); if (c?.tipo === 'avion') aviso(TACTIL ? 'Toca «Usar» para subir a la avioneta' : 'Presiona F para subir a la avioneta'); else if (c) aviso((TACTIL ? 'Toca «Usar»' : 'E') + ' · ' + (c.tipo === 'tienda' ? c.t.nombre : c.n.nombre + (c.n.comercio ? ' · comercia' : ''))); else if (!$('#aviso').dataset.fijo) $('#aviso').hidden = true;
+}
+
+const g9 = 9.8, PERDIDA = 22;
+function pasoAvion(dt) {
+  // controles
+  let p = (pulsado('KeyS') ? 1 : 0) - (pulsado('KeyW') ? 1 : 0) + JOY.y, r = (pulsado('KeyA') ? 1 : 0) - (pulsado('KeyD') ? 1 : 0) - JOY.x, y = (pulsado('KeyQ') ? 1 : 0) - (pulsado('KeyE') ? 1 : 0) + (BOT.timonI ? 1 : 0) - (BOT.timonD ? 1 : 0);
+  const gp = navigator.getGamepads?.()[0]; if (gp) { p += gp.axes[1] || 0; r -= gp.axes[0] || 0; A.acel = clamp(A.acel + ((gp.buttons[7]?.value || 0) - (gp.buttons[6]?.value || 0)) * dt * .6, 0, 1); }
+  if (pulsado('ShiftLeft') || pulsado('ShiftRight')) A.acel = clamp(A.acel + dt * .45, 0, 1);
+  if (pulsado('ControlLeft') || pulsado('ControlRight')) A.acel = clamp(A.acel - dt * .45, 0, 1);
+  if (TACTIL) $('#acelerador').value = Math.round(A.acel * 100);
+  fwd.set(0, 0, 1).applyQuaternion(avion.quaternion); arriba.set(0, 1, 0).applyQuaternion(avion.quaternion); derecha.set(1, 0, 0).applyQuaternion(avion.quaternion);
+  const autoridad = clamp(A.vel / 30, 0, 1), pitchA = Math.asin(clamp(fwd.y, -1, 1));
+  // velocidad: empuje − arrastre − gravedad en la trayectoria
+  A.vel += (A.acel * 14 - .006 * A.vel * A.vel - g9 * Math.sin(pitchA) - (A.enSuelo ? (A.acel < .05 ? 4 : .6) : 0)) * dt; A.vel = Math.max(0, A.vel);
+  if (A.enSuelo) {
+    // rodaje: solo timón y levantar la nariz cuando hay velocidad
+    tmpQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (y + r * .6) * dt * .8 * clamp(A.vel / 8, .2, 1)); avion.quaternion.premultiply(tmpQ);
+    if (A.vel > 24 && p < 0) { tmpQ.setFromAxisAngle(derecha, -p * dt * .7); avion.quaternion.premultiply(tmpQ); }
+    if (A.vel > 30 && p <= 0 && fwd.y < .12) { tmpQ.setFromAxisAngle(derecha, -dt * .25); avion.quaternion.premultiply(tmpQ); } // rota solo al llegar a velocidad
+  } else {
+    tmpQ.setFromAxisAngle(derecha, -p * dt * 1.1 * autoridad); avion.quaternion.premultiply(tmpQ);
+    tmpQ.setFromAxisAngle(fwd, -r * dt * 1.2 * autoridad); avion.quaternion.premultiply(tmpQ);
+    // arcade amable: sin mando, las alas vuelven a nivel y la nariz no pasa de ~28°
+    if (Math.abs(r) < .1) { tmpQ.setFromAxisAngle(fwd, Math.asin(clamp(derecha.y, -1, 1)) * dt * 1.2); avion.quaternion.premultiply(tmpQ); }
+    if (fwd.y > .47 && p < 0) { tmpQ.setFromAxisAngle(derecha, dt * .9); avion.quaternion.premultiply(tmpQ); }
+    const alabeo = Math.asin(clamp(derecha.y, -1, 1)); // viraje coordinado
+    tmpQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (y * .5 + alabeo * 1.1) * dt * autoridad); avion.quaternion.premultiply(tmpQ);
+    // pérdida: si va lento la nariz cae
+    if (A.vel < PERDIDA) { tmpQ.setFromAxisAngle(derecha, dt * .7 * (1 - A.vel / PERDIDA)); avion.quaternion.premultiply(tmpQ); }
+    // turbulencia leve sobre las crestas
+    const sobre = avion.position.y - altura(avion.position.x, avion.position.z); if (sobre < 220 && A.vel > 20) { tmpQ.setFromAxisAngle(fwd, Math.sin(tiempo * 7.3) * .004); avion.quaternion.premultiply(tmpQ); }
+  }
+  avion.quaternion.normalize();
+  const sustento = clamp((A.vel - 14) / (PERDIDA + 8 - 14), 0, 1);
+  A.caida = A.enSuelo ? 0 : lerp(A.caida, (1 - sustento) * 16, 1 - Math.exp(-dt * 1.2));
+  avion.position.addScaledVector(fwd, A.vel * dt); avion.position.y -= A.caida * dt;
+  if (!A.enSuelo) avion.position.y += clamp((A.vel - 32) * .12, -2, 3) * dt; // exceso de sustentación
+  // suelo, aterrizaje y choque
+  const x = avion.position.x, z = avion.position.z, suelo = altura(x, z);
+  if (avion.position.y <= suelo) {
+    const vVert = -(fwd.y * A.vel - A.caida), alab = Math.abs(Math.asin(clamp(derecha.y, -1, 1))), plano = pendiente(x, z) < .15;
+    if (!A.enSuelo && (vVert > 6 || alab > .4 || fwd.y < -.22 || !plano || A.vel > 58)) return choque();
+    if (A.enSuelo && !plano && A.vel > 6) return choque();
+    if (!A.enSuelo) { aviso(enPista(x, z) ? 'Buen aterrizaje' : 'Aterrizaje fuera de pista', 1800); if (enPista(x, z)) logro('aterrizaje', 'Manos de piloto'); }
+    A.enSuelo = true; avion.position.y = suelo + (fwd.y > .02 && A.vel > 28 ? .9 : 0);
+    // nivelar sobre el terreno
+    const e = new THREE.Euler().setFromQuaternion(avion.quaternion, 'YXZ'); e.z = lerp(e.z, 0, 1 - Math.exp(-dt * 6)); e.x = Math.min(e.x, 0); if (A.vel < 24) e.x = lerp(e.x, 0, 1 - Math.exp(-dt * 4)); avion.quaternion.setFromEuler(e);
+  } else if (avion.position.y > suelo + .8) A.enSuelo = false;
+  if (Math.abs(x) > MITAD - 50 || Math.abs(z) > MITAD - 50) { aviso('Fin del territorio: da la vuelta', 1500); tmpQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), dt * 1.2); avion.quaternion.premultiply(tmpQ); }
+  avion.userData.helice.rotation.z += dt * (8 + A.acel * 60);
+  $('#vel').textContent = Math.round(A.vel * 3.6); $('#acel').style.width = A.acel * 100 + '%'; $('#perdida').hidden = !(A.vel < PERDIDA && !A.enSuelo);
+  if (avion.position.y > 2450) for (const n of nubesAltas.puntos) if (Math.hypot(n[0] - x, n[2] - z) < n[3] * .35 && Math.abs(n[1] - avion.position.y) < n[3] * .2) { cumplir('nubes'); logro('nubes', 'Tocaste las nubes'); break; }
+  // cámara de persecución o cabina
+  if (A.cam === 0) { tmp.copy(fwd).setY(0).normalize(); objetivoCam.copy(avion.position).addScaledVector(tmp, -16).add(new THREE.Vector3(0, 4.5, 0)); objetivoCam.y = Math.max(objetivoCam.y, altura(objetivoCam.x, objetivoCam.z) + 1); camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * 5)); camara.up.set(0, 1, 0).lerp(arriba, .35).normalize(); tmp.copy(avion.position).addScaledVector(fwd, 12); camara.lookAt(tmp); }
+  else { camara.position.copy(avion.position).addScaledVector(arriba, 2.6).addScaledVector(fwd, 1.1); camara.quaternion.copy(avion.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0))); }
+  if (A.enSuelo && A.vel < 2) aviso(TACTIL ? 'Toca «Bajar» para salir de la avioneta' : 'Presiona F para bajar');
+  else if (!A.enSuelo && /bajar/.test($('#aviso').textContent)) $('#aviso').hidden = true;
+}
+function choque() {
+  $('#fundido').style.opacity = 1; jugando = false; aviso('La avioneta se dañó. Volvemos a la pista.', 2200);
+  setTimeout(() => { avionEnPista(); E.modo = 'avion'; $('#fundido').style.opacity = 0; jugando = true; ultimo = performance.now(); }, 1400);
+}
+
+/* audio: motor y viento sintetizados */
+let AU = null;
+function audio() {
+  if (AU) return; const ac = new (window.AudioContext || window.webkitAudioContext)(); const motor = ac.createOscillator(), filtro = ac.createBiquadFilter(), gm = ac.createGain();
+  motor.type = 'sawtooth'; filtro.type = 'lowpass'; filtro.frequency.value = 500; gm.gain.value = 0; motor.connect(filtro).connect(gm).connect(ac.destination); motor.start();
+  const ruido = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const fuente = ac.createBufferSource(); fuente.buffer = ruido; fuente.loop = true; const fv = ac.createBiquadFilter(); fv.type = 'bandpass'; fv.frequency.value = 600; const gv = ac.createGain(); gv.gain.value = 0; fuente.connect(fv).connect(gv).connect(ac.destination); fuente.start();
+  AU = { ac, motor, gm, gv, fv };
+}
+function pasoAudio() { if (!AU) return; const en = E.modo === 'avion'; AU.motor.frequency.value = 45 + A.acel * 70 + A.vel * .4; AU.gm.gain.value = en ? .05 + A.acel * .07 : 0; AU.gv.gain.value = en ? Math.min(.12, A.vel / 600) : (J.pos.y > 2400 ? .05 : .015); AU.fv.frequency.value = 400 + A.vel * 8; }
+
+function npcs(dt) {
+  for (const n of NPCS) {
+    const o = n.o, d = Math.hypot(n.dest.x - o.position.x, n.dest.z - o.position.z);
+    if (d < 1) { n.espera -= dt; if (n.espera < 0) { const a = azar() * 6.28, r = 6 + azar() * 70; n.dest.set(PUEBLO.x + Math.sin(a) * r, 0, PUEBLO.z + Math.cos(a) * r); n.espera = 3 + azar() * 9; } animarPasos(o, tiempo, 0); }
+    else { const v = 1.3 * dt; o.position.x += (n.dest.x - o.position.x) / d * v; o.position.z += (n.dest.z - o.position.z) / d * v; o.rotation.y = Math.atan2(n.dest.x - o.position.x, n.dest.z - o.position.z); animarPasos(o, tiempo + n.humor * 9, 1); }
+    o.position.y = altura(o.position.x, o.position.z); n.etiqueta.visible = E.modo === 'pie' && o.position.distanceTo(J.pos) < 14;
+  }
+  for (const a of FAUNA) {
+    const g = a.g, d = Math.hypot(a.dest.x - g.position.x, a.dest.z - g.position.z);
+    if (a.tipo === 'perro' && E.modo === 'pie' && g.position.distanceTo(J.pos) < 30 && g.position.distanceTo(J.pos) > 3) a.dest.set(J.pos.x + 2, 0, J.pos.z + 2);
+    if (d < .6) { a.espera -= dt; if (a.espera < 0) { a.dest.set(a.base.x + (azar() * 2 - 1) * 25, 0, a.base.z + (azar() * 2 - 1) * 25); a.espera = 2 + azar() * 8; } }
+    else { const v = a.vel * dt; g.position.x += (a.dest.x - g.position.x) / d * v; g.position.z += (a.dest.z - g.position.z) / d * v; g.rotation.y = Math.atan2(a.dest.x - g.position.x, a.dest.z - g.position.z) - Math.PI / 2; }
+    g.position.y = altura(g.position.x, g.position.z);
+  }
+  for (const b of AVES) { b.f += b.v * dt; b.g.position.set(b.cx + Math.cos(b.f) * b.r, b.h + Math.sin(b.f * 2) * 6, b.cz + Math.sin(b.f) * b.r); b.g.rotation.set(0, -b.f, .35); const al = Math.sin(tiempo * 3 + b.f * 5) * .25; b.a1.rotation.z = al; b.a2.rotation.z = -al; }
+}
+
+function cuadro(ahora) {
+  requestAnimationFrame(cuadro);
+  const dt = Math.min(.05, (ahora - ultimo) / 1000); ultimo = ahora; tiempo += dt;
+  fpsProm = lerp(fpsProm, 1 / Math.max(dt, .001), .05);
+  if (jugando && !panelAbierto() && !modoFoto) {
+    E.hora = (E.hora + dt / 60) % 24; // 1 día = 24 minutos reales
+    if (E.modo === 'pie') pasoJugador(dt); else pasoAvion(dt);
+    npcs(dt); pasoAudio();
+    tAcum += dt; if (tAcum > .25) { tAcum = 0; actualizarHUD(); dibujarMapa($('#minimapa'), true); cielos(); }
+    tGuardar += dt; if (tGuardar > 5) { tGuardar = 0; E.pos = E.modo === 'pie' ? J.pos.toArray() : null; guardar(); }
+    // calidad automática
+    if (tiempo > 4 && fpsProm < 32 && ratio > .7) { ratio = Math.max(.7, ratio - .15); renderer.setPixelRatio(ratio); fpsProm = 45; }
+  } else if (!jugando && $('#inicio').hidden === false) {
+    // cámara de presentación sobre el mar de nubes
+    const a = tiempo * .03; camara.position.set(PUEBLO.x + Math.cos(a) * 1800, 1500, PUEBLO.z + Math.sin(a) * 1800); camara.lookAt(PUEBLO.x, 1000, PUEBLO.z);
+  } else if (modoFoto && E.modo === 'pie') { camAng.yaw += dt * .05; pasoJugador(0); }
+  // dentro de una nube
+  let dentro = 0; const cp = camara.position;
+  for (const n of nubesAltas.puntos) { const d = Math.hypot(n[0] - cp.x, (n[1] - cp.y) * 2.2, n[2] - cp.z) / (n[3] * .42); if (d < 1) dentro = Math.max(dentro, 1 - d); }
+  $('#nube-velo').style.opacity = clamp(dentro * 2.2, 0, .9).toFixed(2);
+  sol.position.copy(cp).addScaledVector(solDir, 400); sol.target.position.copy(cp); sol.target.updateMatrixWorld();
+  renderer.render(escena, camara);
+}
+
+/* ───────────── inicio ───────────── */
+cielos(); avionEnPista(); pintarEncargos(); actualizarHUD();
+if (E.modo === 'pie' && E.pos) { J.pos.fromArray(E.pos); jugador.visible = true; } else { E.modo = 'avion'; jugador.visible = false; }
+requestAnimationFrame(cuadro);
+const btn = $('#despegar'); btn.disabled = false; btn.textContent = E.pos || Object.keys(E.encargos).length ? 'Continuar' : 'Despegar';
+btn.addEventListener('click', async () => {
+  audio(); $('#inicio').classList.add('fuera'); setTimeout(() => $('#inicio').hidden = true, 1200);
+  $('#hud').hidden = false; if (TACTIL) { $('#tactil').hidden = false; try { await document.documentElement.requestFullscreen?.(); await screen.orientation?.lock?.('landscape'); } catch {} }
+  if (E.modo === 'avion') subir(); else bajar_sin_mover();
+  jugando = true; ultimo = performance.now();
+  if (!Object.keys(E.encargos).length) setTimeout(() => toast('Bienvenido a Lalaquiz', 'Despega, vuela y aterriza en Tunal'), 900);
+});
+function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('vuelo'); }
+// gancho de pruebas automáticas
+window.__juego = { E, A, J, avion, T, pasoAvion, pasoJugador, cercano, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

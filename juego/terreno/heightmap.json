@@ -1,0 +1,29 @@
+{
+ "fuente": "AWS Terrain Tiles (Terrarium) z13; ríos por acumulación de flujo D8 (Overpass no respondió)",
+ "centro": [
+  -5.22744,
+  -79.64509
+ ],
+ "tamano_m": 12000,
+ "celdas": 257,
+ "metro_por_celda": 46.875,
+ "codificacion": "altura_m = (R*256+G)/10; B = río 0–255",
+ "min": 315.201795410714,
+ "max": 2771.948176249591,
+ "pueblo": {
+  "xz": [
+   -515.6,
+   -2531.2
+  ],
+  "alt": 1108.0185299013992
+ },
+ "pista": {
+  "xz": [
+   -140.6,
+   -2812.5
+  ],
+  "alt": 1107.1650100355166,
+  "angulo": 0.0,
+  "largo": 700
+ }
+}
