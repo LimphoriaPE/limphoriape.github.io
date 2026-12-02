@@ -800,7 +800,8 @@ const avion = new THREE.Group();
   avion.add(fus, parab, ...lat, ala, puntaR, puntaV, ...tir, deriva, franjaD, estab, capot, helice, ...ruedas); avion.traverse(o => { if (o.isMesh && o !== disco) o.castShadow = true; });
   avion.userData.helice = helice; avion.userData.disco = disco; escena.add(avion);
 }
-const A = { vel: 0, acel: 0, enSuelo: true, caida: 0, cam: 0 };
+const A = { vel: 0, acel: 0, enSuelo: true, caida: 0, cam: 0, oy: 0, op: 0 };
+const EJE_Y = new THREE.Vector3(0, 1, 0);
 const fwd = new THREE.Vector3(), arriba = new THREE.Vector3(), derecha = new THREE.Vector3();
 function avionEnPista() {
   const x = PISTA.x - Math.cos(PISTA.ang) * (PISTA.largo / 2 - 30), z = PISTA.z - Math.sin(PISTA.ang) * (PISTA.largo / 2 - 30);
@@ -810,26 +811,66 @@ function avionEnPista() {
 /* ───────────── entrada (teclado, mouse, táctil, gamepad) ───────────── */
 const T = {}; const pulsado = k => !!T[k];
 addEventListener('keydown', e => { if (e.repeat) return; T[e.code] = true; tecla(e.code); }); addEventListener('keyup', e => T[e.code] = false);
+// ── vista con mouse o lápiz (PC): puntero bloqueado o arrastre ──
 let arrastre = null;
-$('#lienzo').addEventListener('pointerdown', e => { if (!jugando) return; if (TACTIL && e.clientX < innerWidth * .5) { joyInicio(e); return; } if (arrastre && e.pointerType === 'touch') return; arrastre = { id: e.pointerId, x: e.clientX, y: e.clientY }; if (!TACTIL && !document.pointerLockElement && E.modo === 'pie') $('#lienzo').requestPointerLock?.(); });
-addEventListener('pointermove', e => { if (document.pointerLockElement) { mirar(e.movementX, e.movementY); return; } if (!arrastre || e.pointerId !== arrastre.id) return; mirar(e.clientX - arrastre.x, e.clientY - arrastre.y); arrastre.x = e.clientX; arrastre.y = e.clientY; });
-addEventListener('pointerup', e => { if (arrastre && e.pointerId === arrastre.id) arrastre = null; });
-addEventListener('pointercancel', e => { if (arrastre && e.pointerId === arrastre.id) arrastre = null; });
+const lienzoEl = $('#lienzo');
+function bloquearPuntero() { if (E.modo !== 'pie' || document.pointerLockElement || panelAbierto()) return; try { const r = lienzoEl.requestPointerLock?.(); r?.catch?.(() => {}); } catch {} }
+lienzoEl.addEventListener('pointerdown', e => { if (!jugando || e.pointerType === 'touch') return; arrastre = { id: e.pointerId, x: e.clientX, y: e.clientY }; bloquearPuntero(); });
+addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  if (document.pointerLockElement === lienzoEl) { const mx = e.movementX || 0, my = e.movementY || 0; if (Math.abs(mx) < 300 && Math.abs(my) < 300) mirar(mx, my); return; } // descarta saltos espurios del navegador
+  if (!arrastre || e.pointerId !== arrastre.id) return;
+  if (!(e.buttons & 1)) { arrastre = null; return; } // se soltó fuera de la ventana
+  mirar(e.clientX - arrastre.x, e.clientY - arrastre.y); arrastre.x = e.clientX; arrastre.y = e.clientY;
+});
+const soltarArrastre = e => { if (arrastre && e.pointerId === arrastre.id) arrastre = null; };
+addEventListener('pointerup', soltarArrastre); addEventListener('pointercancel', soltarArrastre);
 addEventListener('wheel', e => { camAng.dist = clamp(camAng.dist + e.deltaY * .01, 3, 14); }, { passive: true });
-function mirar(dx, dy) { camAng.yaw -= dx * .0045; camAng.pitch = clamp(camAng.pitch + dy * .0035, -.6, 1.2); }
-// joystick flotante: el dedo izquierdo lo pone donde toque (mitad izquierda) y el derecho mueve la vista (mitad derecha)
-const JOY = { x: 0, y: 0, id: null, cx: 0, cy: 0 };
-const joyEl = $('#joy'), joyP = joyEl.querySelector('i');
-function joyInicio(e) {
-  if (JOY.id !== null || (INCL.on && E.modo !== 'pie')) return;
-  JOY.id = e.pointerId; JOY.cx = e.clientX; JOY.cy = e.clientY;
-  joyEl.style.left = (e.clientX - 75) + 'px'; joyEl.style.top = (e.clientY - 75) + 'px'; joyEl.style.bottom = 'auto'; joyEl.classList.add('activo'); joyMover(e);
+function mirar(dx, dy) {
+  if (E.modo === 'avion') { A.oy = clamp(A.oy - dx * .006, -Math.PI, Math.PI); A.op = clamp(A.op + dy * .004, -.25, .9); return; } // mirar alrededor de la avioneta
+  camAng.yaw -= dx * .0045; camAng.pitch = clamp(camAng.pitch + dy * .0035, -.6, 1.2);
 }
-function joyMover(e) { const R = 60, dx = (e.clientX - JOY.cx) / R, dy = (e.clientY - JOY.cy) / R, m = Math.min(1, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); JOY.x = Math.cos(a) * m; JOY.y = Math.sin(a) * m; joyP.style.transform = `translate(${JOY.x * 44}px,${JOY.y * 44}px)`; }
-function joySoltar(e) { if (e.pointerId !== JOY.id) return; JOY.id = null; JOY.x = JOY.y = 0; joyP.style.transform = ''; joyEl.classList.remove('activo'); joyEl.style.left = joyEl.style.top = joyEl.style.bottom = ''; }
-joyEl.addEventListener('pointerdown', e => { e.stopPropagation(); joyInicio(e); });
-addEventListener('pointermove', e => { if (e.pointerId === JOY.id) joyMover(e); });
-addEventListener('pointerup', joySoltar); addEventListener('pointercancel', joySoltar);
+// ── táctil: eventos de toque con identificador propio por dedo ──
+// dedo en la mitad izquierda = joystick donde toque; cualquier otro dedo libre = mover la vista.
+// Cada evento verifica la lista real de dedos en pantalla, así ningún estado queda trabado.
+const JOY = { x: 0, y: 0, id: null, cx: 0, cy: 0 };
+const VISTA = { id: null, x: 0, y: 0 };
+const joyEl = $('#joy'), joyP = joyEl.querySelector('i');
+function joyInicio(id, x, y) { JOY.id = id; JOY.cx = x; JOY.cy = y; joyEl.style.left = (x - 75) + 'px'; joyEl.style.top = (y - 75) + 'px'; joyEl.style.bottom = 'auto'; joyEl.classList.add('activo'); joyMover(x, y); }
+function joyMover(x, y) { const R = 60, dx = (x - JOY.cx) / R, dy = (y - JOY.cy) / R, m = Math.min(1, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); JOY.x = Math.cos(a) * m; JOY.y = Math.sin(a) * m; joyP.style.transform = `translate(${JOY.x * 44}px,${JOY.y * 44}px)`; }
+function joySoltar() { if (JOY.id === null && !JOY.x && !JOY.y) return; JOY.id = null; JOY.x = JOY.y = 0; joyP.style.transform = ''; joyEl.classList.remove('activo'); joyEl.style.left = joyEl.style.top = joyEl.style.bottom = ''; }
+function soltarTodo() { joySoltar(); VISTA.id = null; arrastre = null; for (const k in BOT) BOT[k] = false; T.Space = false; }
+const INTERACTIVO = 'button, a, input, select, label, textarea, .palanca, #minimapa, .panel, .inicio';
+const toqueLibre = t => !(t.target instanceof Element && t.target.closest(INTERACTIVO));
+function sanear(lista) { // suelta dedos que el navegador ya no reporta (avisos del sistema, gestos, cambio de app)
+  const vivos = new Set(Array.from(lista, t => t.identifier));
+  if (JOY.id !== null && !vivos.has(JOY.id)) joySoltar();
+  if (VISTA.id !== null && !vivos.has(VISTA.id)) VISTA.id = null;
+}
+document.addEventListener('touchstart', e => {
+  sanear(e.touches); if (!jugando || panelAbierto()) return;
+  let usado = false;
+  for (const t of e.changedTouches) {
+    if (!toqueLibre(t)) continue; usado = true;
+    const puedeJoy = !(INCL.on && E.modo !== 'pie');
+    if (t.clientX < innerWidth * .5 && JOY.id === null && puedeJoy) joyInicio(t.identifier, t.clientX, t.clientY);
+    else if (VISTA.id === null) { VISTA.id = t.identifier; VISTA.x = t.clientX; VISTA.y = t.clientY; }
+  }
+  if (usado && e.cancelable) e.preventDefault(); // sin zoom, sin desplazamiento, sin clic fantasma
+}, { passive: false });
+document.addEventListener('touchmove', e => {
+  let usado = false;
+  for (const t of e.changedTouches) {
+    if (t.identifier === JOY.id) { joyMover(t.clientX, t.clientY); usado = true; }
+    else if (t.identifier === VISTA.id) { mirar((t.clientX - VISTA.x) * 1.15, (t.clientY - VISTA.y) * 1.15); VISTA.x = t.clientX; VISTA.y = t.clientY; usado = true; }
+  }
+  if (usado && e.cancelable) e.preventDefault();
+}, { passive: false });
+const finToque = e => { for (const t of e.changedTouches) { if (t.identifier === JOY.id) joySoltar(); if (t.identifier === VISTA.id) VISTA.id = null; } sanear(e.touches); };
+document.addEventListener('touchend', finToque); document.addEventListener('touchcancel', finToque);
+addEventListener('gesturestart', e => e.preventDefault()); // Safari: sin pellizco para hacer zoom
+addEventListener('blur', () => { soltarTodo(); for (const k in T) T[k] = false; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { soltarTodo(); for (const k in T) T[k] = false; } });
 // opciones de manejo (se guardan en el navegador)
 const OPC = (() => { try { return Object.assign({ vuelo: 'real', mando: 'botones', invertir: false }, JSON.parse(localStorage.getItem('limphoria-opc')) || {}); } catch { return { vuelo: 'real', mando: 'botones', invertir: false }; } })();
 const guardarOpc = () => { try { localStorage.setItem('limphoria-opc', JSON.stringify(OPC)); } catch {} };
@@ -859,8 +900,9 @@ function aplicarOpc() {
 }
 const BOT = {};
 document.querySelectorAll('#tactil button').forEach(b => {
-  b.addEventListener('pointerdown', e => { e.preventDefault(); BOT[b.dataset.k] = true; navigator.vibrate?.(12); ({ salto: () => T.Space = true, turbo: () => {}, agachar: () => tecla('KeyC'), usar: () => tecla('usar'), vista: () => tecla('KeyV'), inv: () => tecla('KeyI'), mapa: () => tecla('KeyM'), camara: () => tecla('KeyC') })[b.dataset.k]?.(); });
-  b.addEventListener('pointerup', () => { BOT[b.dataset.k] = false; if (b.dataset.k === 'salto') T.Space = false; });
+  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} BOT[b.dataset.k] = true; navigator.vibrate?.(12); ({ salto: () => T.Space = true, turbo: () => {}, agachar: () => tecla('KeyC'), usar: () => tecla('usar'), vista: () => tecla('KeyV'), inv: () => tecla('KeyI'), mapa: () => tecla('KeyM'), camara: () => tecla('KeyC') })[b.dataset.k]?.(); });
+  const suelta = () => { BOT[b.dataset.k] = false; if (b.dataset.k === 'salto') T.Space = false; };
+  b.addEventListener('pointerup', suelta); b.addEventListener('pointercancel', suelta); b.addEventListener('lostpointercapture', suelta);
 });
 { // acelerador táctil vertical
   const t = $('#acel-t'); let id = null;
@@ -868,7 +910,7 @@ document.querySelectorAll('#tactil button').forEach(b => {
   const mover = e => { const r = riel.getBoundingClientRect(); let v = clamp(1 - (e.clientY - r.top) / r.height, 0, 1); if (v < .04) v = 0; if (Math.abs(v - A.acel) > .1) navigator.vibrate?.(6); A.acel = v; };
   t.addEventListener('pointerdown', e => { id = e.pointerId; t.setPointerCapture(id); mover(e); navigator.vibrate?.(10); });
   t.addEventListener('pointermove', e => e.pointerId === id && mover(e));
-  t.addEventListener('pointerup', () => id = null); t.addEventListener('pointercancel', () => id = null);
+  t.addEventListener('pointerup', () => id = null); t.addEventListener('pointercancel', () => id = null); t.addEventListener('lostpointercapture', () => id = null);
 }
 
 function tecla(k) {
@@ -894,7 +936,7 @@ function montar(a) { J.burro = a; a.montado = true; J.agachado = false; aviso('M
 function desmontar() { const a = J.burro; if (!a) return; a.montado = false; a.dest.copy(a.g.position); a.base.copy(a.g.position); J.burro = null; J.pos.x += Math.cos(J.yaw) * 1.4; J.pos.z -= Math.sin(J.yaw) * 1.4; jugador.position.y = J.pos.y; }
 
 /* ───────────── subir y bajar ───────────── */
-function subir() { E.modo = 'avion'; jugador.visible = false; $('#vuelo').hidden = false; $('#tactil').classList.add('en-aire'); $('#teclas').classList.add('en-aire'); document.exitPointerLock?.(); aplicarOpc(); if (INCL.on) calibrar();
+function subir() { E.modo = 'avion'; soltarTodo(); A.oy = A.op = 0; jugador.visible = false; $('#vuelo').hidden = false; $('#tactil').classList.add('en-aire'); $('#teclas').classList.add('en-aire'); document.exitPointerLock?.(); aplicarOpc(); if (INCL.on) calibrar();
   aviso(OPC.vuelo === 'real' ? (TACTIL ? (INCL.on ? 'Sube la palanca del motor y, pasando 100 km/h, inclina el celular hacia ti para despegar' : 'Sube la palanca del motor y, pasando 100 km/h, joystick arriba para despegar') : 'Shift sube el motor · pasando 100 km/h sube la nariz con ' + (OPC.invertir ? 'S' : 'W') + ' · B frenos') : (TACTIL ? 'Joystick arriba: despegar y subir · a los lados: girar' : 'W o ↑ despega y sube · S baja · A/D gira · Shift turbo · E bajar'), 4800); }
 function bajar() {
   { // bajas por el costado izquierdo, lejos del ala, y la cámara mira desde afuera
@@ -951,7 +993,7 @@ function pintarInventario() {
   $('#inv-peso').textContent = ids.reduce((s, id) => s + ITEMS[id].kg * E.inv[id], 0).toFixed(1); $('#inv-valor').textContent = fmt(ids.reduce((s, id) => s + ITEMS[id].p * E.inv[id], 0));
 }
 const panelAbierto = () => [...document.querySelectorAll('.panel')].some(p => !p.hidden);
-function abrir(sel, pintar) { if (!$(sel).hidden) return cerrarPaneles(); cerrarPaneles(); pintar(); $(sel).hidden = false; document.exitPointerLock?.(); }
+function abrir(sel, pintar) { if (!$(sel).hidden) return cerrarPaneles(); cerrarPaneles(); soltarTodo(); pintar(); $(sel).hidden = false; document.exitPointerLock?.(); }
 function cerrarPaneles() { document.querySelectorAll('.panel').forEach(p => p.hidden = true); }
 document.querySelectorAll('[data-cerrar]').forEach(b => b.addEventListener('click', cerrarPaneles));
 $('#minimapa').addEventListener('click', () => jugando && abrir('#mapa', pintarMapaGrande));
@@ -1268,8 +1310,10 @@ function pasoAvion(dt) {
   $('#vel').textContent = Math.round(A.vel * 3.6); $('#acel').style.width = A.acel * 100 + '%'; $('#perdida').hidden = !(A.vel < PERDIDA && !A.enSuelo);
   if (avion.position.y > FINCA.y) for (const n of nubesAltas.puntos) if (posNube(n, tmp2), Math.hypot(tmp2.x - x, tmp2.z - z) < n[3] * .35 && Math.abs(n[1] - avion.position.y) < n[3] * .2) { cumplir('nubes'); logro('nubes', 'Tocaste las nubes'); break; }
   // cámara de persecución o cabina
-  if (A.cam === 0) { tmp.copy(fwd).setY(0).normalize(); objetivoCam.copy(avion.position).addScaledVector(tmp, -16).add(new THREE.Vector3(0, 4.5, 0)); objetivoCam.y = Math.max(objetivoCam.y, altura(objetivoCam.x, objetivoCam.z) + 1); camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * 5)); camara.up.set(0, 1, 0).lerp(arriba, .35).normalize(); tmp.copy(avion.position).addScaledVector(fwd, 12); camara.lookAt(tmp); }
-  else { camara.position.copy(avion.position).addScaledVector(arriba, 2.6).addScaledVector(fwd, 1.1); camara.quaternion.copy(avion.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0))); }
+  if (!arrastre && VISTA.id === null) { const k = Math.exp(-dt * 1.4); A.oy *= k; A.op *= k; } // al soltar, la vista vuelve sola detrás de la avioneta
+  const giroVista = Math.min(1, Math.abs(A.oy) / 1.2 + Math.abs(A.op));
+  if (A.cam === 0) { tmp.copy(fwd).setY(0).normalize().applyAxisAngle(EJE_Y, A.oy); objetivoCam.copy(avion.position).addScaledVector(tmp, -16 * Math.cos(A.op)).add(new THREE.Vector3(0, 4.5 + 16 * Math.sin(A.op), 0)); objetivoCam.y = Math.max(objetivoCam.y, altura(objetivoCam.x, objetivoCam.z) + 1); camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * 5)); camara.up.set(0, 1, 0).lerp(arriba, .35 * (1 - giroVista)).normalize(); tmp.copy(avion.position).addScaledVector(fwd, 12 * (1 - giroVista)); camara.lookAt(tmp); }
+  else { camara.position.copy(avion.position).addScaledVector(arriba, 2.6).addScaledVector(fwd, 1.1); camara.quaternion.copy(avion.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-A.op * .8, Math.PI + A.oy, 0, 'YXZ'))); }
   if (A.enSuelo && A.vel < 3) aviso(TACTIL ? 'Toca «Bajar» para salir de la avioneta' : 'Presiona E para bajar');
   else if (/[Bb]ajar/.test($('#aviso').textContent) && !/[Aa]teriza/.test($('#aviso').textContent)) $('#aviso').hidden = true;
 }
@@ -1455,5 +1499,5 @@ btn.addEventListener('click', async () => {
 });
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
-window.__juego = { OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
+window.__juego = { VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
