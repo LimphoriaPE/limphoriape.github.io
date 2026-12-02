@@ -92,7 +92,14 @@ const NIVEL_AGUA = new Float32Array(N * N).fill(-1e4), LAGO = new Float32Array(N
 }
 const PROF = new Float32Array(N * N); for (let i = 0; i < N * N; i++) PROF[i] = NIVEL_AGUA[i] - ALT[i];
 /* reglas de biomas (las mismas que usa el worker de vegetación) */
-const EXC = { circulos: [{ x: FINCA.x, z: FINCA.z, r: 290 }, { x: PUEBLO.x, z: PUEBLO.z, r: 235 }], rects: [{ x: PISTA.x, z: PISTA.z, w: PISTA.largo / 2 + 45, d: 75, c: Math.cos(PISTA.ang), s: Math.sin(PISTA.ang) }] };
+const NOMBRE_PUEBLO = 'El Papayo'; // el pueblo con tiendas está donde queda el caserío real El Papayo
+// caseríos reales alrededor de Lalaquiz (OpenStreetMap; posición convertida a metros desde el centro del mapa)
+const CASERIOS = [['Tunal', 'village', -3867, -1317], ['La Laguna', 'village', -189, -3368], ['Los Ranchos', 'village', 1, 0], ['San Martín de Pajonal', 'village', -3265, 4960],
+  ['Papayal Bajo', 'hamlet', 120, 650], ['Sapse', 'hamlet', 1247, -2083], ['Chacchacal', 'hamlet', 3948, -2051], ['Shuturume', 'hamlet', 1164, -4888], ['La Santísima Cruz', 'hamlet', -1118, -5582],
+  ['Maray', 'hamlet', -4246, -4532], ['Maray Chico', 'hamlet', -4764, -4197], ['San Juan de los Guayaquiles', 'hamlet', -5446, 853]]
+  .map(([nombre, tipo, x, z]) => ({ nombre, tipo, x, z, r: tipo === 'village' ? 80 : 50 }))
+  .filter(c => Math.hypot(c.x - FINCA.x, c.z - FINCA.z) > 420 && Math.hypot(c.x - PUEBLO.x, c.z - PUEBLO.z) > 380 && Math.hypot(c.x - PISTA.x, c.z - PISTA.z) > PISTA.largo / 2 + 150);
+const EXC = { circulos: [{ x: FINCA.x, z: FINCA.z, r: 290 }, { x: PUEBLO.x, z: PUEBLO.z, r: 235 }, ...CASERIOS.map(c => ({ x: c.x, z: c.z, r: c.r + 15 }))], rects: [{ x: PISTA.x, z: PISTA.z, w: PISTA.largo / 2 + 45, d: 75, c: Math.cos(PISTA.ang), s: Math.sin(PISTA.ang) }] };
 const DATOS_MUNDO = { N, CELDA, MITAD, ALT, PROF, EXC };
 const BIOMA = crearBioma(DATOS_MUNDO);
 let CUMBRE = new THREE.Vector3(); { let m = -1; for (let i = 0; i < N * N; i++) if (ALT[i] > m) { m = ALT[i]; CUMBRE.set((i % N) * CELDA - MITAD, m, Math.floor(i / N) * CELDA - MITAD); } }
@@ -220,7 +227,7 @@ function techo2(w, d, tex, color = 0xffffff, alto = 1.3) {
   for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.ShapeGeometry(fr), matTex(TX.adobe, 0xcfb08a)); m.rotation.y = Math.PI / 2; m.position.x = s * w / 2; m.scale.z = s; g.add(m); }
   return g;
 }
-function ventana() { const g = new THREE.Group(), v = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1, .12), new THREE.MeshPhongMaterial({ color: 0x1c2730, shininess: 90, specular: 0x667788 })); const m = cajaT(1.4, 1.3, .1, TX.madera, 0xffffff, 1); m.position.z = -.03; g.add(m, v); return g; }
+let VIDRIO_V = null; function ventana() { if (!VIDRIO_V) { VIDRIO_V = new THREE.MeshPhongMaterial({ color: 0x1c2730, shininess: 90, specular: 0x667788, emissive: 0x000000 }); LUZ_CASA.push(VIDRIO_V); } const g = new THREE.Group(), v = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1, .12), VIDRIO_V); const m = cajaT(1.4, 1.3, .1, TX.madera, 0xffffff, 1); m.position.z = -.03; g.add(m, v); return g; }
 
 var TERRENO_COL;
 /* malla del terreno: colores por piso ecológico (altitud), pendiente, ríos y caminos */
@@ -496,11 +503,53 @@ const TIENDAS = [];
   window.LUCES = [];
   for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28, x = P.x + Math.sin(a) * 33, z = P.z + Math.cos(a) * 33, g = new THREE.Group(), po = cil(.1, .12, 5, 0x333333); po.position.y = 2.5; const fo = new THREE.Mesh(new THREE.SphereGeometry(.35, 8, 6), new THREE.MeshBasicMaterial({ color: 0x332a10 })); fo.position.y = 5.1; g.add(po, fo); ponerEn(g, x, z); LUCES.push(fo); }
   // letrero de caserío (verde, como en las fotos)
-  const lt = new THREE.Group(), pa = cil(.08, .08, 3, 0x666666); pa.position.y = 1.5; const pl = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: cartel('Caserío Tunal', 512, 128, '#1f6b3a'), side: THREE.DoubleSide })); pl.position.y = 3; lt.add(pa, pl);
+  const lt = new THREE.Group(), pa = cil(.08, .08, 3, 0x666666); pa.position.y = 1.5; const pl = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: cartel('Caserío ' + NOMBRE_PUEBLO, 512, 128, '#1f6b3a'), side: THREE.DoubleSide })); pl.position.y = 3; lt.add(pa, pl);
   const lx = lerp(P.x, PISTA.x, .45), lz = lerp(P.z, PISTA.z, .45); ponerEn(lt, lx + 12, lz).lookAt(PISTA.x, altura(lx, lz) + 3, PISTA.z);
   // cruz en la cumbre (mirador)
   const cz = new THREE.Group(), c1 = caja(.5, 6, .5, 0xeeeeee); c1.position.y = 3; const c2 = caja(3, .5, .5, 0xeeeeee); c2.position.y = 4.5; cz.add(c1, c2); ponerEn(cz, CUMBRE.x, CUMBRE.z);
 }
+
+/* ───────────── caseríos reales: casas de adobe, capilla, postes de luz y letrero ───────────── */
+const HALOS = []; // puntos de luz cálida que se ven de lejos por la noche
+for (const c of CASERIOS) {
+  const n = c.tipo === 'village' ? 14 : 7; let hechas = 0;
+  if (c.tipo === 'village') { // capilla en el centro
+    const g = new THREE.Group(), nave = cajaT(8, 6, 13, TX.cal, 0xffffff); nave.position.y = 3; const te = techo2(8, 13, TX.teja, 0xffffff, 2.2); te.rotation.y = Math.PI / 2; te.position.y = 6;
+    const to = cajaT(3, 10, 3, TX.cal, 0xffffff); to.position.set(0, 5, 7); const cu = new THREE.Mesh(new THREE.ConeGeometry(2.2, 2.6, 4), mat(0x8a3b2a)); cu.position.set(0, 11.3, 7); cu.rotation.y = Math.PI / 4;
+    const cr = caja(.2, 1.4, .2, 0x333333); cr.position.set(0, 13.2, 7); const pu = cajaT(2, 3.4, .2, TX.madera, 0xffffff, 1.5); pu.position.set(0, 1.7, 6.6);
+    g.add(nave, te, to, cu, cr, pu); g.traverse(o => o.castShadow = true); ponerEn(g, c.x, c.z, -.3); solido(c.x, c.z, 8, 13); HALOS.push([c.x, altura(c.x, c.z) + 9, c.z + 7]); }
+  for (let k = 0; k < 60 && hechas < n; k++) {
+    const a = azar() * 6.28, r = 14 + azar() * c.r, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r;
+    if (pendiente(x, z) > .42 || PROF[Math.round((z + MITAD) / CELDA) * N + Math.round((x + MITAD) / CELDA)] > -1 || COLISION.some(q => Math.hypot(q.x - x, q.z - z) < 11)) continue;
+    const w = 6 + azar() * 3, d = 5 + azar() * 2.5, h = 3 + azar() * 1.2, g = new THREE.Group(), i = hechas++;
+    const cu = cajaT(w, h + 1.5, d, i % 3 === 2 ? TX.cal : TX.adobe, [0xffffff, 0xe8d8c0, 0xf2e2c8][i % 3]); cu.position.y = h / 2 - .75;
+    const te = techo2(w, d, azar() < .55 ? TX.calamina : TX.teja, 0xffffff, 1 + azar() * .5); te.position.y = h;
+    const pu = cajaT(1.3, 2.3, .2, TX.madera, 0xffffff, 1.5); pu.position.set(0, 1.15, d / 2 + .05); const ve = ventana(); ve.position.set(w / 4 + .2, h * .55, d / 2 + .04);
+    g.add(cu, te, pu, ve); g.traverse(o => o.castShadow = true); const rot = Math.atan2(c.x - x, c.z - z) + (azar() - .5) * .6;
+    ponerEn(g, x, z).rotation.y = rot; solido(x, z, w, d, rot);
+    if (i % 2 === 0) HALOS.push([x + Math.sin(rot) * (d / 2 + .6), altura(x, z) + h * .55, z + Math.cos(rot) * (d / 2 + .6)]);
+  }
+  for (let k = 0; k < (c.tipo === 'village' ? 5 : 2); k++) { // postes de luz
+    const a = k / 5 * 6.28 + .4, x = c.x + Math.sin(a) * 22, z = c.z + Math.cos(a) * 22, g = new THREE.Group(), po = cil(.08, .1, 4.5, 0x333333); po.position.y = 2.25;
+    const fo = new THREE.Mesh(new THREE.SphereGeometry(.3, 8, 6), new THREE.MeshBasicMaterial({ color: 0x332a10 })); fo.position.y = 4.6; g.add(po, fo); ponerEn(g, x, z); LUCES.push(fo); HALOS.push([x, altura(x, z) + 4.6, z]); }
+  const lt = new THREE.Group(), pa = cil(.08, .08, 3, 0x666666); pa.position.y = 1.5; const pl = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1), new THREE.MeshBasicMaterial({ map: cartel('Caserío ' + c.nombre, 640, 128, '#1f6b3a'), side: THREE.DoubleSide })); pl.position.y = 3; lt.add(pa, pl);
+  ponerEn(lt, c.x + c.r * .9, c.z + 6);
+}
+{ // el pueblo principal también brilla de noche
+  for (const l of LUCES) { l.updateMatrixWorld(true); const p = new THREE.Vector3(); l.getWorldPosition(p); if (Math.hypot(p.x - PUEBLO.x, p.z - PUEBLO.z) < 300) HALOS.push([p.x, p.y, p.z]); }
+  for (const t of TIENDAS) HALOS.push([t.pos.x, t.pos.y + 3, t.pos.z]);
+}
+// halos: una sola llamada de dibujo; de noche cada casa y poste se ve como una luz cálida, también desde la avioneta
+const HALO = (() => {
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(HALOS.flat(), 3));
+  const U = { uNoche: { value: 0 }, uEsc: { value: innerHeight } };
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: U,
+    vertexShader: `uniform float uEsc, uNoche; varying float vA; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; float d = -mv.z;
+      gl_PointSize = clamp(uEsc * 14. / d, 6., 180.); vA = uNoche * (1. - smoothstep(4500., 7000., d)); }`,
+    fragmentShader: `varying float vA; void main(){ float r = length(gl_PointCoord - .5) * 2.; float a = (exp(-r * r * 5.) * .9 + exp(-r * 18.) * .6) * vA; if (a < .01) discard; gl_FragColor = vec4(vec3(1., .74, .38) * a * 1.6, a); }` });
+  const p = new THREE.Points(geo, m); p.frustumCulled = false; p.renderOrder = 5; escena.add(p); return { p, U };
+})();
+addEventListener('resize', () => HALO.U.uEsc.value = innerHeight);
 
 /* ───────────── personas (vestimenta de la sierra piurana) ───────────── */
 const PIEL = [0x8d5a3b, 0x7a4b30, 0xa06a48, 0x6e4329];
@@ -550,7 +599,7 @@ const fmt = n => 'S/ ' + n.toFixed(2);
 const factorPrecio = () => (E.hora >= 6 && E.hora < 10 ? .88 : 1) * (E.rep >= 70 ? .9 : E.rep < 30 ? 1.15 : 1);
 
 const ENCARGOS = [
-  { id: 'aterriza', t: 'Aterriza en la pista de Tunal' },
+  { id: 'aterriza', t: 'Aterriza en la pista de El Papayo' },
   { id: 'queso', t: 'Compra queso mantecoso en la quesería' },
   { id: 'trueque', t: 'Cambia café por panela con alguien del pueblo' },
   { id: 'cumbre', t: 'Sube a pie hasta la cruz de la cumbre' },
@@ -722,10 +771,12 @@ function montar(a) { J.burro = a; a.montado = true; J.agachado = false; aviso('M
 function desmontar() { const a = J.burro; if (!a) return; a.montado = false; a.dest.copy(a.g.position); a.base.copy(a.g.position); J.burro = null; J.pos.x += Math.cos(J.yaw) * 1.4; J.pos.z -= Math.sin(J.yaw) * 1.4; jugador.position.y = J.pos.y; }
 
 /* ───────────── subir y bajar ───────────── */
-function subir() { E.modo = 'avion'; jugador.visible = false; $('#vuelo').hidden = false; $('#tactil').classList.add('en-aire'); document.exitPointerLock?.(); aviso(TACTIL ? 'Joystick arriba: despegar y subir · a los lados: girar' : 'W o ↑ despega y sube · S baja · A/D gira · Shift turbo · E bajar', 4200); }
+function subir() { E.modo = 'avion'; jugador.visible = false; $('#vuelo').hidden = false; $('#tactil').classList.add('en-aire'); $('#teclas').classList.add('en-aire'); document.exitPointerLock?.(); aviso(TACTIL ? 'Joystick arriba: despegar y subir · a los lados: girar' : 'W o ↑ despega y sube · S baja · A/D gira · Shift turbo · E bajar', 4200); }
 function bajar() {
-  E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); A.acel = 0;
-  derecha.set(1, 0, 0).applyQuaternion(avion.quaternion); J.pos.copy(avion.position).addScaledVector(derecha, -3); J.pos.y = altura(J.pos.x, J.pos.z); J.vel.set(0, 0, 0);
+  { // bajas por el costado izquierdo, lejos del ala, y la cámara mira desde afuera
+    const lado = new THREE.Vector3(1, 0, 0).applyQuaternion(avion.quaternion).setY(0).normalize(); J.pos.copy(avion.position).addScaledVector(lado, 8.5); J.pos.y = altura(J.pos.x, J.pos.z); J.vel.set(0, 0, 0);
+    camAng.yaw = Math.atan2(lado.x, lado.z); camAng.pitch = .2; camara.position.set(J.pos.x + lado.x * 6, J.pos.y + 3, J.pos.z + lado.z * 6); }
+  E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); A.acel = 0;
   if (enPista(avion.position.x, avion.position.z)) cumplir('aterriza');
 }
 
@@ -796,7 +847,7 @@ function dibujarMapa(cv, zoom) {
   if (zoom) { const esc = W / (2400 / CELDA); g.translate(W / 2, W / 2); g.scale(esc, esc); g.translate(-(yo.x + MITAD) / CELDA, -(yo.z + MITAD) / CELDA); g.drawImage(relieve, 0, 0); g.restore(); g.save(); }
   else g.drawImage(relieve, 0, 0, W, W);
   const pto = (x, z, c, r, t) => { let [px, py] = aMapa(x, z, W); if (zoom) { px = W / 2 + (x - yo.x) / 2400 * W; py = W / 2 + (z - yo.z) / 2400 * W; } g.fillStyle = c; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); if (t) { g.fillStyle = '#f4f4f2'; g.font = '500 13px Jost'; g.fillText(t, px + r + 3, py + 4); } };
-  pto(PUEBLO.x, PUEBLO.z, '#d9b46a', zoom ? 4 : 6, !zoom && 'Tunal'); pto(FINCA.x, FINCA.z, '#f4f4f2', zoom ? 4 : 6, !zoom && 'Finca Limphoria'); pto(PISTA.x, PISTA.z, '#f4f4f2', zoom ? 3 : 5, !zoom && 'Pista'); pto(CUMBRE.x, CUMBRE.z, '#e8e0d0', zoom ? 3 : 5, !zoom && `Cumbre ${Math.round(CUMBRE.y)} m`);
+  pto(PUEBLO.x, PUEBLO.z, '#d9b46a', zoom ? 4 : 6, !zoom && NOMBRE_PUEBLO); for (const c of CASERIOS) pto(c.x, c.z, '#cfe3c0', zoom ? 2.5 : 4, !zoom && c.nombre); pto(FINCA.x, FINCA.z, '#f4f4f2', zoom ? 4 : 6, !zoom && 'Finca Limphoria'); pto(PISTA.x, PISTA.z, '#f4f4f2', zoom ? 3 : 5, !zoom && 'Pista'); pto(CUMBRE.x, CUMBRE.z, '#e8e0d0', zoom ? 3 : 5, !zoom && `Cumbre ${Math.round(CUMBRE.y)} m`);
   let [px, py] = zoom ? [W / 2, W / 2] : aMapa(yo.x, yo.z, W); const dir = E.modo === 'avion' ? fwd : new THREE.Vector3(Math.sin(J.yaw), 0, Math.cos(J.yaw)), a = Math.atan2(dir.x, -dir.z);
   g.translate(px, py); g.rotate(a); g.fillStyle = '#ff5a3c'; g.beginPath(); g.moveTo(0, -8); g.lineTo(5, 6); g.lineTo(-5, 6); g.fill(); g.restore();
 }
@@ -805,7 +856,7 @@ function pintarMapaGrande() { dibujarMapa($('#mapa-grande'), false); }
 /* ───────────── HUD ───────────── */
 let avisoT;
 function aviso(t, ms) { const a = $('#aviso'); a.textContent = t; a.hidden = false; clearTimeout(avisoT); if (ms) avisoT = setTimeout(() => a.hidden = true, ms); }
-const nombreZona = (x, z, h) => { if (Math.hypot(x - FINCA.x, z - FINCA.z) < 130) return 'Finca Limphoria'; const sb = SIEMBRAS.find(p => Math.hypot(x - p.x, z - p.z) < Math.max(p.lu, p.lv) / 2); if (sb) return sb.n; const dp = Math.hypot(x - PUEBLO.x, z - PUEBLO.z); if (dp < 260) return 'Tunal'; if (enPista(x, z)) return 'Pista de Tunal'; if (h > 2450) return 'Pajonal de las cumbres'; if (h > 1900) return 'Bosque de neblina'; if (h > 900) return 'Cafetales de Lalaquiz'; return 'Valle del río'; };
+const nombreZona = (x, z, h) => { if (Math.hypot(x - FINCA.x, z - FINCA.z) < 130) return 'Finca Limphoria'; for (const c of CASERIOS) if (Math.hypot(x - c.x, z - c.z) < c.r + 60) return c.nombre; const sb = SIEMBRAS.find(p => Math.hypot(x - p.x, z - p.z) < Math.max(p.lu, p.lv) / 2); if (sb) return sb.n; const dp = Math.hypot(x - PUEBLO.x, z - PUEBLO.z); if (dp < 260) return NOMBRE_PUEBLO; if (enPista(x, z)) return 'Pista de ' + NOMBRE_PUEBLO; if (h > 2450) return 'Pajonal de las cumbres'; if (h > 1900) return 'Bosque de neblina'; if (h > 900) return 'Cafetales de Lalaquiz'; return 'Valle del río'; };
 function actualizarHUD() {
   const yo = E.modo === 'avion' ? avion.position : J.pos, hh = Math.floor(E.hora), mm = Math.floor((E.hora - hh) * 60);
   $('#dinero').textContent = fmt(E.dinero); $('#hora').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${CLIMA.nombre}`;
@@ -819,12 +870,12 @@ function cielos() {
   solDir.setFromSphericalCoords(1, Math.PI / 2 - elev, az); su.sunPosition.value.copy(solDir);
   const dia = clamp(elev * 3 + .3, 0, 1), dorado = clamp(1 - Math.abs(elev - .12) * 6, 0, 1);
   sol.intensity = 3.2 * clamp(elev * 4, 0, 1); sol.color.setRGB(1, lerp(.95, .72, dorado), lerp(.86, .5, dorado));
-  hemi.intensity = .3 + 1.35 * dia; renderer.toneMappingExposure = lerp(.32, .95, dia);
-  escena.fog.color.setRGB(lerp(.05, .66, dia) + dorado * .1, lerp(.06, .76, dia), lerp(.1, .84, dia) - dorado * .05);
+  hemi.intensity = 1.25 + .4 * dia; renderer.toneMappingExposure = lerp(.78, .95, dia);
+  escena.fog.color.setRGB(lerp(.12, .66, dia) + dorado * .1, lerp(.16, .76, dia), lerp(.28, .84, dia) - dorado * .05); if (dia < .3) hemi.color.setRGB(.6, .72, 1); else hemi.color.setHex(0xcfe3ff);
   const luz = new THREE.Color().setRGB(lerp(.25, 1, dia), lerp(.27, lerp(1, .85, dorado), dia), lerp(.35, lerp(1, .78, dorado), dia));
   nubesAltas.malla.material.uniforms.uLuz.value.copy(luz); marNubes.malla.material.uniforms.uLuz.value.copy(luz);
   marNubes.malla.material.uniforms.uOpac.value = clamp(1 - (E.hora - 8) / 2.5, 0, 1) + clamp((E.hora - 18.5) / 2, 0, .6);
-  for (const l of LUCES) l.material.color.setHex(dia < .35 ? 0xffc46a : 0x332a10);
+  for (const l of LUCES) l.material.color.setHex(dia < .35 ? 0xffc46a : 0x332a10); HALO.U.uNoche.value = clamp((.45 - dia) / .3, 0, 1);
   for (const m of LUZ_CASA) m.emissive?.setHex(dia < .4 ? (m.transparent ? 0x6a4a1c : 0xffc46a) : 0x000000);
   if (POST) { POST.bloom.strength = lerp(.55, .32, dia); POST.grado.uniforms.uNoche.value = 1 - dia; }
   { const c = CLIMA.ahora, gris = c.nub * .55 + c.niebla * .3;
@@ -961,7 +1012,7 @@ function pasoJugador(dt) {
     if (pulsado('Space') && J.suelo) { J.vel.y = 5.6; J.suelo = false; }
     J.vel.y -= 18 * dt; J.pos.addScaledVector(J.vel, dt);
   }
-  if (antes !== J.agua && TACTIL) { const en = J.agua === 'nado' || J.agua === 'buceo'; $('#tactil [data-k=salto]').textContent = en ? 'Subir' : 'Saltar'; $('#tactil [data-k=agachar]').textContent = en ? 'Bucear' : 'Agachar'; }
+  if (antes !== J.agua && TACTIL) { const en = J.agua === 'nado' || J.agua === 'buceo'; $('#tactil [data-k=salto] span').textContent = en ? 'Subir' : 'Saltar'; $('#tactil [data-k=agachar] span').textContent = en ? 'Bucear' : 'Agachar'; }
   if (antes === 'tierra' || antes === 'vadeo') { if (J.agua === 'nado' || J.agua === 'buceo') { AGUA.salpicar(J.pos.x, W.superficieY - .2, J.pos.z, 14); aviso('Nadando · C o Ctrl para bucear · Espacio para subir', 2600); } }
   // aire: solo se gasta con la cabeza bajo el agua
   J.aire = J.agua === 'buceo' ? Math.max(0, J.aire - dt) : Math.min(AIRE_MAX, J.aire + dt * 8);
@@ -986,7 +1037,7 @@ function pasoJugador(dt) {
     objetivoCam.y = Math.max(objetivoCam.y, altura(objetivoCam.x, objetivoCam.z) + .6); camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * 12)); camara.lookAt(J.pos.x, J.pos.y + (J.agua === 'buceo' ? .8 : 1.4), J.pos.z);
   }
   // indicaciones
-  const c = J.burro ? null : cercano(); if (TACTIL) { const t = J.burro ? 'Bajar' : c?.tipo === 'avion' ? 'Subir' : c?.tipo === 'burro' ? 'Montar' : c ? 'Hablar' : 'Usar'; const bu = $('#tactil .a-pie [data-k=usar]'); if (bu.textContent !== t) bu.textContent = t; }
+  const c = J.burro ? null : cercano(); if (TACTIL) { const t = J.burro ? 'Bajar' : c?.tipo === 'avion' ? 'Subir' : c?.tipo === 'burro' ? 'Montar' : c ? 'Hablar' : 'Usar'; const bu = $('#tactil .a-pie [data-k=usar] span'); if (bu.textContent !== t) bu.textContent = t; }
   if (c?.tipo === 'burro') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · montar el burro'); else if (c?.tipo === 'avion') aviso(TACTIL ? 'Toca «Subir» para entrar a la avioneta' : 'Presiona E para subir a la avioneta'); else if (c) aviso((TACTIL ? 'Toca «Usar»' : 'E') + ' · ' + (c.tipo === 'tienda' ? c.t.nombre : c.n.nombre + (c.n.comercio ? ' · comercia' : ''))); else if (!$('#aviso').dataset.fijo) $('#aviso').hidden = true;
 }
 
@@ -1141,6 +1192,7 @@ function cuadro(ahora) {
   blobs.update(); if (!window.__sinDinamica) resolucionDinamica(dt);
   if ((tAcum2 += dt) > .5) { tAcum2 = 0; const cp2 = camara.position; // LOD por distancia (también fuera del juego, p. ej. en la pantalla de inicio)
     for (const o of LEJANOS) o.visible = o.getWorldPosition(tmp).distanceTo(cp2) < 350;
+    { const lim = BAJA ? 2600 : NIVEL === 'media' ? 3800 : 6000; for (const m of FUSIONADAS) m.visible = m.geometry.boundingSphere.center.distanceTo(cp2) - m.geometry.boundingSphere.radius < lim; }
     for (const n of NPCS) { const d = n.o.position.distanceTo(cp2), full = d < 60; n.o.visible = d < 150; if (n.o.userData.full !== full) { n.o.userData.full = full; for (const c of n.o.children) if (c !== n.etiqueta) c.visible = c === n.o.userData.simple ? !full : full; } } for (const a of FAUNA) a.g.visible = a.g.position.distanceTo(cp2) < 180; for (const b of AVES) b.g.visible = b.g.position.distanceTo(cp2) < 1800; $('#fps').textContent = Math.round(fpsProm) + ' FPS · ' + Math.round(CAL.escala * 100) + '%'; if (!$('#ajustes').hidden) pintarAjustes(); }
   POST.comp.render();
 }
@@ -1156,7 +1208,7 @@ VEG.exclusiones([...COLISION.map(c => ({ x: c.x, z: c.z, w: c.w, d: c.d, c: c.c,
 /* Fase 4: todo lo estático del pueblo y la finca se funde por material y por zona de 400 m.
    Cientos de piezas (paredes, tejas, ventanas, postes) pasan a unas pocas llamadas de dibujo. */
 const firma = m => [m.type, m.color?.getHex(), m.map?.uuid, m.normalMap?.uuid, m.emissive?.getHex(), m.emissiveMap?.uuid, m.emissiveIntensity, m.shininess, m.specular?.getHex(), m.side, m.flatShading, m.alphaTest, m.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey ? '' : m.uuid].join('/');
-const LEJANOS = []; // letreros: no se leen a lo lejos, se ocultan
+const LEJANOS = [], FUSIONADAS = []; // letreros: no se leen a lo lejos, se ocultan
 function fusionarEstaticos() {
   const dinamicos = new Set([jugador, avion, ...NPCS.map(n => n.o), ...FAUNA.map(a => a.g), ...AVES.map(b => b.g), blobs.malla]);
   const cubos = new Map(), centro = new THREE.Vector3(); let piezas = 0;
@@ -1181,7 +1233,7 @@ function fusionarEstaticos() {
       if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; });
     const geo = mergeGeometries(geos); geos.forEach(g => g.dispose()); if (!geo) continue;
     const m = new THREE.Mesh(geo, lista[0].material); m.castShadow = lista[0].castShadow; m.receiveShadow = lista[0].receiveShadow; m.matrixAutoUpdate = false; escena.add(m);
-    for (const o of lista) o.parent.remove(o); piezas += lista.length;
+    for (const o of lista) o.parent.remove(o); piezas += lista.length; geo.computeBoundingSphere(); FUSIONADAS.push(m);
   }
   // libera en la GPU las geometrías que ya nadie usa
   const usadas = new Set(); escena.traverse(o => o.geometry && usadas.add(o.geometry));
@@ -1221,13 +1273,13 @@ if (!forzada() && guardada() === 'auto') { // prueba de 3 s con la escena de ini
 const btn = $('#despegar'); btn.disabled = false; btn.textContent = E.pos || Object.keys(E.encargos).length ? 'Continuar' : 'Despegar';
 btn.addEventListener('click', async () => {
   audio(); $('#inicio').classList.add('fuera'); setTimeout(() => $('#inicio').hidden = true, 1200);
-  $('#hud').hidden = false; if (TACTIL) { $('#tactil').hidden = false; // pantalla completa y horizontal sin bloquear el arranque si el teléfono no responde
+  $('#hud').hidden = false; $('#teclas').hidden = TACTIL; if (TACTIL) { $('#tactil').hidden = false; // pantalla completa y horizontal sin bloquear el arranque si el teléfono no responde
     Promise.resolve().then(() => document.documentElement.requestFullscreen?.()).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); }
   if (E.modo === 'avion') subir(); else bajar_sin_mover();
   jugando = true; ultimo = performance.now();
-  if (!Object.keys(E.encargos).length) setTimeout(() => toast('Bienvenido a Lalaquiz', 'Despega, vuela y aterriza en Tunal'), 900);
+  if (!Object.keys(E.encargos).length) setTimeout(() => toast('Bienvenido a Lalaquiz', 'Despega, vuela y aterriza en El Papayo'), 900);
 });
-function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); }
+function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
-window.__juego = { CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
+window.__juego = { cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

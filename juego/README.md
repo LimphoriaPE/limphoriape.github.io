@@ -44,3 +44,13 @@ Se juega en https://limphoriape.github.io/juego/
 - **Pueblo y finca fundidos**: las piezas estáticas se juntan por material y zona (de ~700 mallas a unas decenas de llamadas de dibujo); la gente y los animales dejan de animarse a más de 60 m y no se dibujan a más de 150 m; los letreros se ocultan a más de 350 m.
 - **Humo** de los fogones del pueblo y niebla por altura en valles.
 - Mediciones antes y después: `docs/PERF_BASE.md` y `docs/PERF_V3.md` (con capturas en `docs/capturas/`).
+
+## Versión 3.1: caseríos reales, controles y clima
+- **Caseríos reales**: 12 caseríos cercanos tomados de OpenStreetMap (los mismos datos que muestran los mapas): Tunal, La Laguna, Los Ranchos, San Martín de Pajonal, Papayal Bajo, Sapse, Chacchacal, Shuturume, La Santísima Cruz, Maray, Maray Chico y San Juan de los Guayaquiles, en su posición real respecto a la finca. El pueblo principal se llama **El Papayo**, como el caserío real en ese punto.
+- **De noche** las ventanas de todas las casas se encienden y cada poste y casa se ve como una luz cálida, también desde la avioneta.
+- **Botones redondos** con degradado y brillo, al estilo de los juegos de mundo abierto, en celular; en PC hay teclas guía redondeadas abajo a la izquierda.
+- **Controles sencillos**: una sola tecla de acción (E / botón grande) para subir a la avioneta, montar el burro, hablar y bajar. En la avioneta: W/S sube y baja, A/D gira, Shift o el botón de turbo acelera; el motor se maneja solo.
+- **Nadar y bucear**: Espacio sube y C bucea; la barra de aire avisa antes de ahogarse.
+- **Clima**: despejado, nublado, llovizna, lluvia y neblina, con cambios cada pocos minutos.
+- **Burro** junto a la finca para montar.
+- Tocar el minimapa abre el mapa grande.

@@ -20,7 +20,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .controles-ayuda div{margin-top:8px}.controles-ayuda b{color:var(--oro);font-weight:500}
 /* HUD */
 .hud-sup{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;flex-wrap:wrap}
-.chip{padding:7px 14px;border-radius:999px;background:rgba(10,10,10,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--linea);font-size:13px;letter-spacing:.04em}
+.chip{padding:7px 14px;border-radius:999px;background:rgba(10,10,10,.55);box-shadow:inset 0 0 0 1px rgba(255,210,122,.25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--linea);font-size:13px;letter-spacing:.04em}
 .chip b{font-weight:500;color:var(--oro)}
 .hud-der{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #minimapa{pointer-events:auto;cursor:pointer;width:150px;height:150px;border-radius:50%;border:1px solid var(--linea);background:#111;box-shadow:0 8px 30px rgba(0,0,0,.35)}
@@ -56,14 +56,28 @@ button{font:inherit;color:inherit;cursor:pointer}
 .rejilla{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .rejilla li{padding:14px;border-radius:12px;background:rgba(255,255,255,.05);text-align:center}.rejilla li i{display:block;font-style:normal;font-size:30px}.rejilla li b{display:block;font-weight:500;margin-top:4px}.rejilla li span{font-size:12px;color:var(--gris)}
 .panel-mapa canvas{display:block;width:100%;height:auto;margin-top:14px;border-radius:12px}
-/* táctil */
-#tactil .joy{position:fixed;left:max(24px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25)}
-#tactil .joy i{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px;border-radius:50%;background:rgba(244,244,242,.35);border:1px solid rgba(255,255,255,.5)}
-#tactil .botones{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,64px);gap:8px}
-#tactil .botones button{min-width:56px;min-height:56px;border-radius:16px;border:1px solid rgba(255,255,255,.3);background:rgba(10,10,10,.42);font-size:11px;letter-spacing:.04em}
-#tactil .botones button.grande{background:rgba(217,180,106,.35);border-color:var(--oro)}
-#tactil .botones button:active{background:rgba(244,244,242,.35)}
-#tactil .en-vuelo{display:none}#tactil.en-aire .a-pie{display:none}#tactil.en-aire .en-vuelo{display:grid;grid-template-columns:repeat(2,80px)}#tactil.en-aire .acel-t{display:none!important}
+/* táctil: botones redondos de juego, vidrio oscuro con aro dorado-coral */
+:root{--aro:linear-gradient(140deg,#ffd27a,#ff7a59 55%,#c2417e)}
+#tactil .joy{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(20,20,24,.25) 55%,rgba(20,20,24,.55));border:2px solid transparent;background-clip:padding-box;box-shadow:0 0 0 2px rgba(255,210,122,.35),inset 0 0 30px rgba(0,0,0,.35);touch-action:none}
+#tactil .joy::before{content:"";position:absolute;inset:14px;border-radius:50%;border:1px dashed rgba(255,255,255,.18)}
+#tactil .joy i{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7e6,#ffd27a 35%,#ff7a59 80%);box-shadow:0 6px 18px rgba(0,0,0,.45),0 0 18px rgba(255,170,90,.45)}
+#tactil .botones{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:250px;height:200px}
+#tactil .botones button{position:absolute;display:grid;place-items:center;align-content:center;gap:1px;width:62px;height:62px;padding:0;border-radius:50%;color:#fff;border:0;background:radial-gradient(circle at 35% 28%,rgba(70,70,80,.75),rgba(12,12,16,.78));box-shadow:0 0 0 2px rgba(255,210,122,.55),0 6px 16px rgba(0,0,0,.45);font:600 9px Jost,sans-serif;letter-spacing:.06em;text-transform:uppercase;-webkit-tap-highlight-color:transparent;touch-action:none;transition:transform .08s,box-shadow .15s}
+#tactil .botones button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#tactil .botones button:active{transform:scale(.9);box-shadow:0 0 0 3px #ffd27a,0 0 22px rgba(255,150,90,.7)}
+#tactil .botones button.grande{width:90px;height:90px;right:6px;bottom:6px;background:var(--aro);color:#1a0f08;box-shadow:0 0 0 3px rgba(255,255,255,.35),0 8px 24px rgba(255,110,80,.45);font-size:11px}
+#tactil .botones button.grande svg{width:32px;height:32px}
+#tactil .a-pie .b-salto{right:108px;bottom:10px}#tactil .a-pie .b-agachar{right:84px;bottom:84px}
+#tactil .botones .mini{width:46px;height:46px;font-size:0}#tactil .botones .mini svg{width:20px;height:20px}
+#tactil .a-pie .b-vista{right:4px;bottom:150px}#tactil .a-pie .b-inv{right:56px;bottom:144px}#tactil .a-pie .b-mapa{right:150px;bottom:92px}
+#tactil .en-vuelo .b-usar{right:108px;bottom:10px}#tactil .en-vuelo .b-camara{right:84px;bottom:84px}#tactil .en-vuelo .b-mapa{right:6px;bottom:108px}
+#tactil .en-vuelo{display:none}#tactil.en-aire .a-pie{display:none}#tactil.en-aire .en-vuelo{display:block}#tactil.en-aire .acel-t{display:none!important}
+/* PC: teclas en redondo abajo a la izquierda */
+.teclas{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:16px;display:flex;font:500 12px Jost,sans-serif;color:rgba(255,255,255,.85);pointer-events:none}
+.teclas>div{display:flex;flex-wrap:wrap;gap:8px 14px;max-width:560px}.teclas .t-aire{display:none}.teclas.en-aire .t-aire{display:flex}.teclas.en-aire .t-pie{display:none}
+.teclas span{display:flex;align-items:center;gap:7px;padding:4px 12px 4px 4px;border-radius:999px;background:rgba(12,12,16,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.teclas kbd{min-width:28px;height:28px;padding:0 9px;display:grid;place-items:center;border-radius:999px;background:var(--aro);color:#1a0f08;font:700 11px Jost,sans-serif;box-shadow:0 2px 8px rgba(255,120,80,.35)}
+@media (pointer:coarse){.teclas{display:none!important}}
 .acel-t{display:none}
 #tactil.en-aire .acel-t{display:block;position:fixed;right:calc(max(16px,env(safe-area-inset-right)) + 182px);bottom:max(16px,env(safe-area-inset-bottom));width:64px;height:min(200px,calc(100svh - 150px));border-radius:16px;border:1px solid var(--oro);background:rgba(10,10,10,.45);overflow:hidden;touch-action:none}
 .acel-t i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,rgba(217,180,106,.85),rgba(217,180,106,.35))}
