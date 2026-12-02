@@ -38,6 +38,7 @@ export function crearBioma(P) {
   const pendiente = (x, z) => { const e = 8; return Math.atan(Math.hypot(altura(x + e, z) - altura(x - e, z), altura(x, z + e) - altura(x, z - e)) / (2 * e)); };
   const excluido = (x, z) => {
     if (Math.abs(x) > MITAD - 40 || Math.abs(z) > MITAD - 40) return true;
+    if (EXC.masc) { const M = EXC.masc, c = Math.floor((x + M.mitad) / M.cel), r = Math.floor((z + M.mitad) / M.cel); if (c >= 0 && r >= 0 && c < M.n && r < M.n && M.d[r * M.n + c] > 70) return true; } // caminos y casas
     for (const c of EXC.circulos) if ((x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) return true;
     for (const q of EXC.rects) { const dx = x - q.x, dz = z - q.z, u = dx * q.c + dz * q.s, v = -dx * q.s + dz * q.c; if (Math.abs(u) < q.w && Math.abs(v) < q.d) return true; }
     return false;

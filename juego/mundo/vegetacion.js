@@ -177,7 +177,8 @@ export function crearVegetacion(ctx) {
     const tCol = new THREE.DataTexture(terrenoColor, N, N, THREE.RGBAFormat); tCol.magFilter = tCol.minFilter = THREE.LinearFilter; tCol.needsUpdate = true;
     const EX = Array.from({ length: 64 }, () => new THREE.Vector4(0, 0, 0, 0)), EXR = Array.from({ length: 64 }, () => new THREE.Vector2(1, 0));
     const tProf = new THREE.DataTexture(PROF, N, N, THREE.RedFormat, THREE.FloatType); tProf.needsUpdate = true;
-    const U = { uProf: { value: tProf }, uAlt: { value: tAlt }, uDen: { value: tDen }, uColT: { value: tCol }, mapa: { value: H.mata }, uN: { value: N }, uCelda: { value: CELDA }, uMitad: { value: MITAD }, uEx: { value: EX }, uExR: { value: EXR }, uExN: { value: 0 }, uViento: VIENTO, ...LUZ, ...NIEBLA };
+    const M = datos.EXC?.masc, tMasc = M ? new THREE.DataTexture(M.d, M.n, M.n, THREE.RedFormat) : new THREE.DataTexture(new Uint8Array(1), 1, 1, THREE.RedFormat); tMasc.magFilter = tMasc.minFilter = THREE.LinearFilter; tMasc.needsUpdate = true;
+    const U = { uMasc: { value: tMasc }, uProf: { value: tProf }, uAlt: { value: tAlt }, uDen: { value: tDen }, uColT: { value: tCol }, mapa: { value: H.mata }, uN: { value: N }, uCelda: { value: CELDA }, uMitad: { value: MITAD }, uEx: { value: EX }, uExR: { value: EXR }, uExN: { value: 0 }, uViento: VIENTO, ...LUZ, ...NIEBLA };
     const anillos = [];
     const crear = () => {
       anillos.forEach(a => { escena.remove(a.malla); a.malla.geometry.dispose(); }); anillos.length = 0;
@@ -188,7 +189,7 @@ export function crearVegetacion(ctx) {
         const b1 = new THREE.PlaneGeometry(1.3, .75).translate(0, .375, 0), b2 = b1.clone().rotateY(Math.PI / 2), bm = mergeGeometries([b1, b2]), g = new THREE.InstancedBufferGeometry();
         g.index = bm.index; g.setAttribute('position', bm.attributes.position); g.setAttribute('uv', bm.attributes.uv); g.setAttribute('aCel', new THREE.InstancedBufferAttribute(cel, 2)); g.instanceCount = n;
         const m = new THREE.ShaderMaterial({ fog: true, side: THREE.DoubleSide, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...U, uEsp: { value: esp }, uR: { value: new THREE.Vector4(rin, rout, R, tam) } },
-          vertexShader: `attribute vec2 aCel; uniform sampler2D uAlt, uDen, uColT, uProf; uniform float uN, uCelda, uMitad, uEsp; uniform vec4 uR; uniform vec4 uEx[64]; uniform vec2 uExR[64]; uniform int uExN;
+          vertexShader: `attribute vec2 aCel; uniform sampler2D uAlt, uDen, uColT, uProf, uMasc; uniform float uN, uCelda, uMitad, uEsp; uniform vec4 uR; uniform vec4 uEx[64]; uniform vec2 uExR[64]; uniform int uExN;
             varying vec2 vUv; varying vec3 vCol, vWp; varying float vFade, vLej;
             ${GLSL_VIENTO}
             #include <fog_pars_vertex>
@@ -201,7 +202,7 @@ export function crearVegetacion(ctx) {
             void main(){
               vec2 base = (floor(cameraPosition.xz / uEsp) + aCel) * uEsp, j = vec2(h1(base), h1(base + 17.13));
               vec2 p = base + (j - .5) * uEsp; float d = distance(p, cameraPosition.xz);
-              vec2 tuv = (p + uMitad) / (uMitad * 2.); float den = texture2D(uDen, tuv).r, seco = profT(p) < -.15 ? 1. : 0.; // (reasignar den tras una función falla en algunos drivers)
+              vec2 tuv = (p + uMitad) / (uMitad * 2.); float den = texture2D(uDen, tuv).r * (1. - texture2D(uMasc, tuv).r), seco = profT(p) < -.15 ? 1. : 0.; // (reasignar den tras una función falla en algunos drivers)
               for (int k = 0; k < 64; k++) { if (k >= uExN) break; vec2 q = p - uEx[k].xy; vec2 r = vec2(q.x * uExR[k].x - q.y * uExR[k].y, q.x * uExR[k].y + q.y * uExR[k].x); den *= smoothstep(0., 9., max(abs(r.x) - uEx[k].z, abs(r.y) - uEx[k].w)); } // borde suave: el pasto ralea en 9 m
               float anillo = smoothstep(uR.x * .9, uR.x * 1.1, d) * (1. - smoothstep(uR.y * .92, uR.y * 1.06, d)); if (uR.x < .5) anillo = 1. - smoothstep(uR.y * .92, uR.y * 1.06, d);
               float borde = 1. - smoothstep(uR.z * .7, uR.z, d);           // en el último 30 % las matas encogen y se funden

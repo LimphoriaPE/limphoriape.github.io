@@ -76,3 +76,10 @@ Se juega en https://limphoriape.github.io/juego/
 ## Versión 3.5: ríos con cauce y motor real
 - **Ríos trazados**: cada río se traza aguas abajo sobre la red de drenaje real (D8), se suaviza y se remuestrea cada 8 m. El agua **siempre baja**, el ancho (3 a 28 m) y la hondura (0,5 a 2,8 m) crecen con el caudal, los afluentes terminan exactamente en el río que los recibe, y donde hay pendiente aparecen **rápidos con agua blanca**. El lecho se talla en el relieve (canto rodado y arena) y las orillas suben suaves hasta el valle. La superficie es una cinta continua por río, con la corriente moviéndose en el sentido del agua.
 - **Motor real**: grabación de un motor de pistones de avioneta Cessna, en bucle; las revoluciones suben y bajan con la palanca (con la inercia de la hélice). Crédito: «Musée défense aérienne - Cessna Crane piston engine», Cantons-de-l'Est, CC BY-SA 4.0, Wikimedia Commons (recortado y en bucle).
+
+## Versión 3.6: caminos reales, casas habitables, vacas y cerdos
+- **Caminos reales**: 137 km de caminos y trochas tomados de OpenStreetMap (los mismos que muestra el mapa), con su ancho según el tipo, bordes suaves y **42 puentes** de madera donde cruzan ríos y quebradas. No crecen árboles ni pasto sobre ellos y se dibujan en el mapa.
+- **Casas habitables**: se puede entrar a las 138 casas del pueblo y los caseríos. Por dentro: cama, mesa con bancas, fogón, repisa con tinajas, sacos de café, cuadro y cruz; luz cálida al entrar y la cámara no atraviesa las paredes.
+- **Animales**: potreros cercados con vacas, chiqueros junto a las casas con cerdos, gallinas sueltas; caminan, pastan y suenan con grabaciones reales.
+- **Menos congelamientos**: los shaders se compilan antes de jugar y, si el teléfono pierde la memoria gráfica, la partida se guarda y se recarga sola.
+- Créditos: caminos © colaboradores de OpenStreetMap (ODbL). Mugidos y gruñidos: grabaciones de la granja Mudchute por Secretlondon, CC BY-SA 3.0, Wikimedia Commons.
