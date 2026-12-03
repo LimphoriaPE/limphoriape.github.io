@@ -228,6 +228,10 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.21: velocímetro con su estilo de antes
+
+- El velocímetro (km/h y nombre del vehículo, también el de la avioneta) vuelve al estilo redondeado de antes del estilo de bloques: cápsula oscura translúcida y letra Jost.
+
 ## Versión 4.20: Socio con el cuerpo del cachorro, único tigre del juego
 
 - Socio ahora tiene el cuerpo del cachorro de `fauna/tigreCachorro.js` (el que eligió el dueño), un poco más chico para que quepa en tu hombro y en la moto. Sigue con todos sus gestos: pasea, te sigue, se sienta, juega, sube a tu hombro, va atravesado en la moto y parpadea.
