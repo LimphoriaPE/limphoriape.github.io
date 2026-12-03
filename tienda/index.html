@@ -195,6 +195,7 @@ a{color:inherit}
 .tc header a{font:400 11px Jost,sans-serif;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--hueso);white-space:nowrap;padding:8px 0}
 .tc header a:hover{text-decoration:underline;text-underline-offset:4px}
 .grano-m{--lleno:1;display:block;flex:none;width:34px;height:24px;border-radius:50%;position:relative;transform:rotate(-24deg) scale(calc(.55 + .45 * var(--lleno)));opacity:calc(.3 + .7 * var(--lleno));transition:transform .25s var(--ease)}
+.grano-m.real{border-radius:0;box-shadow:none!important}.grano-m.real::after{display:none}
 .grano-m::after{content:"";position:absolute;left:12%;right:12%;top:46%;height:2px;border-radius:2px;background:rgba(0,0,0,.75);transform:skewY(-8deg)}
 .grano-m[data-swatch="medio"]{background:radial-gradient(70% 70% at 35% 30%,#b77a45,#7a4723 60%,#4a2a15)}
 .grano-m[data-swatch="oscuro"]{background:radial-gradient(70% 70% at 35% 30%,#4a3326,#1c120d 60%,#0b0706);box-shadow:inset -3px -3px 6px rgba(255,255,255,.05),inset 3px 3px 5px rgba(255,236,210,.18)}
@@ -670,6 +671,66 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     });
   }
 
+  /* grano de café tostado dibujado como en la vida real: forma ovalada algo irregular, superficie con textura,
+     bordes en sombra, hendidura en S con restos de cascarilla y brillo de aceite (más fuerte en el tostado oscuro) */
+  const granoReal = o => {
+    let sm = 1 + o.sem * 7919; const r = () => (sm = (sm * 16807) % 2147483647) / 2147483647;
+    const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d'); g.translate(S / 2, S / 2); g.scale(S / 1.1, S / 1.1);
+    const ry = o.alto || .36, k = 1.33, a1 = (r() - .5) * .06, a2 = (r() - .5) * .06;
+    const forma = () => { g.beginPath(); g.moveTo(-.5, a1 * .5); g.bezierCurveTo(-.49, -ry * k + a1, .47, -ry * k * .97 + a2, .5, a2 * .5); g.bezierCurveTo(.47, ry * k * .96 - a1, -.49, ry * k - a2, -.5, a1 * .5); g.closePath(); };
+    // sombra suave del grano sobre lo de atrás
+    g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = S * .06; g.shadowOffsetY = S * .02; forma(); g.fillStyle = o.c3; g.fill(); g.restore();
+    g.save(); forma(); g.clip();
+    let gr = g.createRadialGradient(-.14, -.15, .01, -.02, 0, .62);
+    gr.addColorStop(0, o.c1); gr.addColorStop(.5, o.c2); gr.addColorStop(1, o.c3);
+    g.fillStyle = gr; g.fillRect(-.6, -.6, 1.2, 1.2);
+    // textura: poros y arrugas finas a lo largo del grano
+    for (let i = 0; i < 420; i++) {
+      const x = (r() - .5) * 1, y = (r() - .5) * ry * 2, l = .015 + r() * .05, cl = r() < .6;
+      g.beginPath(); g.ellipse(x, y, l, l * (.25 + r() * .3), (r() - .5) * .5, 0, 7);
+      g.fillStyle = cl ? `rgba(0,0,0,${.05 + r() * .08})` : `rgba(255,220,180,${.02 + r() * .03})`; g.fill();
+    }
+    // bordes más oscuros (el grano es redondo)
+    g.save(); g.scale(1, ry / .5); gr = g.createRadialGradient(-.05, -.05, .18, 0, 0, .56);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.75, 'rgba(0,0,0,.22)'); gr.addColorStop(1, 'rgba(0,0,0,.6)');
+    g.fillStyle = gr; g.fillRect(-.6, -.6, 1.2, 1.2); g.restore();
+    if (o.cara) { // la cara plana con su hendidura
+      const sur = () => { g.beginPath(); g.moveTo(-.46, .03); g.bezierCurveTo(-.16, -.12 * ry / .36, .12, .15 * ry / .36, .46, -.03); };
+      g.lineCap = 'round';
+      g.save(); g.translate(0, .035); sur(); g.strokeStyle = 'rgba(255,225,190,.09)'; g.lineWidth = .05; g.stroke(); g.restore();
+      g.save(); g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = S * .03; sur(); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = .085; g.stroke(); g.restore();
+      sur(); g.strokeStyle = 'rgba(6,3,2,.95)'; g.lineWidth = .04; g.stroke();
+      // restos de cascarilla dentro de la hendidura: trocitos sueltos, no una línea pareja
+      const pt = t => { const u = 1 - t, Y = ry / .36; return [u*u*u*-.46 + 3*u*u*t*-.16 + 3*u*t*t*.12 + t*t*t*.46, u*u*u*.03 + 3*u*u*t*(-.12*Y) + 3*u*t*t*(.15*Y) + t*t*t*-.03]; };
+      g.strokeStyle = o.casc;
+      for (let n = 2 + (r() * 3 | 0), i = 0; i < n; i++) {
+        const t0 = .2 + r() * .55, t1 = t0 + .04 + r() * .1; g.beginPath(); g.moveTo(...pt(t0));
+        for (let t = t0; t <= t1; t += .02) g.lineTo(...pt(t));
+        g.lineWidth = .008 + r() * .012; g.stroke();
+      }
+    }
+    // brillo: reflejo suave y, si es aceitoso, un punto de luz más marcado
+    g.save(); g.translate(-.15, -ry * .45); g.rotate(-.12); g.scale(1, .42);
+    gr = g.createRadialGradient(0, 0, 0, 0, 0, .3); gr.addColorStop(0, `rgba(255,240,222,${o.brillo})`); gr.addColorStop(1, 'rgba(255,240,222,0)');
+    g.fillStyle = gr; g.fillRect(-.4, -.4, .8, .8); g.restore();
+    if (o.aceite) { g.save(); g.translate(-.2, -ry * .5); g.rotate(-.15); g.scale(1, .3);
+      gr = g.createRadialGradient(0, 0, 0, 0, 0, .1); gr.addColorStop(0, `rgba(255,255,255,${o.aceite})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(-.2, -.2, .4, .4); g.restore(); }
+    g.restore();
+    forma(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = .01; g.stroke();
+    return c;
+  };
+  // colores reales de cada producto
+  const TONO = {
+    foto:   { c1: 'rgb(96,62,40)',   c2: 'rgb(52,32,20)',  c3: 'rgb(20,11,6)',  casc: 'rgba(196,150,100,.4)', brillo: .22, aceite: .25 },
+    medio:  { c1: 'rgb(170,108,60)', c2: 'rgb(118,68,34)', c3: 'rgb(56,30,14)', casc: 'rgba(222,184,130,.5)',  brillo: .2,  aceite: 0 },  // Caramelo: tostado medio, seco y canela
+    oscuro: { c1: 'rgb(64,42,31)',   c2: 'rgb(28,17,12)',  c3: 'rgb(7,4,3)',    casc: 'rgba(150,110,75,.3)',  brillo: .32, aceite: .7 }  // Chocolate italiano: tostado oscuro, con aceite
+  };
+
+  // las muestras pequeñas de cada tostado usan el mismo grano realista
+  document.querySelectorAll('.grano-m').forEach(e => { const t = TONO[e.dataset.swatch]; if (!t) return; e.classList.add('real'); e.style.background = `url(${granoReal({ ...t, cara: true, sem: 5 }).toDataURL()}) center/112% auto no-repeat`; });
+
   /* segunda escena: los granos de la foto se desprenden del montón y caen por gravedad al bajar (y vuelven al subir) */
   const desarme = (() => {
     const cv = $('#granos'); if (!cv || reducido) return null;
@@ -683,21 +744,8 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
       vx: (azar() - .5) * 520 + (p[4] - 905) * .35, giro: (azar() - .5) * 9, alza: .04 + azar() * .05 }));
     // grano entero (tostado, con su hendidura): en él se convierte cada pieza al despegarse
     const granos = Array.from({ length: 6 }, (_, k) => {
-      const c = document.createElement('canvas'), S = 96; c.width = c.height = S;
-      const g = c.getContext('2d'); g.translate(S / 2, S / 2); g.scale(S / 1.1, S / 1.1);
-      const ry = .34 + azar() * .06, tono = .85 + azar() * .3;
-      const gr = g.createRadialGradient(-.16, -.14, .02, 0, 0, .62);
-      gr.addColorStop(0, `rgb(${72 * tono | 0},${47 * tono | 0},${33 * tono | 0})`);
-      gr.addColorStop(.45, `rgb(${37 * tono | 0},${23 * tono | 0},${16 * tono | 0})`);
-      gr.addColorStop(1, 'rgb(18,10,6)');
-      g.beginPath(); g.ellipse(0, 0, .5, ry, 0, 0, 7); g.fillStyle = gr; g.fill();
-      if (k % 3) {
-        g.beginPath(); g.moveTo(-.42, .02); g.bezierCurveTo(-.14, -.11, .12, .13, .42, -.02);
-        g.strokeStyle = 'rgba(12,6,3,.92)'; g.lineWidth = .075; g.lineCap = 'round'; g.stroke();
-        g.translate(0, .045); g.strokeStyle = 'rgba(190,130,90,.26)'; g.lineWidth = .025; g.stroke(); g.translate(0, -.045);
-      }
-      g.beginPath(); g.ellipse(-.13, -.15, .2, .08, -.35, 0, 7); g.fillStyle = 'rgba(255,225,190,.12)'; g.fill();
-      return c;
+      const ry = .34 + azar() * .06, tono = .85 + azar() * .3, f = v => v.replace(/\d+(?=[,)])/g, n => Math.min(255, n * tono | 0));
+      return granoReal({ ...TONO.foto, c1: f(TONO.foto.c1), c2: f(TONO.foto.c2), alto: ry, cara: k % 3 !== 0, sem: k + 1 });
     });
     piezas.forEach(q => { q.gr = granos[Math.floor(azar() * 6)]; q.ang = azar() * 6.28; q.lado = Math.min(64, Math.max(44, Math.sqrt(q.p[2] * q.p[3]) * 1.05)) * 1.1; });
     const atlas = new Image(); let listo = false, W = 0, H = 0, dpr = 1, ultimo = -1;
@@ -744,20 +792,10 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     const cv = $('#transito'); if (!cv || reducido) return null;
     const ctx = cv.getContext('2d');
     let semilla = 23; const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
-    const hacer = (c1, c2, c3, brillo) => {
-      const c = document.createElement('canvas'), S = 96; c.width = c.height = S;
-      const g = c.getContext('2d'); g.translate(S / 2, S / 2); g.scale(S / 1.1, S / 1.1);
-      const gr = g.createRadialGradient(-.16, -.14, .02, 0, 0, .62);
-      gr.addColorStop(0, c1); gr.addColorStop(.45, c2); gr.addColorStop(1, c3);
-      g.beginPath(); g.ellipse(0, 0, .5, .36, 0, 0, 7); g.fillStyle = gr; g.fill();
-      g.beginPath(); g.moveTo(-.42, .02); g.bezierCurveTo(-.14, -.11, .12, .13, .42, -.02);
-      g.strokeStyle = 'rgba(10,5,3,.9)'; g.lineWidth = .075; g.lineCap = 'round'; g.stroke();
-      g.beginPath(); g.ellipse(-.13, -.15, .2, .08, -.35, 0, 7); g.fillStyle = `rgba(255,232,200,${brillo})`; g.fill();
-      return c;
-    };
-    const base = hacer('rgb(72,47,33)', 'rgb(37,23,16)', 'rgb(16,9,6)', .12);
-    const color = { medio: hacer('rgb(183,122,69)', 'rgb(122,71,35)', 'rgb(70,40,20)', .1), oscuro: hacer('rgb(74,51,38)', 'rgb(28,18,13)', 'rgb(8,5,4)', .38) };
-    const G = Array.from({ length: 28 }, (_, i) => ({ r: i % 2 ? 'oscuro' : 'medio', x0: .08 + azar() * .84, y0: -.05 - azar() * .25, d: azar() * .32,
+    // varias formas de grano por tostado, para que no se vean todos iguales
+    const vari = (t, n) => Array.from({ length: n }, (_, i) => granoReal({ ...TONO[t], alto: .33 + i * .025, cara: i !== 1, sem: 11 + i * 3 + t.length }));
+    const base = vari('foto', 3), color = { medio: vari('medio', 3), oscuro: vari('oscuro', 3) };
+    const G = Array.from({ length: 28 }, (_, i) => ({ r: i % 2 ? 'oscuro' : 'medio', v: (i >> 1) % 3, x0: .08 + azar() * .84, y0: -.05 - azar() * .25, d: azar() * .32,
       rot: azar() * 6.28, giro: (azar() - .5) * 9, tam: 30 + azar() * 18, arco: (azar() - .5) * .22 }));
     let W = 0, H = 0, dpr = 1, vivo = false;
     const medir = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; };
@@ -779,8 +817,8 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
         const t = clamp((p - .2) / .6, 0, 1), esc = (g.tam / 96) * (1.25 - .85 * p) * 2.2;
         const al = p > .9 ? (1 - p) / .1 : Math.min(1, p * 8);
         ctx.setTransform(dpr * esc, 0, 0, dpr * esc, dpr * x, dpr * y); ctx.rotate(g.rot + g.giro * p);
-        if (t < 1) { ctx.globalAlpha = al * (1 - t); ctx.drawImage(base, -48, -48); }
-        if (t > 0) { ctx.globalAlpha = al * t; ctx.drawImage(color[g.r], -48, -48); }
+        if (t < 1) { ctx.globalAlpha = al * (1 - t); ctx.drawImage(base[g.v], -48, -48, 96, 96); }
+        if (t > 0) { ctx.globalAlpha = al * t; ctx.drawImage(color[g.r][g.v], -48, -48, 96, 96); }
         if (p > .9) llegados[g.r] += (p - .9) / .1;
       }
       ctx.globalAlpha = 1;
