@@ -143,3 +143,11 @@ Se juega en https://limphoriape.github.io/juego/
 - **Gente caminando** por el borde de los caminos (8 a 18 según la calidad), con nombre propio. Si te acercas se detienen y puedes **hablarles** («Usar»): cuentan chismes del comercio («en tal pueblo anda escaso el arroz», «ahorita pasó un tráiler…»).
 - **Camiones de carga y tráileres** suben y bajan por las carreteras de la montaña, por su carril derecho, frenan en las cuestas y si te pones delante; no te atraviesan. Llevan la carga de verdad de la economía: los pueblos grandes despachan camiones (900 kg) y tráileres (2400 kg) que se ven con su letrero de carga y como puntos celestes en el mapa.
 - Solo existen cerca de ti (aparecen y desaparecen a lo lejos) para no cansar el celular. Usan su propia semilla: el mundo queda igual.
+
+## Versión 4.4: gente con su vestimenta y animales de la tierra
+
+- **Personas con proporciones reales** (1,55 a 1,70 m) y formas redondeadas en vez de cajas. Visten como en la sierra de Huancabamba: los hombres con **poncho de lana con listas de colores** y **sombrero de paja de ala ancha**; las mujeres con **pollera con cintas y grecas**, **manta (lliclla) con rombos** prendida con tupu, blusa de color, sombrero de copa alta y **dos trenzas**. Algunos llevan costal de café, alforja tejida o q'epi a la espalda. Los tejidos se dibujan en el mismo juego (no son imágenes descargadas).
+- El protagonista ahora lleva **chullo tejido** con orejeras y pompón, bufanda dorada y bolsa de café cruzada.
+- **Animales rehechos** con cuerpo, cuello, cabeza y patas redondeadas y tamaños reales: vaca criolla con cachos, caballo, burro con alforja tejida, chancho, perro, gallina y garza. Al pastar bajan el cuello.
+- **Animales nuevos de la zona**: rebaños de **ovejas con su pastora** en las lomas de los caseríos y **cuyes** en el patio de algunas casas. En el monte, lejos de los pueblos, aparecen **venado de cola blanca**, **zorro andino**, **oso de anteojos** (desde 1300 m) y **tapir de montaña** (desde 1700 m); se escapan si te acercas y la primera vez que ves cada uno ganas un logro con un dato del animal. En el cielo planean **cóndores** (negros con collar blanco) y gavilanes.
+- Todo usa semillas propias: casas, árboles y caminos quedan en el mismo lugar. Los animales chicos solo se dibujan de cerca para no cansar el celular.
