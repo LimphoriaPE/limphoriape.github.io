@@ -144,3 +144,17 @@ body.editando-hud #teclas,body.editando-hud #aviso,body.editando-hud #toast{disp
 .he-pie{display:flex;justify-content:space-between;gap:8px}
 .aj-rango{width:100%;accent-color:#ffd27a}.aj-hud{width:100%;margin:6px 0}
 @media (max-height:500px){.hud-editor{padding:6px 8px;gap:5px;font-size:11px}.he-ayuda{display:none}.hud-editor button{min-height:32px;padding:4px 8px}}
+
+/* ── 4.22 botones «de lujo»: transparentes, solo el símbolo (el dueño lo pidió). Velocímetro, altura, dinero y mapa siguen en estilo bloques ── */
+#tactil .botones button,#tactil .botones button.grande,.hud-sup .chip-icono{background:none!important;border:0!important;box-shadow:none!important;border-radius:50%!important;filter:none}
+#tactil .botones button span{display:none}
+#tactil .botones button svg,.hud-sup .chip-icono svg{width:28px!important;height:28px!important;stroke:#fbf3e4;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;
+  filter:drop-shadow(0 0 1px rgba(0,0,0,.95)) drop-shadow(0 2px 5px rgba(0,0,0,.7)) drop-shadow(0 0 9px rgba(255,205,130,.35));transition:transform .12s,stroke .12s}
+#tactil .botones button.grande svg{width:40px!important;height:40px!important;stroke:#ffd27a;stroke-width:2;filter:drop-shadow(0 0 1px rgba(0,0,0,.95)) drop-shadow(0 2px 6px rgba(0,0,0,.7)) drop-shadow(0 0 14px rgba(255,190,90,.6))}
+#tactil .botones .mini svg,.hud-sup .chip-icono svg{width:24px!important;height:24px!important}
+#tactil .botones button:active,.hud-sup .chip-icono:active{transform:none;box-shadow:none!important}
+#tactil .botones button:active svg,.hud-sup .chip-icono:active svg{transform:scale(.86);stroke:#ffd27a}
+/* joystick a juego: aro fino dorado y bolita de vidrio */
+#tactil .joy{background:radial-gradient(circle,rgba(255,255,255,.04) 55%,rgba(255,255,255,.09))!important;box-shadow:0 0 0 1.5px rgba(255,210,122,.45),0 0 18px rgba(0,0,0,.25)!important;border-radius:50%!important}
+#tactil .joy::before{border:1px solid rgba(255,255,255,.12)!important;border-radius:50%!important}
+#tactil .joy i{border-radius:50%!important;border:1.5px solid rgba(255,210,122,.8)!important;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.45),rgba(255,210,122,.18) 60%,rgba(255,210,122,.08))!important;box-shadow:0 0 12px rgba(255,200,110,.35)!important}

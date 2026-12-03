@@ -228,6 +228,12 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.22: botones de lujo, transparentes
+
+- Todos los botones de la pantalla (Usar/Bajar, Saltar/Frenar, Agachar/Turbo, Vista, Alforja, Vehículos, Ajustes, Cámara) ya no tienen bloque de piedra: solo se ve el símbolo, en crema con un brillo dorado suave. El principal (Usar/Bajar) va en dorado y más grande. Al tocarlos se achican un poco y se ponen dorados.
+- El joystick va a juego: aro fino dorado y bolita de vidrio.
+- El velocímetro, la altura, el dinero y el minimapa se quedan con el estilo de bloques.
+
 ## Versión 4.21: barra de aliento con su estilo de antes
 
 - La barrita que aparece abajo cuando corres (el aliento) vuelve al estilo de antes del estilo de bloques: una línea fina y redondeada, sin cuadritos.
