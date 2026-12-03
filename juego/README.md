@@ -87,6 +87,7 @@ Se juega en https://limphoriape.github.io/juego/
 ## Versión 3.7: la finca, la pista y las motos
 
 - **Avioneta indestructible**: ya no se daña. Si chocas o aterrizas brusco (picada, cerro, a mucha velocidad) rebota, pierde velocidad y se endereza; puedes volver a despegar desde donde quedaste y seguir explorando.
+- **Multijugador (Jugar con amigos)**: salas de 2 a 4 jugadores con un link `?sala=CÓDIGO` (copiar o compartir por WhatsApp). Se ven los demás (a pie, volando o nadando) con su nombre encima, en el minimapa, y hay chat corto. Todo el código de red está en `multiplayer.js` (PeerJS/WebRTC, sin servidor propio); sin sala el juego es igual que antes.
 
 - **Ford Raptor**: camioneta 4×4 negra con luces ámbar sobre la parrilla, letras FORD y calaveras en «C». Está en la finca; se maneja con E (W/S/A/D, Shift turbo, joystick en el celular). Con V (o el ojo) vas sentado al volante y ves el interior: tablero con velocímetro, timón que gira, asientos y pilares. Cruza ríos de hasta un metro.
 - **Garaje**: ahora también trae la Ford Raptor y la avioneta (te pone en la pista listo para volar).

@@ -19,6 +19,7 @@ import { crearPeces } from './fauna/peces.js';
 import { crearMoto, motorMoto, DATOS_MOTO } from './mundo/motos.js';
 import { crearTigre, ronronear } from './fauna/tigre.js';
 import { crearRaptor, motorRaptor } from './mundo/camioneta.js';
+let MP = null; // multijugador (multiplayer.js); null mientras no se cargue
 
 const $ = s => document.querySelector(s);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -1690,6 +1691,7 @@ function dibujarMapa(cv, zoom) {
   else g.drawImage(relieve, 0, 0, W, W);
   const pto = (x, z, c, r, t) => { let [px, py] = aMapa(x, z, W); if (zoom) { px = W / 2 + (x - yo.x) / 2400 * W; py = W / 2 + (z - yo.z) / 2400 * W; } g.fillStyle = c; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); if (t) { g.fillStyle = '#f4f4f2'; g.font = '500 13px Jost'; g.fillText(t, px + r + 3, py + 4); } };
   pto(PUEBLO.x, PUEBLO.z, '#d9b46a', zoom ? 4 : 6, !zoom && NOMBRE_PUEBLO); for (const c of CASERIOS) pto(c.x, c.z, '#cfe3c0', zoom ? 2.5 : 4, !zoom && c.nombre); pto(CUMBRE.x, CUMBRE.z, '#e8e0d0', zoom ? 3 : 5, !zoom && `Cumbre ${Math.round(CUMBRE.y)} m`);
+  MP?.mapa(pto); // amigos de la sala
   let [px, py] = zoom ? [W / 2, W / 2] : aMapa(yo.x, yo.z, W); const dir = E.modo === 'avion' ? fwd : new THREE.Vector3(Math.sin(J.yaw), 0, Math.cos(J.yaw)), a = Math.atan2(dir.x, -dir.z);
   g.translate(px, py); g.rotate(a); g.fillStyle = '#ff5a3c'; g.beginPath(); g.moveTo(0, -8); g.lineTo(5, 6); g.lineTo(-5, 6); g.fill(); g.restore();
 }
@@ -2138,6 +2140,7 @@ function cuadro(ahora) {
     // cámara de presentación sobre el mar de nubes
     const a = tiempo * .04; camara.position.set(FINCA.x + Math.cos(a) * 140, FINCA.y + 45, FINCA.z + Math.sin(a) * 140); camara.lookAt(FINCA.x, FINCA.y + 4, FINCA.z);
   } else if (modoFoto && E.modo === 'pie') { camAng.yaw += dt * .05; pasoJugador(0); }
+  MP?.paso(); // multijugador: otros jugadores (sin sala no hace nada)
   if (window.__camFija) { const c = window.__camFija; camara.position.set(c[0], c[1], c[2]); camara.up.set(0, 1, 0); camara.lookAt(c[3], c[4], c[5]); } // solo para pruebas
   // las nubes viajan con el viento, despacio
   { const rumbo = tiempo * .0009 + .6; NUBE.off.x += Math.cos(rumbo) * 4 * dt; NUBE.off.y += Math.sin(rumbo) * 4 * dt; for (const c of [nubesAltas, marNubes, nubesFinca]) c.malla.material.uniforms.uT.value = tiempo; }
@@ -2264,6 +2267,18 @@ btn.addEventListener('click', async () => {
   jugando = true; ultimo = performance.now();
   if (!Object.keys(E.encargos).length) setTimeout(() => toast('Bienvenido a Lalaquiz', 'Despega, vuela y aterriza en El Papayo'), 900);
 });
+/* ───────────── multijugador (todo el código de red está en multiplayer.js) ───────────── */
+const eRed = new THREE.Euler();
+function estadoRed() { // [x, y, z, rumbo, cabeceo, alabeo, modo]
+  if (E.modo === 'avion') { eRed.setFromQuaternion(avion.quaternion, 'YXZ'); return [avion.position.x, avion.position.y, avion.position.z, eRed.y, eRed.x, eRed.z, 'avion']; }
+  return [J.pos.x, J.pos.y, J.pos.z, J.yaw, 0, 0, J.agua === 'nado' || J.agua === 'buceo' ? 'nado' : 'pie'];
+}
+function irA(x, y, z) { // aparecer junto a un amigo
+  if (E.modo !== 'pie') return 'Primero aterriza y baja de la avioneta';
+  if (J.moto || J.carro || J.burro) return 'Primero bájate del vehículo';
+  const nx = x + 1.5, nz = z + 1.2; J.pos.set(nx, Math.max(y, altura(nx, nz)), nz); J.vel.set(0, 0, 0); return null;
+}
+import('./multiplayer.js').then(m => { MP = m.iniciarMultijugador({ THREE, escena, estado: estadoRed, irA, aviso, entrar: () => btn.click(), enJuego: () => jugando }); }).catch(e => console.warn('Multijugador no disponible', e));
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
 window.__juego = { THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
