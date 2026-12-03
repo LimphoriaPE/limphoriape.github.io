@@ -151,3 +151,9 @@ Se juega en https://limphoriape.github.io/juego/
 - **Animales rehechos** con cuerpo, cuello, cabeza y patas redondeadas y tamaños reales: vaca criolla con cachos, caballo, burro con alforja tejida, chancho, perro, gallina y garza. Al pastar bajan el cuello.
 - **Animales nuevos de la zona**: rebaños de **ovejas con su pastora** en las lomas de los caseríos y **cuyes** en el patio de algunas casas. En el monte, lejos de los pueblos, aparecen **venado de cola blanca**, **zorro andino**, **oso de anteojos** (desde 1300 m) y **tapir de montaña** (desde 1700 m); se escapan si te acercas y la primera vez que ves cada uno ganas un logro con un dato del animal. En el cielo planean **cóndores** (negros con collar blanco) y gavilanes.
 - Todo usa semillas propias: casas, árboles y caminos quedan en el mismo lugar. Los animales chicos solo se dibujan de cerca para no cansar el celular.
+
+## Versión 4.5: el protagonista es un duende verde del monte
+
+- El protagonista es ahora un **duende del monte de pelaje verde** (diseño propio de Limphoria): cara, manos, piernas y pelo verdes, ojos grandes con brillo, cejas traviesas, sonrisa ancha y orejas puntiagudas. Sigue con su chullo rojo, poncho verde con listas doradas, bufanda dorada y bolsa de café.
+- **Su entorno**: chispitas verdes que flotan a su alrededor (una sola llamada de dibujo).
+- **Se le ve la cara**: si te quedas quieto un momento, voltea hacia la cámara; al caminar vuelve a mirar hacia adelante.

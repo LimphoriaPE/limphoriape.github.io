@@ -780,17 +780,17 @@ function fundirPartes(g) {
     const u = new THREE.Mesh(mergeGeometries(geos), m); lista.forEach(o => { g.remove(o); o.geometry.dispose(); }); geos.forEach(q => q.dispose()); g.add(u); }
 }
 let personaN = 0;
-function persona({ mujer = false, poncho = 0x8a2a24, falda = 0x3a6aa8, saco = false, sombrero = true, adorno } = {}) {
-  const g = new THREE.Group(), piel = PIEL[Math.floor(azar() * PIEL.length)], n = personaN++;
-  const pelo = 0x17110d, cad = mujer ? .76 : .82, hom = mujer ? 1.3 : 1.38, cab = mujer ? 1.46 : 1.55;
+function persona({ mujer = false, poncho = 0x8a2a24, falda = 0x3a6aa8, saco = false, sombrero = true, adorno, pielFija, pantalon, mangaFija, peloFijo } = {}) {
+  const g = new THREE.Group(), pielAzar = PIEL[Math.floor(azar() * PIEL.length)], piel = pielFija ?? pielAzar, n = personaN++; // azar() se llama siempre: el mundo no se mueve
+  const pelo = peloFijo ?? 0x17110d, cad = mujer ? .76 : .82, hom = mujer ? 1.3 : 1.38, cab = mujer ? 1.46 : 1.55;
   const orn = adorno ?? [0xd9b46a, 0xf2efe8, 0xe8a52a, 0x2a7a4a, 0xd84a7a][n % 5];
   // piernas: giran desde la cadera
   const piernas = [-1, 1].map(s => { const p = new THREE.Group(), L = cad - .05, r = mujer ? .055 : .068;
-    const m = capsula(r, L - 2 * r, mujer ? 0x2a2522 : [0x2b2b33, 0x3a3328, 0x24262e][n % 3]); m.position.y = -L / 2;
+    const m = capsula(r, L - 2 * r, pantalon ?? (mujer ? 0x2a2522 : [0x2b2b33, 0x3a3328, 0x24262e][n % 3])); m.position.y = -L / 2;
     const pie = bola(.055, 0x3a2a1e, 10); pie.scale.set(.9, .55, 1.8); pie.position.set(0, -cad + .03, .045); // ojotas de cuero
     p.add(m, pie); p.position.set(s * (mujer ? .075 : .095), cad, 0); p.userData.base = p.position.clone(); fundirPartes(p); return p; });
   // brazos: giran desde el hombro
-  const manga = mujer ? [0xf2efe8, 0xd84a7a, 0x4a9ad8, 0xe8c23a, 0x7ac25a][n % 5] : 0xefe9dc;
+  const manga = mangaFija ?? mujer ? [0xf2efe8, 0xd84a7a, 0x4a9ad8, 0xe8c23a, 0x7ac25a][n % 5] : 0xefe9dc;
   const brazos = [-1, 1].map(s => { const b = new THREE.Group(), r = mujer ? .042 : .048;
     const m = capsula(r, .5, manga); m.position.y = -.28; const mano = bola(.043, piel, 10); mano.scale.set(.8, 1.1, .9); mano.position.y = -.58;
     b.add(m, mano); b.position.set(s * (mujer ? .18 : .21), hom - .04, 0); fundirPartes(b); return b; });
@@ -1356,17 +1356,34 @@ for (let i = 0; i < 10; i++) {
 
 /* ───────────── jugador ───────────── */
 // protagonista propio de Limphoria: poncho verde con listas doradas, chullo rojo tejido con pompón, bufanda dorada y su bolsa de café
+// protagonista propio de Limphoria: un duende del monte de pelaje verde (diseño propio), con cara expresiva,
+// chullo rojo tejido, poncho verde con listas doradas, bufanda dorada y su bolsa de café cruzada
+const VERDE = 0x6fb83f, VERDE_OSC = 0x3f7a24, VERDE_CEJA = 0x24461a;
 function protagonista() {
-  const g = persona({ poncho: 0x2f6b3a, sombrero: false, adorno: 0xd9b46a }), cab = g.userData.cab;
-  const chullo = torno([[.118, 0], [.116, .06], [.095, .15], [.06, .24], [.02, .3], [0, .31]], tela('manta', 0xb3262a, 0xf2efe8)); chullo.position.y = cab + .02;
-  const pompon = bola(.045, 0xf2efe8, 10); pompon.position.y = cab + .34;
-  const orejeras = [-1, 1].map(s => { const o = bola(.045, 0xb3262a, 10); o.scale.set(.45, 1.5, .9); o.position.set(s * .108, cab - .04, 0); return o; });
-  const borlas = [-1, 1].map(s => { const o = capsula(.012, .14, 0xf2efe8, 5); o.position.set(s * .11, cab - .16, 0); return o; });
+  const g = persona({ poncho: 0x2f6b3a, sombrero: false, adorno: 0xd9b46a, pielFija: VERDE, pantalon: VERDE_OSC, mangaFija: VERDE, peloFijo: VERDE_OSC }), cab = g.userData.cab;
+  // cara: ojos grandes con pupila, cejas traviesas, sonrisa ancha, nariz y orejas puntiagudas
+  const ojos = [-1, 1].map(s => { const o = bola(.032, 0xfbfaf2, 12); o.scale.set(1, 1.15, .7); o.position.set(s * .042, cab + .028, .093); return o; });
+  const pupilas = [-1, 1].map(s => { const p = bola(.015, 0x2a1a0e, 10); p.position.set(s * .04, cab + .024, .116); return p; });
+  const brillos = [-1, 1].map(s => { const b = bola(.005, 0xffffff, 6); b.position.set(s * .036 + .006, cab + .032, .13); return b; });
+  const cejas = [-1, 1].map(s => { const c = capsula(.009, .045, VERDE_CEJA, 6); c.rotation.z = Math.PI / 2 + s * .38; c.position.set(s * .045, cab + .072, .1); return c; });
+  const boca = new THREE.Mesh(new THREE.TorusGeometry(.046, .009, 6, 16, Math.PI), matS(0x1f3a14)); boca.rotation.z = Math.PI; boca.position.set(0, cab - .035, .1); boca.scale.set(1, .7, 1);
+  const nariz = bola(.026, VERDE_OSC, 10); nariz.scale.set(1.1, .9, 1.2); nariz.position.set(0, cab - .002, .118);
+  const orejas = [-1, 1].map(s => { const o = new THREE.Mesh(new THREE.ConeGeometry(.032, .13, 8), matS(VERDE)); o.rotation.z = -s * 1.25; o.position.set(s * .15, cab + .01, -.01); return o; });
+  const mechones = [-1, 0, 1].map(k => { const m = new THREE.Mesh(new THREE.ConeGeometry(.02, .07, 6), matS(VERDE_OSC)); m.position.set(k * .035, cab + .1, .085); m.rotation.x = .9; return m; });
+  const chullo = torno([[.118, 0], [.116, .06], [.095, .15], [.06, .24], [.02, .3], [0, .31]], tela('manta', 0xb3262a, 0xf2efe8)); chullo.position.y = cab + .085; chullo.rotation.x = -.12;
+  const pompon = bola(.045, 0xf2efe8, 10); pompon.position.set(0, cab + .4, -.04);
   const bufanda = new THREE.Mesh(new THREE.TorusGeometry(.085, .035, 8, 18), matS(0xd9b46a)); bufanda.rotation.x = Math.PI / 2; bufanda.position.y = 1.43;
   const punta = capsula(.03, .2, 0xd9b46a, 6); punta.position.set(.07, 1.28, .16); punta.rotation.x = -.2;
   const bolsa = bola(.11, tela('manta', 0x1a1a1a, 0xd9b46a), 12); bolsa.scale.set(1, 1.15, .5); bolsa.position.set(.12, 1.0, -.24); const sello = caja(.09, .03, .01, 0xd9b46a); sello.position.set(.12, 1.04, -.296); const correa = tubo(.012, .012, .62, 0x2a1e14, 5); correa.position.set(0, 1.28, -.2); correa.rotation.set(.35, 0, -.75);
-  g.add(chullo, pompon, ...orejeras, ...borlas, bufanda, punta, bolsa, sello, correa); g.traverse(o => o.castShadow = true); return g;
+  g.add(...ojos, ...pupilas, ...brillos, ...cejas, boca, nariz, ...orejas, ...mechones, chullo, pompon, bufanda, punta, bolsa, sello, correa); g.traverse(o => o.castShadow = true);
+  // su entorno: chispitas verdes que flotan a su alrededor (una sola llamada de dibujo)
+  const n = 28, pos = new Float32Array(n * 3), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const brillo = lienzo(32, 32, (c, w) => { const r = c.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(220,255,170,1)'); r.addColorStop(.4, 'rgba(130,230,80,.6)'); r.addColorStop(1, 'rgba(80,200,40,0)'); c.fillStyle = r; c.fillRect(0, 0, w, w); }, false);
+  const chispas = new THREE.Points(geo, new THREE.PointsMaterial({ map: brillo, size: .11, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xb8ff7a }));
+  chispas.frustumCulled = false; chispas.userData.fase = Array.from({ length: n }, (_, i) => [i / n * 6.28, .35 + (i % 4) * .09, .2 + (i % 7) * .22, .6 + (i % 5) * .15]); g.add(chispas); g.userData.chispas = chispas;
+  return g;
 }
+function moverChispas(t) { const c = jugador.userData.chispas, p = c.geometry.attributes.position; c.userData.fase.forEach(([a, r, y, v], i) => { const an = a + t * v; p.setXYZ(i, Math.cos(an) * r, y + ((t * .25 * v + a) % 1.7), Math.sin(an) * r); }); p.needsUpdate = true; }
 const jugador = protagonista(); escena.add(jugador);
 const J = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, suelo: true, agachado: false, aliento: 1, primera: false, agua: 'tierra', aire: 40, tSalp: 0 };
 const AIRE_MAX = 40; jugador.rotation.order = 'YXZ';
@@ -2226,7 +2243,12 @@ function pasoJugador(dt) {
   if (CASA_ACTUAL) { luzCasa.position.set(CASA_ACTUAL.x, CASA_ACTUAL.piso + CASA_ACTUAL.h - .7, CASA_ACTUAL.z); luzCasa.intensity = lerp(luzCasa.intensity, 14 + 10 * HALO.U.uNoche.value, 1 - Math.exp(-dt * 4)); }
   else luzCasa.intensity = Math.max(0, luzCasa.intensity - dt * 30);
   const nada = J.agua === 'nado' || J.agua === 'buceo', vh = Math.hypot(J.vel.x, J.vel.z);
-  jugador.position.copy(J.pos); jugador.rotation.y = J.yaw; jugador.scale.y = J.agachado ? .72 : 1;
+  jugador.position.copy(J.pos); jugador.scale.y = J.agachado ? .72 : 1;
+  // quieto un ratito: voltea la cara hacia la cámara para que lo veas
+  J.quieto = !J.burro && !J.moto && !J.carro && !J.primera && vh < .3 && !nada ? (J.quieto || 0) + dt : 0;
+  const haciaCam = Math.atan2(camara.position.x - J.pos.x, camara.position.z - J.pos.z);
+  J.giro = lerp(J.giro || 0, J.quieto > 1.2 ? clamp(angDif(haciaCam, J.yaw), -2.6, 2.6) : 0, 1 - Math.exp(-dt * (J.quieto > 1.2 ? 2.5 : 10)));
+  jugador.rotation.y = J.yaw + J.giro; moverChispas(tiempo);
   if (J.burro) { const b = J.burro.g; b.position.set(J.pos.x, J.pos.y, J.pos.z); b.rotation.y = J.yaw - Math.PI / 2; b.position.y += Math.abs(Math.sin(tiempo * 9)) * Math.min(1, Math.hypot(J.vel.x, J.vel.z) / 6) * .08; jugador.position.y += .42; }
   jugador.rotation.x = lerp(jugador.rotation.x, nada ? (J.agua === 'buceo' ? clamp(1.25 - J.vel.y * .35, .3, 2.2) : vh > .5 ? 1.15 : .25) : 0, 1 - Math.exp(-dt * 5));
   if (J.burro) animarPasos(jugador, 0, 0); else if (nada) { jugador.position.y += Math.sin(jugador.rotation.x) * .9 * (J.agua === 'nado' ? 1 : 0); animarPasos(jugador, tiempo * 1.6, Math.min(1, vh / 2 + .3)); } else animarPasos(jugador, tiempo, vh / 4);
