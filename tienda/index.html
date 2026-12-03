@@ -796,10 +796,15 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   const JUEGO = ENLACE + 'juego/';
   const pintarQR = (sel, url) => { const q = qrcode(0, 'M'); q.addData(url); q.make(); $(sel).innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); };
   if (window.qrcode) { pintarQR('#qr', ENLACE); pintarQR('#qr-juego', JUEGO); pintarQR('#qr-ig', 'https://www.instagram.com/limphoria.pe/'); pintarQR('#qr-tt', 'https://www.tiktok.com/@limphoria.pe'); }
-  { // los códigos se deslizan hacia la derecha; los puntos muestran dónde estás y llevan a cada uno
-    const fila = $('#qrs'), tarjetas = [...fila.children], puntos = $('#qr-puntos');
-    tarjetas.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Ver ' + t.querySelector('.qr-pie').textContent); b.onclick = () => fila.scrollTo({ left: t.offsetLeft - fila.offsetLeft, behavior: 'smooth' }); puntos.append(b); });
-    const marcar = () => { const paso = tarjetas[1].offsetLeft - tarjetas[0].offsetLeft, i = Math.round(fila.scrollLeft / paso); [...puntos.children].forEach((b, k) => b.setAttribute('aria-current', k === i || (k === i + 1 && fila.clientWidth >= paso * 2 - 30) ? 'true' : 'false')); };
+  { // los códigos se deslizan hacia la derecha de dos en dos; dos puntos muestran la página y llevan a ella; en PC también se mueve con la rueda del mouse
+    const fila = $('#qrs'), tarjetas = [...fila.children], puntos = $('#qr-puntos'), POR = 2;
+    const paso = () => tarjetas[1].offsetLeft - tarjetas[0].offsetLeft;
+    const ir = k => fila.scrollTo({ left: tarjetas[k * POR].offsetLeft - fila.offsetLeft, behavior: 'smooth' });
+    for (let k = 0; k < Math.ceil(tarjetas.length / POR); k++) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Ver ' + tarjetas.slice(k * POR, k * POR + POR).map(t => t.querySelector('.qr-pie').textContent).join(' y ')); b.onclick = () => ir(k); puntos.append(b); }
+    const pagina = () => Math.round(fila.scrollLeft / (paso() * POR));
+    const marcar = () => { const i = pagina(); [...puntos.children].forEach((b, k) => b.setAttribute('aria-current', k === i ? 'true' : 'false')); };
+    let espera = 0;
+    fila.addEventListener('wheel', e => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, i = pagina(), k = i + Math.sign(d); if (!d || k < 0 || k >= puntos.children.length) return; e.preventDefault(); if (performance.now() < espera) return; espera = performance.now() + 450; ir(k); }, { passive: false });
     fila.addEventListener('scroll', marcar, { passive: true }); addEventListener('resize', marcar); marcar();
   }
   $('#qr-tienda-a').href = ENLACE; $('#qr-juego-a').href = JUEGO;
