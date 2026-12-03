@@ -2069,7 +2069,8 @@ function sacarMoto(i) {
   J.pos.set(sitio[0], m.g.position.y, sitio[1]); cerrarPaneles(); montarMoto(m);
 }
 $('#garaje').addEventListener('click', e => { const b = e.target.closest('[data-sacar]'); if (b) sacarVehiculo(b.dataset.sacar); });
-$('#hud-garaje').addEventListener('click', () => abrir('#garaje', pintarGaraje));
+$('#hud-camara').addEventListener('click', () => tecla('KeyV')); // cambia la vista (a pie: primera/tercera persona; en la avioneta: afuera/adentro)
+$('#aj-vehiculos').addEventListener('click', () => { cerrarPaneles(); abrir('#garaje', pintarGaraje); }); // los vehículos ahora se abren desde Ajustes
 
 /* ───────────── subir y bajar ───────────── */
 function subir() { E.modo = 'avion'; soltarTodo(); A.oy = A.op = 0; jugador.visible = false; $('#vuelo').hidden = false; $('#tactil').classList.add('en-aire'); $('#teclas').classList.add('en-aire'); document.exitPointerLock?.(); aplicarOpc(); if (INCL.on) calibrar();

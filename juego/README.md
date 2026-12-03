@@ -228,6 +228,11 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.25: botón de cámara y vehículos en Ajustes
+
+- Donde estaba el botón de vehículos ahora va un botón de **cámara**: a pie cambia entre primera y tercera persona; en la avioneta, entre la vista de afuera y la de adentro (igual que la tecla V). Conserva el lugar y tamaño que le diste en el Custom HUD.
+- Los **vehículos** (motos, Raptor y avioneta) ahora se abren desde **Ajustes → «Vehículos»**. En PC sigue la tecla G.
+
 ## Versión 4.24: inicio solo con las letras
 
 - En el inicio se quitó la tacita del logo: solo queda el nombre «Limphoria» en letras.

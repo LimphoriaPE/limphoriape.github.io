@@ -107,7 +107,7 @@ body:has(.panel:not([hidden])) .barra-rapida{display:none}
 .panel h2{font-weight:400}.boton-oro{font-weight:400}
 
 /* PC: sin botones en pantalla (todo va con el teclado: G vehículos, Esc ajustes, H ayuda); el mapa se queda */
-body.pc #hud-garaje,body.pc #hud-ajustes{display:none!important}
+body.pc #hud-camara,body.pc #hud-ajustes{display:none!important}
 
 /* celular: botones más chicos (siguen de 44 px o más para el dedo) */
 #tactil .joy{width:120px;height:120px}
