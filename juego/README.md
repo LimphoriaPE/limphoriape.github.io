@@ -184,3 +184,13 @@ Se juega en https://limphoriape.github.io/juego/
 - En Multijugador eliges **Crear sala** o **Unirme con código** (escribes tu nombre y el código que te pasó tu amigo). «Volver» regresa a la portada.
 - El botón «Jugar con amigos» de la portada se quitó: ahora todo está en esta pantalla. Los links con `?sala=` siguen entrando directo a la sala.
 - Dentro de una sala, el panel de amigos tiene **Guardar partida**: guarda en el celular la plata, la alforja, los encargos y dónde estás. Al salir de la sala también se guarda solo.
+
+## Versión 4.10: Socio de paseo
+
+- Junto a Socio, «Llevar» (E) lo sube a tu espalda. Te sigue a todos lados.
+- Si te subes a un vehículo, va contigo:
+  - **Moto**: echadito a lo largo del asiento detrás de ti, con las patitas colgando a los lados.
+  - **Ford Raptor**: de copiloto, se ve por el parabrisas.
+  - **Avioneta**: asomado a la ventana.
+  - **Burro**: en tu espalda.
+- A pie, «Bajar a Socio» (E sin nada cerca) lo baja y se pone a jugar. Si lo dejas lejos de la finca, te sigue cuando estás cerca y, si te alejas mucho, vuelve solito a la casona.
