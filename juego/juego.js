@@ -19,6 +19,8 @@ import { crearPeces } from './fauna/peces.js';
 import { crearMoto, motorMoto, DATOS_MOTO } from './mundo/motos.js';
 import { crearTigre, ronronear } from './fauna/tigre.js';
 import { crearRaptor, motorRaptor } from './mundo/camioneta.js';
+import { cargarPartida, guardarPartida, borrarPartida, leerNombre, guardarNombre } from './core/guardado.js';
+import { dialogo } from './core/app.js';
 
 const $ = s => document.querySelector(s);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -771,8 +773,18 @@ const LINEAS = ['Buenas, buenas. ¿De dónde nos visita?', 'Arriba en la cumbre 
 const COMERCIA = [['cafe', 'panela'], ['queso_f', 'chirimoya'], ['panela', 'platano'], ['cafe', 'queso_f']];
 
 const estadoInicial = () => ({ dinero: 50, inv: { cafe: 2 }, rep: 50, hora: 7.2, modo: 'avion', pos: null, encargos: {}, logros: {} });
-let E; try { E = JSON.parse(localStorage.getItem('limphoria-juego')) || estadoInicial(); } catch { E = estadoInicial(); }
-const guardar = () => { try { localStorage.setItem('limphoria-juego', JSON.stringify(E)); } catch {} };
+// partida guardada (core/guardado.js): null si es la primera vez que se juega en este celular
+const GUARDADO = cargarPartida(estadoInicial);
+const E = GUARDADO ? GUARDADO.partida : estadoInicial();
+const guardar = () => { try { guardarPartida({ partida: E, lugar: lugarActual() }); } catch {} };
+// el lugar con nombre más cercano (para "Continuar partida · cerca de …")
+function lugarActual() {
+  if (E.modo === 'avion' || !E.pos) return 'tu finca'; // si guardas volando, la partida sigue en tu finca
+  const p = { x: E.pos[0], z: E.pos[2] };
+  const sitios = [['tu finca', FINCA, 300], ['la pista', PISTA, 250], [NOMBRE_PUEBLO, PUEBLO, 450], ['la cumbre', CUMBRE, 350], ...CASERIOS.map(c => [c.nombre, c, 600])];
+  let mejor = null, dm = 1e9; for (const [n, q, r] of sitios) { const d = Math.hypot(q.x - p.x, q.z - p.z) / r; if (d < dm) { dm = d; mejor = n; } }
+  return dm < 4 ? mejor : 'Lalaquiz';
+}
 const agregar = (id, q) => { E.inv[id] = (E.inv[id] || 0) + q; if (E.inv[id] <= 0) delete E.inv[id]; };
 const fmt = n => 'S/ ' + n.toFixed(2);
 const factorPrecio = () => (E.hora >= 6 && E.hora < 10 ? .88 : 1) * (E.rep >= 70 ? .9 : E.rep < 30 ? 1.15 : 1);
@@ -1842,6 +1854,9 @@ function pintarAjustes() {
     aplicarOpc();
   }
   for (const b of ['#btn-ajustes', '#hud-ajustes']) $(b).addEventListener('click', () => abrir('#ajustes', pintarAjustes));
+  { const n = $('#aj-nombre'); n.value = leerNombre(); // tu nombre (lo ven tus amigos en el multijugador)
+    n.addEventListener('change', () => { guardarNombre(n.value); n.value = leerNombre(); guardar(); });
+    for (const ev of ['keydown', 'keyup']) n.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter') n.blur(); }); }
 }
 
 /* ───────────── bucle ───────────── */
@@ -2133,7 +2148,7 @@ function cuadro(ahora) {
     if (E.modo === 'pie') pasoJugador(dt); else pasoAvion(dt);
     npcs(dt); motosLOD(); pasoTigre(dt); pasoAudio();
     tAcum += dt; if (tAcum > .25) { tAcum = 0; actualizarHUD(); dibujarMapa($('#minimapa'), true); cielos(); }
-    tGuardar += dt; if (tGuardar > 5) { tGuardar = 0; E.pos = E.modo === 'pie' ? J.pos.toArray() : null; guardar(); }
+    tGuardar += dt; if (tGuardar > 30) guardarAhora(); // autoguardado cada 30 s
   } else if (!jugando && $('#inicio').hidden === false) {
     // cámara de presentación sobre el mar de nubes
     const a = tiempo * .04; camara.position.set(FINCA.x + Math.cos(a) * 140, FINCA.y + 45, FINCA.z + Math.sin(a) * 140); camara.lookAt(FINCA.x, FINCA.y + 4, FINCA.z);
@@ -2169,8 +2184,13 @@ let tAcum2 = 0;
 cielos(); avionEnPista(); pintarEncargos(); actualizarHUD();
 if (E.mundo !== 4) { E.mundo = 4; E.pos = null; } // mundo nuevo (finca junto a la pista): se empieza otra vez en la finca
 if (E.modo === 'pie' && E.pos) { J.pos.fromArray(E.pos); jugador.visible = true; }
-else { // empiezas a pie en tu finca, donde el camino de piedra llega a la pista; la casona al frente y la avioneta en la cabecera
-  E.modo = 'pie'; const [x, z] = enFinca(0, -FINCA_V + 9); J.pos.set(x, altura(x, z), z); jugador.visible = true; camAng.yaw = Math.atan2(Math.sin(PISTA.ang), -Math.cos(PISTA.ang)); J.yaw = camAng.yaw + Math.PI; }
+else ponerEnFinca();
+function ponerEnFinca() { // empiezas a pie en tu finca, donde el camino de piedra llega a la pista; la casona al frente y la avioneta en la cabecera
+  E.modo = 'pie'; const [x, z] = enFinca(0, -FINCA_V + 9); J.pos.set(x, altura(x, z), z); J.vel.set(0, 0, 0); jugador.visible = true; camAng.yaw = Math.atan2(Math.sin(PISTA.ang), -Math.cos(PISTA.ang)); J.yaw = camAng.yaw + Math.PI; }
+// guardar ya: cada 30 s, al minimizar o cerrar la app y antes de actualizar
+function guardarAhora() { if (!jugando) return; tGuardar = 0; E.pos = E.modo === 'pie' ? J.pos.toArray() : null; guardar(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) guardarAhora(); });
+addEventListener('pagehide', guardarAhora); addEventListener('limphoria:guardar', guardarAhora);
 requestAnimationFrame(cuadro);
 await texturasListas;
 VEG = crearVegetacion({ escena, renderer, H, F, datos: DATOS_MUNDO, nivel: NIVEL, terrenoColor: TERRENO_COL, tabla: n => TABLA[n] });
@@ -2252,9 +2272,19 @@ if (!forzada() && guardada() === 'auto') { // prueba de 3 s con la escena de ini
   try { await (renderer.compileAsync ? Promise.race([renderer.compileAsync(escena, camara), new Promise(r => setTimeout(r, 8000))]) : renderer.compile(escena, camara)); } catch {}
   for (const o of ocultos) o.visible = false; luzCasa.intensity = ant; }
 // si el celular libera la memoria gráfica (otra app, poca memoria), se guarda la partida y se recarga en vez de quedar la pantalla congelada
-lienzoEl.addEventListener('webglcontextlost', e => { e.preventDefault(); try { E.pos = E.modo === 'pie' ? J.pos.toArray() : null; guardar(); } catch {} aviso('Recuperando gráficos…'); });
+lienzoEl.addEventListener('webglcontextlost', e => { e.preventDefault(); guardarAhora(); aviso('Recuperando gráficos…'); });
 lienzoEl.addEventListener('webglcontextrestored', () => location.reload());
-const btn = $('#despegar'); btn.disabled = false; btn.textContent = 'Jugar';
+const btn = $('#despegar'); btn.disabled = false; btn.textContent = GUARDADO ? 'Continuar partida' : 'Jugar';
+if (GUARDADO) { // al abrir: "Continuar partida" o "Nueva partida"
+  const info = $('#continuar-info'), lugar = GUARDADO.lugar || lugarActual(); info.textContent = (lugar ? (lugar === 'tu finca' || lugar === 'la pista' || lugar === 'la cumbre' ? 'En ' : 'Cerca de ') + lugar + ' · ' : '') + fmt(E.dinero); info.hidden = false;
+  $('#nueva-partida').hidden = false;
+  $('#nueva-partida').addEventListener('click', () => dialogo({ etiqueta: 'Nueva partida', titulo: '¿Empezar de cero?', texto: 'Se borrará tu partida guardada: tu plata, tu alforja, los encargos cumplidos y dónde te quedaste. Tu nombre y tus ajustes se mantienen.',
+    botones: [{ txt: 'Sí, empezar de nuevo', clase: 'boton-oro', fn: () => { nuevaPartida(); btn.click(); } }, { txt: 'Cancelar', clase: 'boton-sec' }] }));
+}
+function nuevaPartida() {
+  borrarPartida(); for (const k of Object.keys(E)) delete E[k]; Object.assign(E, estadoInicial(), { mundo: 4 });
+  avionEnPista(); ponerEnFinca(); pintarEncargos(); actualizarHUD(); cielos(); $('#continuar-info').hidden = true; $('#nueva-partida').hidden = true;
+}
 btn.addEventListener('click', async () => {
   if (TACTIL && OPC.mando === 'inclinar' && !INCL.g) pedirInclinacion();
   audio(); $('#inicio').classList.add('fuera'); setTimeout(() => $('#inicio').hidden = true, 1200);
@@ -2267,4 +2297,3 @@ btn.addEventListener('click', async () => {
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
 window.__juego = { THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

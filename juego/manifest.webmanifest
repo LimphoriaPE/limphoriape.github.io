@@ -1,1 +1,19 @@
-{"name":"Limphoria: Vuelo de Origen","short_name":"Vuelo de Origen","start_url":"./","display":"fullscreen","orientation":"landscape","background_color":"#0a0a0a","theme_color":"#0a0a0a","icons":[{"src":"../favicon.svg","sizes":"any","type":"image/svg+xml"}]}
+{
+  "id": "/juego/",
+  "name": "Limphoria: Vuelo de Origen",
+  "short_name": "Limphoria",
+  "description": "Vuela sobre el territorio real donde nace el café Limphoria (Lalaquiz, Huancabamba, Piura), aterriza, camina al pueblo y comercia con su gente.",
+  "lang": "es-PE",
+  "start_url": "/juego/",
+  "scope": "/juego/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "categories": ["games"],
+  "icons": [
+    { "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "iconos/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
