@@ -1554,8 +1554,8 @@ function aviso(t, ms) { const a = $('#aviso'); a.textContent = t; a.hidden = fal
 const nombreZona = (x, z, h) => { if (Math.hypot(x - FINCA.x, z - FINCA.z) < 130) return 'Finca Limphoria'; for (const c of CASERIOS) if (Math.hypot(x - c.x, z - c.z) < c.r + 60) return c.nombre; const sb = SIEMBRAS.find(p => Math.hypot(x - p.x, z - p.z) < Math.max(p.lu, p.lv) / 2); if (sb) return sb.n; const dp = Math.hypot(x - PUEBLO.x, z - PUEBLO.z); if (dp < 260) return NOMBRE_PUEBLO; if (h > 2450) return 'Pajonal de las cumbres'; if (h > 1900) return 'Bosque de neblina'; if (h > 900) return 'Cafetales de Lalaquiz'; return 'Valle del río'; };
 function actualizarHUD() {
   const yo = E.modo === 'avion' ? avion.position : J.pos, hh = Math.floor(E.hora), mm = Math.floor((E.hora - hh) * 60);
-  $('#dinero').textContent = fmt(E.dinero); $('#hora').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${CLIMA.nombre}`;
-  $('#altitud').textContent = `${Math.round(yo.y).toLocaleString('es-PE')} m`; $('#zona').textContent = nombreZona(yo.x, yo.z, altura(yo.x, yo.z));
+  $('#dinero').textContent = fmt(E.dinero); $('#hora').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  $('#altitud').textContent = `${Math.round(yo.y).toLocaleString('es-PE')} m`;
 }
 
 /* ───────────── día y noche ───────────── */
@@ -1574,8 +1574,8 @@ function cielos() {
   for (const m of LUZ_CASA) m.emissive?.setHex(dia < .4 ? (m.transparent ? 0x6a4a1c : 0xffc46a) : 0x000000);
   if (POST) { POST.bloom.strength = lerp(.55, .32, dia); POST.grado.uniforms.uNoche.value = 1 - dia; }
   { const c = CLIMA.ahora, gris = c.nub * .55 + c.niebla * .3;
-    sol.intensity *= 1 - c.nub * .75; hemi.intensity *= 1 - c.nub * .25; renderer.toneMappingExposure *= 1 - c.lluvia * .18;
-    const l = (escena.fog.color.r + escena.fog.color.g + escena.fog.color.b) / 3; escena.fog.color.lerp(new THREE.Color(l * .92, l * .95, l), gris);
+    sol.intensity *= 1 - c.nub * .75 - c.rayos * .12; hemi.intensity *= 1 - c.nub * .25; renderer.toneMappingExposure *= 1 - c.lluvia * .18 - c.rayos * .2; CLIMA.expBase = renderer.toneMappingExposure;
+    const l = (escena.fog.color.r + escena.fog.color.g + escena.fog.color.b) / 3; escena.fog.color.lerp(new THREE.Color(l * .92, l * .95, l), gris); escena.fog.color.multiplyScalar(1 - c.rayos * .32);
     su.turbidity.value = 6 + c.nub * 12; su.rayleigh.value = 1.6 - c.nub; NIEBLA.uNbF.value = .55 + c.niebla * .45; NIEBLA.uNbEsc.value = 420 + c.niebla * 500;
     CLIMA.U.uCol.value.copy(escena.fog.color).multiplyScalar(1.15);
     nubesAltas.malla.material.uniforms.uLuz.value.multiplyScalar(1 - c.nub * .4); }
@@ -1583,10 +1583,10 @@ function cielos() {
 
 /* ───────────── clima: despejado, nublado, llovizna, lluvia y neblina, con transiciones suaves ───────────── */
 const CLIMA = (() => {
-  const ESTADOS = { despejado: { nub: 0, lluvia: 0, niebla: 0 }, nublado: { nub: .7, lluvia: 0, niebla: .15 }, llovizna: { nub: .8, lluvia: .35, niebla: .35 }, lluvia: { nub: 1, lluvia: 1, niebla: .5 }, neblina: { nub: .5, lluvia: 0, niebla: 1 } };
-  const SIGUE = { despejado: ['despejado', 'nublado', 'nublado', 'neblina'], nublado: ['despejado', 'llovizna', 'lluvia', 'neblina'], llovizna: ['nublado', 'lluvia', 'despejado'], lluvia: ['llovizna', 'nublado'], neblina: ['despejado', 'nublado', 'llovizna'] };
-  const NOMBRE = { despejado: 'Despejado', nublado: 'Nublado', llovizna: 'Llovizna', lluvia: 'Lluvia', neblina: 'Neblina' };
-  const ahora = { nub: 0, lluvia: 0, niebla: 0 }; let estado = 'despejado', resta = 90 + Math.random() * 90;
+  const ESTADOS = { despejado: { nub: 0, lluvia: 0, niebla: 0, rayos: 0 }, nublado: { nub: .7, lluvia: 0, niebla: .15, rayos: 0 }, llovizna: { nub: .8, lluvia: .35, niebla: .35, rayos: 0 }, lluvia: { nub: 1, lluvia: 1, niebla: .5, rayos: 0 }, neblina: { nub: .5, lluvia: 0, niebla: 1, rayos: 0 }, tormenta: { nub: 1, lluvia: 1, niebla: .4, rayos: 1 } };
+  const SIGUE = { despejado: ['despejado', 'nublado', 'nublado', 'neblina'], nublado: ['despejado', 'llovizna', 'lluvia', 'neblina', 'tormenta'], llovizna: ['nublado', 'lluvia', 'despejado'], lluvia: ['llovizna', 'nublado', 'tormenta'], neblina: ['despejado', 'nublado', 'llovizna'], tormenta: ['lluvia', 'llovizna'] };
+  const NOMBRE = { despejado: 'Despejado', nublado: 'Nublado', llovizna: 'Llovizna', lluvia: 'Lluvia', neblina: 'Neblina', tormenta: 'Tormenta eléctrica' };
+  const ahora = { nub: 0, lluvia: 0, niebla: 0, rayos: 0 }; let estado = 'despejado', resta = 90 + Math.random() * 90;
   // lluvia: gotas como líneas que caen en una caja que sigue a la cámara (una sola llamada de dibujo)
   const ND = NIVEL === 'baja' ? 1200 : NIVEL === 'media' ? 2500 : 4500, pos = new Float32Array(ND * 6);
   for (let i = 0; i < ND; i++) { const x = (Math.random() - .5) * 60, y = Math.random() * 40, z = (Math.random() - .5) * 60; pos.set([x, y, z, x, y - .7, z], i * 6); }
@@ -1601,14 +1601,38 @@ const CLIMA = (() => {
         gl_Position = projectionMatrix * viewMatrix * vec4(p + uCam, 1.); }`,
     fragmentShader: `uniform vec3 uCol; uniform float uI; varying float vA; void main(){ if (vA < .01) discard; gl_FragColor = vec4(uCol, vA * .55); }` }));
   lineas.frustumCulled = false; lineas.renderOrder = 4; escena.add(lineas);
+
+  // relámpagos: destello que ilumina todo, rayo quebrado en el horizonte y trueno que llega con retraso según la distancia
+  const luzRayo = new THREE.AmbientLight(0xd6e0ff, 0); escena.add(luzRayo);
+  const matRayo = new THREE.MeshBasicMaterial({ color: 0xf2f5ff, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide });
+  const rayo = new THREE.Mesh(new THREE.BufferGeometry(), matRayo); rayo.frustumCulled = false; rayo.renderOrder = 5; escena.add(rayo);
+  let tRayo = 6 + Math.random() * 8, flash = 0, secuencia = [];
+  function trazarRayo(cam) { // cinta en zigzag con ramas, mirando a la cámara
+    const a = Math.random() * Math.PI * 2, d = 350 + Math.random() * 900, bx = cam.x + Math.sin(a) * d, bz = cam.z + Math.cos(a) * d, base = altura(bx, bz), techo = Math.max(cam.y, base) + 520 + Math.random() * 200;
+    const lx = Math.cos(a), lz = -Math.sin(a), v = [], tramo = (puntos, ancho) => { for (let i = 0; i < puntos.length - 1; i++) { const [x1, y1, z1] = puntos[i], [x2, y2, z2] = puntos[i + 1], w1 = ancho * (1 - i / puntos.length), w2 = ancho * (1 - (i + 1) / puntos.length);
+      v.push(x1 - lx * w1, y1, z1 - lz * w1, x1 + lx * w1, y1, z1 + lz * w1, x2 + lx * w2, y2, z2 + lz * w2, x1 - lx * w1, y1, z1 - lz * w1, x2 + lx * w2, y2, z2 + lz * w2, x2 - lx * w2, y2, z2 - lz * w2); } };
+    const camino = (x, y, z, yFin, n, salto) => { const p = [[x, y, z]]; for (let i = 1; i <= n; i++) { x += (Math.random() - .5) * salto; z += (Math.random() - .5) * salto * .4; p.push([x, y + (yFin - y) * i / n, z]); } return p; };
+    const tronco = camino(bx + (Math.random() - .5) * 120, techo, bz, base, 16, 46); tramo(tronco, 3.2);
+    for (let r = 0; r < 2 + Math.floor(Math.random() * 3); r++) { const k = 2 + Math.floor(Math.random() * 9), [x, y, z] = tronco[k]; tramo(camino(x, y, z, y - 60 - Math.random() * 120, 5, 40), 1.4); }
+    rayo.geometry.dispose(); rayo.geometry = new THREE.BufferGeometry(); rayo.geometry.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); return d;
+  }
+  function trueno(dist) { if (!AU || document.hidden) return; const ac = AU.ac, dur = 4.5, n = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate), b = n.getChannelData(0); let lp = 0;
+    const cerca = 1 - Math.min(1, dist / 1400);
+    for (let i = 0; i < b.length; i++) { const t = i / ac.sampleRate, golpe = Math.exp(-t * 9) * cerca * 1.6, ret = Math.exp(-t * .9) * (.55 + .45 * Math.sin(t * 5.3 + Math.sin(t * 1.7) * 3)), r = Math.random() * 2 - 1; lp += (r - lp) * (.05 + golpe * .3); b[i] = lp * (ret + golpe) * Math.min(1, t * 30); }
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = n; f.type = 'lowpass'; f.frequency.value = 260 + cerca * 600; g.gain.value = .9 + cerca * .9; s.connect(f).connect(g).connect(AU.maestro); s.start(ac.currentTime + Math.min(3.5, dist / 340)); }
   return {
-    get estado() { return estado; }, get nombre() { return NOMBRE[estado]; }, ahora, U, lineas,
+    get estado() { return estado; }, get nombre() { return NOMBRE[estado]; }, get flash() { return flash; }, ahora, U, lineas,
     cambiar(e) { estado = e; resta = 120 + Math.random() * 150; if (jugando) toast('Cambia el clima', NOMBRE[e]); },
     update(dt, cam, bajoAgua) {
       resta -= dt; if (resta < 0) { const l = SIGUE[estado]; this.cambiar(l[Math.floor(Math.random() * l.length)]); }
       const o = ESTADOS[estado], k = 1 - Math.exp(-dt / 12); for (const c in ahora) ahora[c] = lerp(ahora[c], o[c], k);
       U.uT.value += dt; U.uCam.value.copy(cam); U.uI.value = ahora.lluvia * (cam.y - altura(cam.x, cam.z) < 600 ? 1 : 0);
       lineas.visible = U.uI.value > .02 && !bajoAgua;
+      if (ahora.rayos > .6 && (tRayo -= dt) < 0) { tRayo = 5 + Math.random() * 12; const d = trazarRayo(cam); secuencia = [0, .09, .2 + Math.random() * .1].map(t => ({ t, i: .7 + Math.random() * .5 })); trueno(d); navigator.vibrate?.(d < 600 ? 40 : 0); }
+      for (const p of secuencia) if ((p.t -= dt) <= 0 && p.t > -dt * 1.5) flash = Math.max(flash, p.i); secuencia = secuencia.filter(p => p.t > -.5);
+      flash = Math.max(0, flash - dt * 5.5); const ve = bajoAgua ? .25 : 1;
+      if (this.expBase) renderer.toneMappingExposure = this.expBase * (1 + flash * .9 * ve);
+      luzRayo.intensity = flash * 3.2 * ve; matRayo.opacity = Math.min(1, flash * 1.6); rayo.visible = flash > .02;
     },
   };
 })();
