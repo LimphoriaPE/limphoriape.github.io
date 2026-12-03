@@ -158,3 +158,10 @@ body.editando-hud #teclas,body.editando-hud #aviso,body.editando-hud #toast{disp
 #tactil .joy{background:radial-gradient(circle,rgba(255,255,255,.04) 55%,rgba(255,255,255,.09))!important;box-shadow:0 0 0 1.5px rgba(255,210,122,.45),0 0 18px rgba(0,0,0,.25)!important;border-radius:50%!important}
 #tactil .joy::before{border:1px solid rgba(255,255,255,.12)!important;border-radius:50%!important}
 #tactil .joy i{border-radius:50%!important;border:1.5px solid rgba(255,210,122,.8)!important;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.45),rgba(255,210,122,.18) 60%,rgba(255,210,122,.08))!important;box-shadow:0 0 12px rgba(255,200,110,.35)!important}
+
+/* ── 4.23 botón «Jugar» del inicio con su estilo de antes (cápsula dorada fina, letra Jost) ── */
+#inicio #despegar{min-height:52px;padding:0 34px!important;border:1px solid var(--oro,#d9b46a)!important;border-radius:999px!important;background:linear-gradient(135deg,rgba(217,180,106,.25),rgba(217,180,106,.05))!important;box-shadow:none!important;
+  font:500 13px Jost,sans-serif!important;font-size-adjust:none;letter-spacing:.24em!important;text-transform:uppercase!important;color:var(--hueso,#f4f4f2)!important;text-shadow:none;transition:transform .2s,background .3s,color .3s;filter:none}
+#inicio #despegar:hover{background:var(--oro,#d9b46a)!important;color:var(--negro,#0a0a0a)!important}
+#inicio #despegar:active{transform:scale(.97);box-shadow:none!important}
+#inicio #despegar:disabled{opacity:.5;filter:none}

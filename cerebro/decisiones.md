@@ -35,3 +35,4 @@ Agrega una línea nueva cada vez que el dueño decida algo importante.
 - Juego: Socio usa el cuerpo del cachorro (tigreCachorro.js) y se quitaron los tigres salvajes; Socio es el único tigre (3 dic 2026).
 - Juego: la barra de aliento (al correr) vuelve a su estilo fino y redondeado de antes; el velocímetro se queda en estilo bloques (3 dic 2026).
 - Juego: botones transparentes de lujo (solo el símbolo); el velocímetro, altura, dinero y minimapa siguen en estilo bloques (3 dic 2026).
+- Juego: el botón «Jugar» del inicio vuelve a su cápsula dorada de antes; el resto del inicio igual (3 dic 2026).

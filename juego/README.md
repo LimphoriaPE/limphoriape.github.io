@@ -228,6 +228,10 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.23: botón «Jugar» con su estilo de antes
+
+- En el inicio, el botón «Jugar» vuelve a la cápsula dorada fina de antes del estilo de bloques (borde dorado, fondo translúcido y letra Jost). Lo demás del inicio no cambia.
+
 ## Versión 4.22: botones de lujo, transparentes
 
 - Todos los botones de la pantalla (Usar/Bajar, Saltar/Frenar, Agachar/Turbo, Vista, Alforja, Vehículos, Ajustes, Cámara) ya no tienen bloque de piedra: solo se ve el símbolo, en crema con un brillo dorado suave. El principal (Usar/Bajar) va en dorado y más grande. Al tocarlos se achican un poco y se ponen dorados.
