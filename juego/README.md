@@ -212,3 +212,10 @@ Se juega en https://limphoriape.github.io/juego/
 - **Socio con aspecto real** de cachorro de tigre de bengala (unos 4 meses): cuerpo largo, patas gruesas con patotas, cola larga con anillos y la punta negra, rayas que bajan del lomo por los costados, pecho y panza blancos, la «M» en la frente, manchas blancas sobre los ojos y orejas redondas negras por detrás con su mancha blanca.
 - **Tamaño real**: unos 50 cm a la cruz, 85 cm de la nariz a la cadera y 50 cm de cola.
 - En la **moto** va echado como esfinge detrás tuyo, con las patas de adelante estiradas; en la **espalda** va un poco más chico para no tapar.
+
+## Versión 4.14: cachorros de tigre en el monte
+
+- **Familia de cachorros salvajes** (`fauna/tigreCachorro.js`): 2 en celulares y equipos lentos, 3 en PC. En celular se dibujan en calidad «baja» y en PC en «alta».
+- Viven en el **monte**, con las mismas reglas que venados y zorros: lejos de pueblos, caminos, agua y de la finca. Aparecen cerca de donde andes y se apoyan sobre el terreno.
+- **Pasean solos**: eligen un punto cerca, caminan girando suave, esperan 2 a 5 segundos y repiten.
+- **Si te acercas a menos de 3 m**, se quedan quietos y voltean la cabeza a mirarte.
