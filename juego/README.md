@@ -198,3 +198,11 @@ Se juega en https://limphoriape.github.io/juego/
 ## Versión 4.11: velocímetro sin marco
 
 - El velocímetro de la moto, la Raptor y la avioneta ya no tiene recuadro: se ven solo los números, con sombra para leerse sobre el paisaje.
+
+## Versión 4.12: comerciantes que viajan
+
+- **Arrieros montados**: en la mitad de las caravanas el arriero va montado en su burro, delante de los burros cargados. Arriba se ve qué llevan y adónde van.
+- **Comerciantes viajeros**: gente en moto (con sacos en la parrilla) y montada en burro (con alforjas) recorre los caminos con mercadería, de pueblo en pueblo.
+- **Choferes**: los camiones ahora tienen ventanas de vidrio y se ve al chofer al timón.
+- Si te acercas a pie, el comerciante se detiene. Con E («Comerciar» en el celular) le compras lo que lleva, le vendes lo que necesita su pueblo de destino o le haces trueque. Los arrieros también comercian.
+- En avión nadie comercia.
