@@ -85,6 +85,10 @@ Se juega en https://limphoriape.github.io/juego/
 - Créditos: caminos © colaboradores de OpenStreetMap (ODbL). Mugidos y gruñidos: grabaciones de la granja Mudchute por Secretlondon, CC BY-SA 3.0, Wikimedia Commons.
 
 ## Versión 3.7: la finca, la pista y las motos
+
+- **Ford Raptor**: camioneta 4×4 negra con luces ámbar sobre la parrilla, letras FORD y calaveras en «C». Está en la finca; se maneja con E (W/S/A/D, Shift turbo, joystick en el celular). Con V (o el ojo) vas sentado al volante y ves el interior: tablero con velocímetro, timón que gira, asientos y pilares. Cruza ríos de hasta un metro.
+- **Garaje**: ahora también trae la Ford Raptor y la avioneta (te pone en la pista listo para volar).
+- **Motos** con el estilo de las fotos: la roja toda roja con chasis de aluminio y horquilla dorada; la YZ 125 toda azul con aros azules.
 - **Finca Limphoria** donde empiezas: casona rústica grande con corredor de pilares, sala con chimenea, cocina y dormitorio; **establo** con caballos y una vaca al que se puede entrar; **piscina** en terraza de piedra donde se puede nadar; palmeras, senderos empedrados, portada de troncos y un anillo de árboles alrededor.
 - **Pista de aterrizaje** de tierra y pasto cortado, del ancho justo para la avioneta, con muros de árboles a los lados y manga de viento.
 - **Caminos libres**: nada estorba en los caminos (tiendas, postes, casas, potreros); **cercas** de alambre de púas o de palos a tramos al borde de los caminos.

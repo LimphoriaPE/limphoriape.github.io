@@ -5,14 +5,15 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const MODELOS = {
-  yz: { nombre: 'YZ 125', vmax: 26, cuerpo: 0x1d3fbf, guarda: 0x1d3fbf, laterales: 0xf2f2f2, asiento: 0x15204a, chasis: 0x2a6fe0, horquilla: 0xd4a43a, llanta: 0x1a1a1a, texto: 'YZ125', fondo: '#1d3fbf', letra: '#ffffff', dosT: true },
-  kayo: { nombre: 'Kayo K2 Pro', vmax: 30, cuerpo: 0xd42a1e, guarda: 0xf4f4f2, laterales: 0xf4f4f2, asiento: 0x151515, chasis: 0x1b1b1b, horquilla: 0xb8b8b8, llanta: 0x9c9c9c, texto: 'K2 PRO', fondo: '#f4f4f2', letra: '#d42a1e', dosT: false },
+  // como en las fotos: la azul toda azul (asiento y aros incluidos) con chasis de aluminio; la roja toda roja con letras blancas grandes
+  yz: { nombre: 'YZ 125', vmax: 26, cuerpo: 0x1838d0, guarda: 0x1838d0, laterales: 0x1838d0, asiento: 0x1a2ea8, chasis: 0xcfd2d6, horquilla: 0xc9a043, llanta: 0x2044d8, texto: 'YZ', fondo: '#1838d0', letra: '#ffffff', dosT: true },
+  kayo: { nombre: 'Kayo K2 Pro', vmax: 30, cuerpo: 0xdc1c1c, guarda: 0xdc1c1c, laterales: 0xdc1c1c, asiento: 0xc8161a, chasis: 0xcfd2d6, horquilla: 0xc9a043, llanta: 0x1a1a1a, texto: 'K2 PRO', fondo: '#dc1c1c', letra: '#ffffff', dosT: false },
 };
 export const DATOS_MOTO = MODELOS;
 export const ESCALA = 1.22;
 
 const mats = {};
-const matV = () => mats.v ??= new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const matV = () => mats.v ??= new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 60, specular: 0x444444 }); // plásticos con brillo
 const col = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v3 = new THREE.Vector3(), uno = new THREE.Vector3(1, 1, 1);
 
 // pieza con color por vértice y transformación ya aplicada
@@ -34,7 +35,7 @@ function tubo(a, b, r, color, s = 6) {
 
 function rueda(r, ancho, llanta) {
   const p = [pieza(new THREE.TorusGeometry(r - .07, .075, 6, 18), 0x141414, [0, 0, 0], [0, Math.PI / 2, 0]), // cubierta con tacos
-    pieza(new THREE.TorusGeometry(r - .12, .018, 4, 18), llanta, [0, 0, 0], [0, Math.PI / 2, 0]),
+    pieza(new THREE.TorusGeometry(r - .125, .028, 4, 18), llanta, [0, 0, 0], [0, Math.PI / 2, 0]),
     pieza(C(.05, .05, ancho, 8), 0x8a8a8a, [0, 0, 0], [0, 0, Math.PI / 2])];
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; p.push(pieza(B(.008, r - .14, .008), 0xbdbdbd, [0, Math.sin(a) * (r - .14) / 2, Math.cos(a) * (r - .14) / 2], [a, 0, 0])); }
   for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; p.push(pieza(B(ancho * .9, .05, .06), 0x1c1c1c, [0, Math.sin(a) * (r - .01), Math.cos(a) * (r - .01)], [a, 0, 0])); } // tacos
@@ -44,8 +45,8 @@ function rueda(r, ancho, llanta) {
 const texCache = {};
 function adhesivo(M) {
   return texCache[M.texto] ??= (() => { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96; const g = cv.getContext('2d');
-    g.fillStyle = M.fondo; g.fillRect(0, 0, 256, 96); g.fillStyle = M.letra; g.font = 'italic 900 58px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(M.texto, 128, 52);
-    g.fillStyle = M.letra; g.fillRect(14, 84, 228, 5); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })();
+    g.fillStyle = M.fondo; g.fillRect(0, 0, 256, 96); g.fillStyle = M.letra; g.font = 'italic 900 ' + (M.texto.length < 4 ? 96 : 70) + 'px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(M.texto, 128, 50);
+    g.fillStyle = M.letra; for (let i = 0; i < 3; i++) g.fillRect(20 + i * 10, 82 + i * 0, 200 - i * 40, 3 + (i === 0 ? 2 : 0)); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })();
 }
 
 export function crearMoto(tipo) {
@@ -78,7 +79,8 @@ export function crearMoto(tipo) {
   const cuerpo = fundir(p); g.add(cuerpo);
   // ── adhesivos en las tapas del radiador
   const matA = mats['a' + tipo] ??= new THREE.MeshLambertMaterial({ map: adhesivo(M) });
-  for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.PlaneGeometry(.36, .135), matA); a.position.set(s * .202, .92, .3); a.rotation.y = s * Math.PI / 2; g.add(a); }
+  for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.PlaneGeometry(.36, .135), matA); a.position.set(s * .202, .92, .3); a.rotation.y = s * Math.PI / 2; g.add(a);
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(.4, .15), matA); b.position.set(s * .177, .92, -.48); b.rotation.set(0, s * Math.PI / 2, 0); g.add(b); } // también en las tapas laterales
   // ── dirección: el eje de la horquilla tiene lanzamiento; dentro va el giro del manubrio
   const dir = new THREE.Group(); dir.position.set(0, .99, .55); dir.rotation.x = -.42; g.add(dir);
   const giro = new THREE.Group(); dir.add(giro);
