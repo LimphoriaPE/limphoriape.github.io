@@ -99,3 +99,24 @@ Se juega en https://limphoriape.github.io/juego/
 - **Tigrecito**: la mascota de la finca, un cachorro que nunca crece. Pasea por el patio de la casona, te sigue si estás cerca (hasta corre detrás de la moto), se sienta a tu lado y, si lo acaricias con E, ronronea y se revuelca.
 - **Tormenta eléctrica**: nuevo clima con lluvia fuerte, cielo más oscuro, relámpagos que iluminan todo, rayos quebrados en el horizonte y truenos (sintetizados) que llegan con retraso según la distancia.
 - Arriba ya no se muestra el nombre de la zona ni del clima; se quitó el botón de mapa (el mapa se abre tocando el minimapa o con la tecla M).
+
+## Versión 4.0: app instalable, sin conexión y con guardado
+
+- **Instalable**: `manifest.webmanifest` (nombre «Limphoria: Vuelo de Origen», pantalla completa, horizontal) e íconos en `iconos/` hechos con la taza de Limphoria (`herramientas/iconos.py` los regenera desde `../img/logo-taza.png`). Botón **Instalar juego** en Android/PC; en iPhone explica «Toca Compartir → Agregar a inicio».
+- **Sin conexión**: `sw.js` guarda todo el juego en la caché `limphoria-v1`, incluidas las librerías (ahora copiadas en `lib/`, ver `lib/LEEME.md`) y las fuentes. Texturas, sonidos y relieve: primero la caché y se actualizan en segundo plano.
+- **Actualizar**: al publicar cambios hay que subir `VERSION` en `sw.js` (`limphoria-v2`…). El jugador ve «Hay una actualización — Toca para recargar»; antes de recargar se guarda la partida. Si agregas archivos nuevos, súmalos a `ARCHIVOS` en `sw.js`.
+- **Guardado** (`core/guardado.js`): posición, plata, alforja, encargos, lugar, nombre y ajustes, con número de formato y migraciones (las partidas de versiones anteriores se convierten solas). Autoguardado cada 30 s y al minimizar o cerrar. Al abrir: **Continuar partida** o **Nueva partida** (con confirmación). Tu nombre se cambia en Ajustes.
+
+## Versión 4.1: jugar con amigos
+
+- **Salas por link**: «Jugar con amigos» crea una sala de 2 a 4 jugadores con un código corto (la dirección pasa a `?sala=K7P2Q`), con botones **Copiar link** y **Compartir por WhatsApp**. Quien abre el link entra directo y aparece junto al anfitrión.
+- Se ven los demás (a pie, en avioneta o nadando) con un modelo simple y su nombre encima, también en el minimapa; chat corto (100 caracteres, tecla T en PC) y avisos «X se unió» / «X salió». Si el anfitrión se va: «El anfitrión cerró la sala» y opción de crear otra.
+- Todo el código de red está en `multiplayer.js` (PeerJS/WebRTC desde unpkg, sin servidor propio). PeerJS no se guarda en la caché: sin internet el botón dice «Necesitas conexión para jugar con amigos» y el juego funciona solo como siempre. Cada jugador guarda su progreso en su propio celular.
+
+## Versión 4.2: economía de los pueblos y transporte
+
+- **Cada pueblo tiene su economía** (`mundo/economia.js`): produce unas cosas (Los Ranchos café y naranjas, La Laguna quesos, Tunal panela y plátano…), consume y necesita otras. Los precios suben cuando algo escasea y bajan cuando sobra. Cada pueblo acumula riqueza y pasa de *Humilde* a *En crecimiento*, *Próspero* y *Rico*.
+- **Comercio entre pueblos**: caravanas de arrieros con burros cargados salen a vender lo que sobra adonde se paga mejor; se ven caminando cerca y como puntos marrones en el mapa. Al llegar, el pueblo que vende gana y el que compra se abastece.
+- **Mercado en cada caserío** (puesto con toldo junto a la plaza): compra barato donde se produce y vende caro donde escasea. Lo que puedes cargar depende de cómo viajas: 25 kg a pie, 45 con tu moto, 70 con un burro, 250 con la avioneta y 700 con la camioneta (estacionada cerca del mercado). Se anotan los precios que viste en cada pueblo y te sugiere dónde pagaban más.
+- **Fletes**: los pueblos buscan quién les lleve carga a otro pueblo por un pago y con plazo (en horas del juego; tarde pagan la mitad). El pueblo de destino brilla en dorado en el mapa. Dos encargos nuevos: entregar un flete a tiempo y ganar S/ 50 comerciando.
+- El mapa grande muestra la riqueza de cada pueblo y lo que se cuenta en los caminos. Todo se guarda en la partida (`E.eco`). Los puestos usan su propia semilla: el resto del mundo queda igual.

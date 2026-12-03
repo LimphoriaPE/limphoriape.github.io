@@ -7,11 +7,16 @@
 <meta name="description" content="Vuela sobre el territorio real donde nace el café Limphoria (Lalaquiz, Huancabamba, Piura), aterriza, camina al pueblo y comercia con su gente.">
 <meta name="theme-color" content="#0a0a0a">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="iconos/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Limphoria">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Overlock:wght@400;700;900&family=Jost:wght@300;400;500&family=Bodoni+Moda:ital@1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="juego.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","postprocessing":"https://cdn.jsdelivr.net/npm/postprocessing@6.36.0/build/index.js","n8ao":"https://cdn.jsdelivr.net/npm/n8ao@1.8.1/dist/N8AO.js"}}</script>
+<script type="importmap">{"imports":{"three":"./lib/three/build/three.module.js","three/addons/":"./lib/three/examples/jsm/","three/examples/jsm/":"./lib/three/examples/jsm/","postprocessing":"./lib/postprocessing/build/index.js","n8ao":"./lib/n8ao/dist/N8AO.js"}}</script>
 </head>
 <body>
 <canvas id="lienzo"></canvas>
@@ -26,7 +31,12 @@
     <p class="inicio-topo"><span>Simulador de topografía</span></p>
     <div class="inicio-botones">
       <button id="despegar" class="boton-oro" disabled>Cargando…</button>
-      <button id="btn-ajustes" class="boton-sec" type="button">Ajustes</button>
+      <p id="continuar-info" class="inicio-info" hidden></p>
+      <div class="inicio-sec">
+        <button id="nueva-partida" class="boton-sec" type="button" hidden>Nueva partida</button>
+        <button id="btn-ajustes" class="boton-sec" type="button">Ajustes</button>
+        <button id="instalar" class="boton-sec" type="button" hidden>Instalar juego</button>
+      </div>
     </div>
   </div>
 </section>
@@ -68,6 +78,19 @@
   <footer><span>Reputación en el pueblo: <b id="t-rep">50</b></span><span id="t-hora-mercado"></span></footer>
 </aside>
 
+<!-- mercado de un pueblo: precios que cambian, carga y fletes -->
+<aside id="mercado" class="panel panel-mercado" hidden role="dialog">
+  <header><div><small id="m-nivel"></small><h2 id="m-nombre"></h2></div><button class="cerrar" data-cerrar>×</button></header>
+  <div id="m-resumen" class="m-resumen"></div>
+  <div class="m-carga"><span id="m-carga"></span><i><b id="m-barra"></b></i></div>
+  <div class="m-cab"><span>Producto</span><span>Te vende</span><span>Te paga</span></div>
+  <ul id="m-lista" class="m-lista"></ul>
+  <p id="m-msg" class="t-msg"></p>
+  <section><h3>Fletes · lleva carga de otros y te pagan</h3><ul id="m-fletes" class="lista"></ul></section>
+  <section id="m-noticias-sec"><h3>Lo que se cuenta en los caminos</h3><ul id="m-noticias" class="m-noticias"></ul></section>
+  <footer><span>Tu plata: <b id="m-plata"></b></span><span>Ganado comerciando: <b id="m-ganancia"></b></span></footer>
+</aside>
+
 <!-- inventario -->
 <aside id="garaje" class="panel garaje" hidden role="dialog">
   <header><div><small>Tus vehículos</small><h2>Garaje</h2></div><button class="cerrar" data-cerrar>×</button></header>
@@ -79,6 +102,7 @@
 <aside id="inventario" class="panel" hidden role="dialog">
   <header><div><small>Tu alforja</small><h2>Inventario</h2></div><button class="cerrar" data-cerrar>×</button></header>
   <ul id="inv-lista" class="rejilla"></ul>
+  <section id="inv-fletes-sec" hidden><h3>Fletes que llevas</h3><ul id="inv-fletes" class="lista"></ul></section>
   <footer><span>Peso: <b id="inv-peso">0</b> kg</span><span>Valor: <b id="inv-valor">S/ 0</b></span></footer>
 </aside>
 
@@ -86,11 +110,13 @@
 <aside id="mapa" class="panel panel-mapa" hidden role="dialog">
   <header><div><small>Lalaquiz · Huancabamba</small><h2>Mapa</h2></div><button class="cerrar" data-cerrar>×</button></header>
   <canvas id="mapa-grande" width="600" height="600"></canvas>
+  <div id="mapa-eco" class="mapa-eco"></div>
 </aside>
 
 <!-- ajustes -->
 <aside id="ajustes" class="panel panel-ajustes" hidden role="dialog">
   <header><div><small>Rendimiento</small><h2>Ajustes</h2></div><button class="cerrar" data-cerrar>×</button></header>
+  <label class="aj-fila"><span>Tu nombre</span><input id="aj-nombre" class="aj-texto" maxlength="16" placeholder="Viajero" autocomplete="nickname" enterkeyhint="done"></label>
   <label class="aj-fila"><span>Calidad gráfica</span>
     <select id="aj-calidad"><option value="auto">Automática</option><option value="baja">Baja · celulares sencillos</option><option value="media">Media</option><option value="alta">Alta</option><option value="ultra">Ultra · PC potente</option></select></label>
   <p id="aj-info" class="aj-info"></p>
@@ -128,6 +154,10 @@
 </div>
 <div id="girar" class="girar"><p>Gira tu teléfono<br><small>Vuelo de Origen se juega en horizontal</small></p></div>
 
+<!-- diálogo simple (confirmaciones e instrucciones) y aviso de actualización -->
+<div id="dialogo" class="dialogo" hidden><div class="dialogo-caja" role="dialog" aria-modal="true" aria-labelledby="dialogo-t"><small id="dialogo-e"></small><h2 id="dialogo-t"></h2><p id="dialogo-p"></p><div id="dialogo-b" class="dialogo-botones"></div></div></div>
+<button id="actualizar" class="actualizar" type="button" hidden>Hay una actualización — Toca para recargar</button>
+<script type="module" src="core/app.js"></script>
 <script type="module" src="juego.js"></script>
 </body>
 </html>
