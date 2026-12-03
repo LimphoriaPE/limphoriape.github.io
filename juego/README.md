@@ -228,6 +228,11 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.25: avioneta negra
+
+- La avioneta ahora es negra brillante: fuselaje, alas, tirantes y cola. Se mantienen las franjas doradas y la palabra LIMPHORIA va en dorado para que se lea sobre el negro.
+- En multijugador, las avionetas de los amigos siguen con el color de cada jugador (para reconocerlos).
+
 ## Versión 4.24: inicio solo con las letras
 
 - En el inicio se quitó la tacita del logo: solo queda el nombre «Limphoria» en letras.
