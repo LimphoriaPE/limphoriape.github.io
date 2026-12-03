@@ -162,3 +162,14 @@ Se juega en https://limphoriape.github.io/juego/
 
 - **En PC no hay botones en pantalla**: los íconos de vehículos y ajustes se esconden (G abre vehículos, **Esc** abre ajustes). La ayuda de teclas se ve los primeros 12 segundos y luego se esconde; **H** la muestra u oculta. El mapa queda igual.
 - **En el celular los botones son más chicos** (joystick 120 px, botones 50 px, «Usar» 68 px, los pequeños 44 px, que es el mínimo cómodo para el dedo) y dejan ver más del juego. El mapa queda igual.
+
+## Versión 4.7: casona nueva de dos pisos
+
+- **La casona de la finca cambió**: ahora es una casa estilo hacienda de dos pisos, con paredes claras, base de piedra, techo rojo a cuatro aguas, un mirador arriba y balcones de madera con baranda oscura alrededor del frente y los costados. Abajo, un corredor de piedra con pilares.
+- **Todo amoblado**:
+  - Primer piso: cocina con refrigeradora, cocina, lavadero y cafetera, y comedor para seis. Sala con chimenea, sofás, alfombra y librero. Oficina del café con escritorio, mesa de catación, estante con bolsas Limphoria y sacos. Baño.
+  - Segundo piso, al que se sube por una escalera de madera: dormitorio principal con cama grande, veladores, ropero y tocador. Sala alta con librero, rincón de lectura y mesa de juego. Dormitorio de visitas, vestidor y baño con tina.
+  - Corredor y balcón con mecedoras, mesitas, macetas y hamacas.
+- **Casita de la piscina** con techo rojo: barra con taburetes, repisas, refrigeradora chica, toallas y el letrero Limphoria. La sombrilla se movió al otro lado de la piscina.
+- Las colisiones ahora tienen altura: los muebles y paredes de arriba no estorban abajo, y al revés.
+- La casa no usa la semilla del mundo: casas, árboles y animales quedan en su lugar.
