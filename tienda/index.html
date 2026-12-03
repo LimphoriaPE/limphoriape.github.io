@@ -337,10 +337,10 @@ a{color:inherit}
 .qrs .qr-btn{flex:none;scroll-snap-align:start}
 .qr-marco{display:flex;flex-direction:column;align-items:center;gap:14px}
 .qr-flechas{display:flex;gap:14px}
-.qr-flechas button{width:44px;height:44px;padding:0;border:1px solid var(--linea);border-radius:50%;background:none;color:inherit;cursor:pointer;display:grid;place-items:center;transition:opacity .2s,border-color .2s,transform .15s}
-.qr-flechas button:hover:not(:disabled){border-color:var(--oro)}.qr-flechas button:active:not(:disabled){transform:scale(.92)}
+.qr-flechas button{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer;display:grid;place-items:center;transition:opacity .2s,color .2s,transform .15s}
+.qr-flechas button:hover:not(:disabled){color:var(--oro)}.qr-flechas button:active:not(:disabled){transform:scale(.92)}
 .qr-flechas button:disabled{opacity:.25;cursor:default}
-.qr-flechas svg{width:18px;height:18px}
+.qr-flechas svg{width:24px;height:24px}
 .qr-btn{display:flex;flex-direction:column;align-items:center;gap:10px;text-decoration:none;color:inherit;border-radius:14px;transition:transform .2s var(--ease)}
 .qr-btn:hover{transform:translateY(-3px)}.qr-btn:active{transform:scale(.97)}.qr-btn:focus-visible{outline:2px solid var(--oro);outline-offset:4px}
 .qr-pie{font:500 13px Jost,sans-serif;letter-spacing:.08em;text-transform:uppercase}
