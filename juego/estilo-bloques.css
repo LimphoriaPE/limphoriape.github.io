@@ -1,0 +1,105 @@
+/* Estilo de bloques: letra pixelada, esquinas rectas y relieve de piedra (biselado claro arriba, oscuro abajo).
+   Se carga después de juego.css y solo cambia la apariencia; la distribución sigue igual. */
+:root{
+  --pix:"Jersey 10","Courier New",monospace;
+  --piedra:#5e5d5a;--piedra-alta:#8b8984;--piedra-baja:#2c2b29;
+  --oro-bloque:#a77d2f;--oro-alto:#e2bd6c;--oro-bajo:#5a3f12;
+  --losa:rgba(28,27,25,.94);--hueco:#1d1c1a;
+  --bisel:inset 3px 3px 0 var(--piedra-alta),inset -3px -3px 0 var(--piedra-baja);
+  --bisel-oro:inset 3px 3px 0 var(--oro-alto),inset -3px -3px 0 var(--oro-bajo);
+  --hundido:inset 3px 3px 0 rgba(0,0,0,.55),inset -2px -2px 0 rgba(255,255,255,.12);
+  --sombra-pix:2px 2px 0 rgba(0,0,0,.75);
+}
+html,body{font:400 15px/1.45 var(--pix)}
+/* la letra pixelada es chica de por sí: se agranda para que su altura iguale a la de antes; sin ligaduras (fl, fi) */
+*{font-size-adjust:.52;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+button,input,select{font-family:var(--pix)!important}
+.panel h2,.dialogo-caja h2,.toast b,.girar{font-family:var(--pix)!important;font-weight:700;letter-spacing:.01em}
+.dialogo{font:400 17px/1.5 var(--pix)}
+.panel small,.panel h3,.encargos .t,.vuelo small,.m-cab,.inicio-topo,.dialogo-caja small,.dialogo-caja p,.moto-hud em,.moto-hud small,.m-precio small{font-family:var(--pix)!important;letter-spacing:.08em}
+
+/* ── botones: bloques de piedra; el principal, de oro ── */
+.boton-oro,.boton-sec,.inicio-botones .boton-sec,.lista button,.m-precio button,.garaje-lista button,.actualizar,.cerrar{
+  border-radius:0!important;border:2px solid #000!important;background:var(--piedra)!important;color:#f3f1ea!important;
+  box-shadow:var(--bisel)!important;text-shadow:var(--sombra-pix);font-weight:500;letter-spacing:.06em!important;text-transform:none!important;transition:none}
+.boton-oro{background:var(--oro-bloque)!important;box-shadow:var(--bisel-oro)!important;font-size:17px!important;font-weight:700}
+.boton-oro:hover,.boton-sec:hover,.lista button:hover,.m-precio button:hover,.cerrar:hover{border-color:#fff3cf!important;filter:brightness(1.12);color:#fff!important}
+.boton-oro:active,.boton-sec:active,.lista button:active,.m-precio button:active,.cerrar:active{box-shadow:var(--hundido)!important;transform:none}
+.boton-oro:disabled,.boton-sec:disabled,.lista button:disabled,.m-precio button:disabled{filter:grayscale(.6) brightness(.75);opacity:.7}
+.inicio-botones .boton-sec,.inicio-botones .inicio-sec button{font-size:15px}
+.cerrar{width:40px;height:40px;font-size:22px;line-height:1;display:grid;place-items:center;padding:0}
+.inicio-mas{font-family:var(--pix);letter-spacing:.1em;text-shadow:var(--sombra-pix)}
+.inicio-topo{text-shadow:var(--sombra-pix)}
+.inicio-info{font-size:14px;text-shadow:var(--sombra-pix)}
+
+/* ── ventanas: losas con borde negro y bisel ── */
+.panel,.dialogo-caja,body .mp-caja{border-radius:0!important;border:3px solid #000!important;background:var(--losa)!important;box-shadow:inset 3px 3px 0 #4a4945,inset -3px -3px 0 #121110,0 12px 0 rgba(0,0,0,.35)!important;backdrop-filter:none}
+.panel h2{font-size:28px;text-shadow:var(--sombra-pix)}
+.panel footer{border-top:3px solid #000;box-shadow:0 -2px 0 #3a3936}
+/* filas y casillas: huecos hundidos, como ranuras */
+.lista li,.m-lista li,.garaje-lista li,.rejilla li{border-radius:0!important;background:var(--hueco)!important;box-shadow:var(--hundido)}
+.m-lista li.prod{box-shadow:var(--hundido),inset 5px 0 0 #6aa85a!important}.m-lista li.nec{box-shadow:var(--hundido),inset 5px 0 0 #d39a3a!important}
+.rejilla{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+.rejilla li{padding:10px 6px;border:2px solid #000}.rejilla li i{font-size:32px;line-height:1.1;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.6))}
+.garaje-lista .moto-color{border-radius:0}
+.aj-fila select,.aj-texto{border-radius:0;border:2px solid #000;background:var(--hueco);box-shadow:var(--hundido)}
+.panel-mapa canvas,.mapa-eco li i,.mapa-eco li i b{border-radius:0}
+.panel-mapa canvas{border:3px solid #000;image-rendering:pixelated}
+
+/* ── barras por bloques ── */
+.barra,.m-carga i,.mapa-eco li i,.aliento,.aire,.aire i,.aliento i,.barra i,.m-carga i b,.pal-riel,.pal-riel i{border-radius:0!important}
+.barra,.m-carga i,.aire,.aliento{height:10px;border:2px solid #000;background:var(--hueco)}
+.barra i,.m-carga i b,.mapa-eco li i b{background:repeating-linear-gradient(90deg,var(--oro-alto) 0 8px,var(--oro-bloque) 8px 10px)}
+.aire i{background:repeating-linear-gradient(90deg,#9fe3e0 0 8px,#5aa9a6 8px 10px)}.aire.poco i{background:repeating-linear-gradient(90deg,#ff8a6a 0 8px,#b8503a 8px 10px)}
+.aliento i{background:repeating-linear-gradient(90deg,#f3f1ea 0 8px,#9a978f 8px 10px)}
+
+/* ── HUD: texto pixelado con sombra dura; mapa cuadrado enmarcado ── */
+.hud-sup .chip:not(.chip-btn){font-size:16px;text-shadow:var(--sombra-pix),0 0 6px rgba(0,0,0,.6)}
+.hud-sup .chip b{font-size:18px}
+.hud-sup .chip-icono{border-radius:0!important;width:38px;height:38px;border:2px solid #000!important;background:var(--piedra)!important;box-shadow:var(--bisel)!important;filter:none}
+.hud-sup .chip-icono svg{width:20px;height:20px;stroke-width:2.2;stroke-linecap:square;stroke-linejoin:miter}
+#minimapa{border-radius:0;border:3px solid #000;box-shadow:inset 0 0 0 2px var(--piedra-alta),0 4px 0 rgba(0,0,0,.4);image-rendering:pixelated}
+.encargos{border-radius:0;border:3px solid #000;background:var(--losa);box-shadow:inset 2px 2px 0 #4a4945,inset -2px -2px 0 #121110;backdrop-filter:none}
+.encargos li::before{content:"";top:.5em;width:9px;height:9px;border:2px solid var(--oro-alto);background:none}.encargos li.hecho::before{content:"";background:#6aa85a;border-color:#2c4a22}
+.aviso,.toast,.vuelo,.moto-hud,.fps{border-radius:0!important;border:3px solid #000!important;background:var(--losa)!important;box-shadow:inset 2px 2px 0 #4a4945,inset -2px -2px 0 #121110;backdrop-filter:none}
+.aviso{text-shadow:var(--sombra-pix);font-size:15px}
+.toast{border-color:#000!important;box-shadow:var(--bisel-oro),0 6px 0 rgba(0,0,0,.35)!important;background:#3a2b10!important}
+.toast small{color:var(--oro-alto)}.toast b{font-size:20px;text-shadow:var(--sombra-pix)}
+.vuelo b,.moto-hud b{font-family:var(--pix);text-shadow:var(--sombra-pix)}
+.perdida{border-radius:0;border:2px solid #000}
+.actualizar{white-space:nowrap}
+
+/* ── controles táctiles: botones-bloque ── */
+#tactil .botones button{border-radius:0;border:2px solid #000;background:var(--piedra);box-shadow:var(--bisel),0 4px 0 rgba(0,0,0,.4);font:700 10px var(--pix);letter-spacing:.04em;text-shadow:var(--sombra-pix);transition:none}
+#tactil .botones .mini{font-size:0}#tactil .botones .mini span{display:none}
+#tactil .botones button svg{stroke-linecap:square;stroke-linejoin:miter;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.6))}
+#tactil .botones button:active{transform:translateY(2px);box-shadow:var(--hundido)}
+#tactil .botones button.grande{border-radius:0;background:var(--oro-bloque);color:#fff7e0;box-shadow:var(--bisel-oro),0 5px 0 rgba(0,0,0,.4);font-size:12px}
+#tactil .botones button.grande:active{box-shadow:var(--hundido)}
+#tactil .joy{border-radius:0;background:rgba(30,29,27,.35);box-shadow:inset 0 0 0 3px rgba(0,0,0,.55),inset 0 0 0 5px rgba(255,255,255,.18)}
+#tactil .joy::before{border-radius:0;border:2px dashed rgba(255,255,255,.2)}
+#tactil .joy i{border-radius:0;background:var(--oro-bloque);border:2px solid #000;box-shadow:var(--bisel-oro)}
+.centrar{border-radius:0!important;border:2px solid #000!important;background:var(--piedra)!important;box-shadow:var(--bisel)!important;font-family:var(--pix)!important}
+.pal-riel{border:2px solid #000;box-shadow:var(--hundido)}.pal-riel em{border-radius:0;border:2px solid #000;background:var(--oro-bloque);box-shadow:var(--bisel-oro)}
+/* PC: teclas como bloquecitos */
+.teclas{font:500 13px var(--pix)}
+.teclas span{border-radius:0;background:rgba(28,27,25,.75);border:2px solid #000;backdrop-filter:none;text-shadow:var(--sombra-pix)}
+.teclas kbd{border-radius:0;background:var(--oro-bloque);color:#fff7e0;border:2px solid #000;box-shadow:inset 2px 2px 0 var(--oro-alto),inset -2px -2px 0 var(--oro-bajo);font:700 12px var(--pix);text-shadow:1px 1px 0 rgba(0,0,0,.6)}
+
+/* ── barra rápida: lo que llevas, en casillas abajo al centro ── */
+.barra-rapida{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:0;padding:0;border:3px solid #000;background:#000;pointer-events:auto;cursor:pointer}
+.barra-rapida[hidden]{display:none}
+.barra-rapida span{position:relative;display:grid;place-items:center;width:46px;height:46px;background:rgba(40,39,36,.88);box-shadow:inset 3px 3px 0 #1a1918,inset -2px -2px 0 #6a6863;font-size:24px;line-height:1}
+.barra-rapida span+span{margin-left:2px}
+.barra-rapida span i{font-style:normal;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.6))}
+.barra-rapida span b{position:absolute;right:3px;bottom:1px;font:700 13px var(--pix);color:#fff;text-shadow:var(--sombra-pix)}
+.barra-rapida span.vacia{opacity:.75}
+@media (pointer:coarse){.barra-rapida{bottom:max(8px,env(safe-area-inset-bottom))}.barra-rapida span{width:40px;height:40px;font-size:20px}}
+@media (pointer:fine){.barra-rapida{left:auto;right:max(16px,env(safe-area-inset-right));transform:none}}
+/* las barras de aire y aliento suben para no taparse con la barra rápida */
+#hud:has(.barra-rapida:not([hidden])) .aliento,#hud:has(.barra-rapida:not([hidden])) .aire{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 62px)}
+body:has(.panel:not([hidden])) .barra-rapida{display:none}
+/* los íconos de productos, siempre en color */
+.barra-rapida i,.rejilla li i,.m-bien b,.lista li span,.m-resumen,.mapa-eco{font-family:var(--pix),"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.barra-rapida i,.rejilla li i{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size-adjust:none}
+.panel h2{font-weight:400}.boton-oro{font-weight:400}

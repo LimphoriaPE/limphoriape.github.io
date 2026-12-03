@@ -1806,7 +1806,17 @@ function pintarMapaGrande() {
 let avisoT;
 function aviso(t, ms) { const a = $('#aviso'); a.textContent = t; a.hidden = false; clearTimeout(avisoT); if (ms) avisoT = setTimeout(() => a.hidden = true, ms); }
 const nombreZona = (x, z, h) => { if (Math.hypot(x - FINCA.x, z - FINCA.z) < 130) return 'Finca Limphoria'; for (const c of CASERIOS) if (Math.hypot(x - c.x, z - c.z) < c.r + 60) return c.nombre; const sb = SIEMBRAS.find(p => Math.hypot(x - p.x, z - p.z) < Math.max(p.lu, p.lv) / 2); if (sb) return sb.n; const dp = Math.hypot(x - PUEBLO.x, z - PUEBLO.z); if (dp < 260) return NOMBRE_PUEBLO; if (h > 2450) return 'Pajonal de las cumbres'; if (h > 1900) return 'Bosque de neblina'; if (h > 900) return 'Cafetales de Lalaquiz'; return 'Valle del río'; };
+// barra rápida: hasta 6 casillas con lo que llevas (se toca para abrir el inventario)
+let firmaBarra = '';
+function pintarBarra() {
+  const b = $('#barra-rapida'), ver = E.modo === 'pie' && !J.moto && !J.carro; b.hidden = !ver; if (!ver) return;
+  const ids = Object.keys(E.inv).filter(id => ITEMS[id]).slice(0, 6), firma = ids.map(id => id + E.inv[id]).join();
+  if (firma === firmaBarra) return; firmaBarra = firma;
+  b.innerHTML = Array.from({ length: 6 }, (_, k) => { const id = ids[k]; return id ? `<span title="${ITEMS[id].n}"><i>${ITEMS[id].i}</i>${E.inv[id] > 1 ? `<b>${E.inv[id] > 999 ? '999+' : E.inv[id]}</b>` : ''}</span>` : '<span class="vacia"></span>'; }).join('');
+}
+$('#barra-rapida').addEventListener('click', () => jugando && abrir('#inventario', pintarInventario));
 function actualizarHUD() {
+  pintarBarra();
   const yo = E.modo === 'avion' ? avion.position : J.pos, hh = Math.floor(E.hora), mm = Math.floor((E.hora - hh) * 60);
   $('#dinero').textContent = fmt(E.dinero); $('#hora').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
   $('#altitud').textContent = `${Math.round(yo.y).toLocaleString('es-PE')} m`;

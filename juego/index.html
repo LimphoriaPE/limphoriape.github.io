@@ -14,8 +14,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Limphoria">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Overlock:wght@400;700;900&family=Jost:wght@300;400;500&family=Bodoni+Moda:ital@1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Overlock:wght@400;700;900&family=Jost:wght@300;400;500&family=Bodoni+Moda:ital@1&family=Jersey+10&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="juego.css">
+<link rel="stylesheet" href="estilo-bloques.css">
 <script type="importmap">{"imports":{"three":"./lib/three/build/three.module.js","three/addons/":"./lib/three/examples/jsm/","three/examples/jsm/":"./lib/three/examples/jsm/","postprocessing":"./lib/postprocessing/build/index.js","n8ao":"./lib/n8ao/dist/N8AO.js"}}</script>
 </head>
 <body>
@@ -60,6 +61,7 @@
     <div id="perdida" class="perdida" hidden>Pérdida</div>
   </div>
   <div id="moto-hud" class="moto-hud" hidden><b id="moto-vel">0</b><small>km/h</small><em id="moto-nom"></em></div>
+  <div id="barra-rapida" class="barra-rapida" role="button" aria-label="Abrir inventario" hidden></div>
   <div id="aliento" class="aliento"><i></i></div>
   <div id="aire" class="aire"><i></i><span>Aire</span></div>
   <div id="aviso" class="aviso" hidden></div>
