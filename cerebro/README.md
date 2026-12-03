@@ -6,6 +6,7 @@ Aquí vive todo lo que sirve para **trabajar** en Limphoria (no lo que ven los c
 |---|---|
 | `skills/` | Instrucciones paso a paso que Claude sigue para tareas repetidas: publicar, editar la tienda, cambiar el juego, probarlo, crear fotos. Claude las carga solo (están enlazadas desde `.claude/skills`). |
 | `prompts/` | Prompts listos para copiar y pegar: pedirle cosas a Claude o crear imágenes en otra IA. Aquí se guardan los prompts nuevos que funcionen bien. |
+| `decisiones.md` | Historial de lo que el dueño ya decidió (para no deshacerlo). |
 | `contexto.md` | Lo que hay que saber del proyecto: la marca, las reglas, cómo está hecho. Claude lo lee al empezar (desde `CLAUDE.md` en la raíz). |
 
 ## Cómo usarlo

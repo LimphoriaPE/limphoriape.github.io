@@ -1,0 +1,26 @@
+# Decisiones tomadas (historial)
+
+Lo que el dueño ya decidió. Claude lo lee antes de cambiar algo, para no deshacerlo.
+Agrega una línea nueva cada vez que el dueño decida algo importante.
+
+## Marca y tienda
+- Estética de lujo: 80 % negro y 20 % blanco. Letras de la bolsa = estilo principal de títulos.
+- Lema: «Del descanso profundo a la energía que transforma la rutina».
+- Producto: **Limphoria Black** 250 g, arábica, cierre zip. Variedades **Caramelo** (tostado medio) y **Chocolate italiano** (tostado oscuro). Precio 18,90 con 10 % de descuento.
+- Próximamente (con precio y nombre visibles): «Limphoria el Grinch» a 13,90 y una suscripción de 2 bolsas Black de 250 g al mes.
+- Nada de leche en textos ni descripciones.
+- Especificaciones como gráficos en blanco, negro y gris. «Proceso de preparación» corto: V60, filtrado.
+- Escena final: título «Café que conecta historias» (todo con el mismo estilo y tamaño), QR que se deslizan a la derecha con flechas, sin contornos; el QR del juego dice «Demo».
+- Menú de arriba: Ritual, Notas, Explorar (se quitó «Lotes»).
+
+## Juego «Vuelo de Origen»
+- Relieve real de Lalaquiz con los nombres reales de los pueblos. Inicio: solo logo, «Simulador de topografía», Jugar y Ajustes.
+- Sin cartel de «Finca Limphoria», sin nombre del clima, sin botón de mapa arriba, sin hoja de coca.
+- La avioneta no se estrella. Vehículos: Kayo K2 Pro, YZ 125, Ford Raptor (interior en primera persona).
+- Protagonista verde estilo Grinch (diseño propio). Mascota: tigre pequeño **Socio**; en la avioneta no se ve, en la Raptor va atrás, en la moto echado y a tamaño real.
+- PC sin botones en pantalla; en celular, botones chicos. Velocímetro sin marco.
+- Economía entre pueblos con arrieros, camiones y comerciantes en moto y burro (nunca en avión).
+
+## Forma de trabajar
+- Publicar solo cuando el dueño dice «publícalo».
+- El dueño quiere pagar solo la suscripción de Claude: nada de servicios de pago extra sin preguntar.

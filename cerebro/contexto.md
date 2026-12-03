@@ -14,6 +14,7 @@
 - Se publica con GitHub Pages desde la rama `main`.
 
 ## Reglas al trabajar
+- Antes de cambiar algo, revisa `cerebro/decisiones.md` y anota ahí cada decisión nueva del dueño.
 - Publicar en `main` **solo cuando el dueño lo pide** («publícalo»). Mientras tanto, los cambios van en una rama aparte.
 - Juego: cada vez que se publica un cambio, subir `VERSION` en `juego/sw.js` y agregar archivos nuevos a `ARCHIVOS`.
 - Juego: el mundo se genera con una semilla (`azar` en `juego.js`). Código nuevo que construye cosas al cargar **no debe usar `azar`** o el mundo cambia de lugar (usar otra semilla y restaurarla, como hacen los mercados).
