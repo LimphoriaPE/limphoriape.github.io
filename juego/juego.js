@@ -1126,9 +1126,10 @@ const MOTOS = [];
       for (const s of [2.6, -2.6, 3.6]) { const x = px + lx * s, z = pz + lz * s; if (libreMoto(x, z)) { poner((i + hechas) % 2 ? 'kayo' : 'yz', x, z, k.rot + (azar() - .5) * 1.2); hechas++; break; } } } });
 }
 
-// la mascota de la finca: un tigrecito que nunca crece. Pasea cerca de la casona y, si estás cerca, te sigue.
+// la mascota de la finca: Socio, un tigrecito que nunca crece. Pasea cerca de la casona y, si estás cerca, te sigue.
 const TIGRE = (() => { const g = crearTigre(), [x, z] = enFinca(2.5, 3); g.position.set(x, sueloEn(x, z, altura(x, z) + 2), z); g.rotation.y = -PISTA.ang; escena.add(g);
-  return { g, ...g.userData, casa: new THREE.Vector3(x, 0, z), dest: new THREE.Vector3(x, 0, z), espera: 3, fase: 0, sentado: 0, juega: 0, v: 0 }; })();
+  const etiqueta = new THREE.Sprite(new THREE.SpriteMaterial({ map: cartel('Socio', 512, 96, 'rgba(10,10,10,0.6)'), depthTest: false })); etiqueta.scale.set(1.7, .32, 1); etiqueta.position.y = 1.25; etiqueta.visible = false; g.add(etiqueta);
+  return { g, ...g.userData, etiqueta, nombre: 'Socio', casa: new THREE.Vector3(x, 0, z), dest: new THREE.Vector3(x, 0, z), espera: 3, fase: 0, sentado: 0, juega: 0, v: 0 }; })();
 
 // la Ford Raptor de la finca, estacionada al costado del patio. Su caja de choque vive en COLISION y se mueve con ella
 const enCaja = (c, x, z, m = 0) => { const dx = x - c.x, dz = z - c.z, u = dx * c.c - dz * c.s, w = dx * c.s + dz * c.c; return Math.abs(u) < c.w + m && Math.abs(w) < c.d + m; };
@@ -1546,7 +1547,7 @@ function pasoCarro(dt) {
 function pasoTigre(dt) {
   const T = TIGRE, g = T.g, cp = camara.position; g.visible = (g.position.x - cp.x) ** 2 + (g.position.z - cp.z) ** 2 < 300 * 300; if (!g.visible) return;
   const yo = E.modo === 'pie' ? J.pos : null, dYo = yo ? Math.hypot(yo.x - g.position.x, yo.z - g.position.z) : 1e9, yoEnFinca = yo && Math.hypot(yo.x - T.casa.x, yo.z - T.casa.z) < 230;
-  let vObj = 0;
+  let vObj = 0; T.etiqueta.visible = dYo < 14;
   if (T.juega > 0) T.juega -= dt;
   else if (yo && yoEnFinca && dYo < 45) { // te sigue: trota a tu lado y se sienta cuando llegas
     if (dYo > 2.6) { T.dest.set(yo.x - Math.sin(J.yaw) * 1.6 + Math.cos(J.yaw) * 1.2, 0, yo.z - Math.cos(J.yaw) * 1.6 - Math.sin(J.yaw) * 1.2); vObj = clamp(dYo * 1.1, 1.4, J.moto || J.carro ? 9 : 6.5); } }
@@ -1572,7 +1573,7 @@ function pasoTigre(dt) {
   T.cabeza.rotation.x = T.sentado * .32 + Math.sin(tiempo * 1.7) * .04;
   T.cola.forEach((c, i) => { c.rotation.y = Math.sin(tiempo * (anda ? 9 : 2.4) + i * .7) * (.18 + i * .08); c.rotation.x = -.35 + (anda ? .15 : -.05) - T.sentado * .1; });
 }
-function acariciarTigre() { const T = TIGRE; T.juega = 2.2; T.dest.copy(T.g.position); navigator.vibrate?.([20, 40, 20]); aviso(['Al tigrecito le encanta que lo acaricies', 'Ronronea y se revuelca de felicidad', 'Te mira con sus ojitos y juega contigo'][Math.floor(Math.random() * 3)], 2200);
+function acariciarTigre() { const T = TIGRE; T.juega = 2.2; T.dest.copy(T.g.position); navigator.vibrate?.([20, 40, 20]); aviso(['A Socio le encanta que lo acaricies', 'Socio ronronea y se revuelca de felicidad', 'Socio te mira con sus ojitos y juega contigo'][Math.floor(Math.random() * 3)], 2200);
   try { audio(); ronronear(AU.ac, AU.maestro, .35); } catch {} }
 
 /* ───────────── garaje: sacar tus vehículos donde estés ───────────── */
@@ -2044,7 +2045,7 @@ function pasoJugador(dt) {
   }
   // indicaciones
   const c = J.burro ? null : cercano(); if (TACTIL) { const t = J.burro ? 'Bajar' : c?.tipo === 'avion' || c?.tipo === 'raptor' ? 'Subir' : c?.tipo === 'burro' || c?.tipo === 'moto' ? 'Montar' : c?.tipo === 'tigre' ? 'Acariciar' : c?.tipo === 'mercado' ? 'Mercado' : c ? 'Hablar' : 'Usar'; const bu = $('#tactil .a-pie [data-k=usar] span'); if (bu.textContent !== t) bu.textContent = t; }
-  if (c?.tipo === 'raptor') aviso((TACTIL ? 'Toca «Subir»' : 'E') + ' · manejar la Ford Raptor'); else if (c?.tipo === 'tigre') aviso((TACTIL ? 'Toca «Acariciar»' : 'E') + ' · acariciar al tigrecito'); else if (c?.tipo === 'moto') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · subir a la ' + c.m.M.nombre); else if (c?.tipo === 'burro') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · montar el burro'); else if (c?.tipo === 'avion') aviso(TACTIL ? 'Toca «Subir» para entrar a la avioneta' : 'Presiona E para subir a la avioneta'); else if (c) aviso((TACTIL ? 'Toca «Usar»' : 'E') + ' · ' + (c.tipo === 'tienda' ? c.t.nombre : c.tipo === 'mercado' ? 'Mercado de ' + c.m.nombre + ' · comprar, vender y fletes' : c.n.nombre + (c.n.comercio ? ' · comercia' : ''))); else if (!$('#aviso').dataset.fijo) $('#aviso').hidden = true;
+  if (c?.tipo === 'raptor') aviso((TACTIL ? 'Toca «Subir»' : 'E') + ' · manejar la Ford Raptor'); else if (c?.tipo === 'tigre') aviso((TACTIL ? 'Toca «Acariciar»' : 'E') + ' · acariciar a Socio'); else if (c?.tipo === 'moto') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · subir a la ' + c.m.M.nombre); else if (c?.tipo === 'burro') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · montar el burro'); else if (c?.tipo === 'avion') aviso(TACTIL ? 'Toca «Subir» para entrar a la avioneta' : 'Presiona E para subir a la avioneta'); else if (c) aviso((TACTIL ? 'Toca «Usar»' : 'E') + ' · ' + (c.tipo === 'tienda' ? c.t.nombre : c.tipo === 'mercado' ? 'Mercado de ' + c.m.nombre + ' · comprar, vender y fletes' : c.n.nombre + (c.n.comercio ? ' · comercia' : ''))); else if (!$('#aviso').dataset.fijo) $('#aviso').hidden = true;
 }
 
 let fundiendo = 0;
