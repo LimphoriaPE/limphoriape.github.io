@@ -160,3 +160,4 @@ body:has(.panel:not([hidden])) #tactil{display:none}
 .dialogo-botones button{margin:0;min-height:50px;width:100%}
 /* aviso de versión nueva */
 .actualizar{position:fixed;z-index:80;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);min-height:46px;padding:0 22px;border-radius:999px;border:1px solid var(--oro);background:rgba(10,10,10,.9);color:var(--hueso);font:500 14px Jost,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5);white-space:nowrap}
+#jugar-amigos:disabled{opacity:.55;cursor:not-allowed;letter-spacing:.06em;text-transform:none}

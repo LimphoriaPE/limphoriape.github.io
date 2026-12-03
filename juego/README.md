@@ -106,3 +106,9 @@ Se juega en https://limphoriape.github.io/juego/
 - **Sin conexión**: `sw.js` guarda todo el juego en la caché `limphoria-v1`, incluidas las librerías (ahora copiadas en `lib/`, ver `lib/LEEME.md`) y las fuentes. Texturas, sonidos y relieve: primero la caché y se actualizan en segundo plano.
 - **Actualizar**: al publicar cambios hay que subir `VERSION` en `sw.js` (`limphoria-v2`…). El jugador ve «Hay una actualización — Toca para recargar»; antes de recargar se guarda la partida. Si agregas archivos nuevos, súmalos a `ARCHIVOS` en `sw.js`.
 - **Guardado** (`core/guardado.js`): posición, plata, alforja, encargos, lugar, nombre y ajustes, con número de formato y migraciones (las partidas de versiones anteriores se convierten solas). Autoguardado cada 30 s y al minimizar o cerrar. Al abrir: **Continuar partida** o **Nueva partida** (con confirmación). Tu nombre se cambia en Ajustes.
+
+## Versión 4.1: jugar con amigos
+
+- **Salas por link**: «Jugar con amigos» crea una sala de 2 a 4 jugadores con un código corto (la dirección pasa a `?sala=K7P2Q`), con botones **Copiar link** y **Compartir por WhatsApp**. Quien abre el link entra directo y aparece junto al anfitrión.
+- Se ven los demás (a pie, en avioneta o nadando) con un modelo simple y su nombre encima, también en el minimapa; chat corto (100 caracteres, tecla T en PC) y avisos «X se unió» / «X salió». Si el anfitrión se va: «El anfitrión cerró la sala» y opción de crear otra.
+- Todo el código de red está en `multiplayer.js` (PeerJS/WebRTC desde unpkg, sin servidor propio). PeerJS no se guarda en la caché: sin internet el botón dice «Necesitas conexión para jugar con amigos» y el juego funciona solo como siempre. Cada jugador guarda su progreso en su propio celular.
