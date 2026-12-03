@@ -40,6 +40,19 @@
         <button id="instalar" class="boton-sec" type="button" hidden>Instalar juego</button>
       </div>
     </div>
+    <div id="modo" class="modo" hidden>
+      <h2 class="modo-titulo">¿Cómo quieres jugar?</h2>
+      <div class="modo-opciones">
+        <button id="modo-solo" class="modo-carta" type="button"><b>Jugar solo</b><em>Tu partida se guarda en este celular</em></button>
+        <button id="modo-amigos" class="modo-carta" type="button" aria-expanded="false" aria-controls="modo-sala"><b>Multijugador</b><em>Crea una sala o únete con un código</em></button>
+      </div>
+      <div id="modo-sala" class="modo-sala" hidden>
+        <button id="modo-crear" class="boton-oro" type="button">Crear sala</button>
+        <button id="modo-unirse" class="boton-sec" type="button">Unirme con código</button>
+      </div>
+      <p class="modo-nota">En multijugador también avanzas tu partida: guárdala cuando quieras desde el botón de amigos.</p>
+      <button id="modo-volver" class="inicio-mas modo-volver" type="button">Volver</button>
+    </div>
   </div>
 </section>
 

@@ -177,3 +177,10 @@ Se juega en https://limphoriape.github.io/juego/
 ## Versión 4.8: sin reloj en pantalla
 
 - Se quitó la hora de la barra de arriba. Ahí quedan solo la plata y la altura. El día y la noche siguen pasando igual.
+
+## Versión 4.9: «¿Cómo quieres jugar?» y guardar en multijugador
+
+- Después de la portada (botón Jugar / Continuar partida) aparece una pantalla nueva con dos opciones: **Jugar solo** o **Multijugador**.
+- En Multijugador eliges **Crear sala** o **Unirme con código** (escribes tu nombre y el código que te pasó tu amigo). «Volver» regresa a la portada.
+- El botón «Jugar con amigos» de la portada se quitó: ahora todo está en esta pantalla. Los links con `?sala=` siguen entrando directo a la sala.
+- Dentro de una sala, el panel de amigos tiene **Guardar partida**: guarda en el celular la plata, la alforja, los encargos y dónde estás. Al salir de la sala también se guarda solo.

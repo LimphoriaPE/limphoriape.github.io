@@ -32,6 +32,7 @@ const CSS = `
 .mp-btn.suave{border-color:transparent;background:none;color:var(--gris)}
 .mp-campo{width:100%;min-height:50px;padding:0 16px;border-radius:12px;border:1px solid var(--linea);background:rgba(255,255,255,.06);color:var(--hueso);font:400 17px Jost,sans-serif;-webkit-user-select:text;user-select:text;touch-action:manipulation}
 .mp-campo:focus{outline:none;border-color:var(--oro)}
+.mp-campos{display:flex;flex-direction:column;gap:10px}.mp-campo-cod{text-align:center;letter-spacing:.2em;font-weight:600}.mp-error{margin:0!important;color:#f0a58a!important;font-size:14px!important}
 .mp-lista{list-style:none;margin:10px 0 0;padding:0;text-align:left}
 .mp-lista li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid var(--linea);font-size:15px}
 .mp-lista i{width:12px;height:12px;border-radius:50%;flex:none}
@@ -187,7 +188,7 @@ export function iniciarMultijugador(juego) {
     codigo = null; miId = null; soyAnfitrion = false; ultimoEnviado = null;
     actualizarHUD();
   }
-  function salirDeSala() { cerrarRed(true); ponerURL(null); cerrarDialogo(); juego.aviso('Saliste de la sala. Sigues jugando solo', 2200); }
+  function salirDeSala() { juego.guardar?.(); cerrarRed(true); ponerURL(null); cerrarDialogo(); juego.aviso('Saliste de la sala. Tu partida quedó guardada', 2400); }
   addEventListener('pagehide', () => { if (codigo) cerrarRed(true); });
 
   /* ───────── mi estado: enviar solo si cambió ───────── */
@@ -445,7 +446,7 @@ export function iniciarMultijugador(juego) {
     cont.querySelector('.mp-codigo').textContent = codigo; listaSala = cont.querySelector('.mp-lista');
     const botones = [];
     if (soyAnfitrion) botones.push({ txt: 'Copiar link', clase: 'oro', fn: copiarLink }, { txt: 'Compartir por WhatsApp', clase: 'wa', fn: compartirWhatsApp });
-    botones.push({ txt: 'Volver al juego', fn: cerrarDialogo }, { txt: soyAnfitrion ? 'Cerrar la sala' : 'Salir de la sala', clase: 'suave', fn: salirDeSala });
+    botones.push({ txt: 'Guardar partida', clase: 'oro', fn: guardarAvance }, { txt: 'Volver al juego', fn: cerrarDialogo }, { txt: soyAnfitrion ? 'Cerrar la sala' : 'Salir de la sala', clase: 'suave', fn: salirDeSala });
     dialogo({ etiqueta: soyAnfitrion ? 'Eres el anfitrión' : 'Sala', titulo: recien ? '¡Sala creada!' : 'Tu sala',
       texto: soyAnfitrion ? `Comparte el link con tus amigos (hasta ${MAX} jugadores).` : 'Estás jugando con:', html: cont, botones });
     pintarSala();
@@ -481,17 +482,35 @@ export function iniciarMultijugador(juego) {
     if (!codigo) cerrarChat();
   }
 
-  // botón en la pantalla de inicio
-  const ajustes = $('#btn-ajustes');
-  if (ajustes) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'boton-sec'; b.id = 'jugar-amigos';
-    ajustes.before(b);
-    // sin internet el botón se ve desactivado
-    const pintar = () => { const no = navigator.onLine === false; b.disabled = no; b.textContent = no ? 'Necesitas conexión para jugar con amigos' : 'Jugar con amigos'; };
-    pintar(); addEventListener('online', pintar); addEventListener('offline', pintar);
+  // pantalla «¿Cómo quieres jugar?» → Multijugador
+  function crear() {
+    if (sinConexion()) return;
     // si ya guardaste tu nombre (Ajustes o una sala anterior) se usa directo
-    b.addEventListener('click', () => leerNombre() ? accionCrear()
-      : pedirNombre({ titulo: 'Jugar con amigos', texto: '¿Cómo te llamas? Así te verán tus amigos.', boton: 'Crear sala', fn: () => accionCrear() }));
+    leerNombre() ? accionCrear() : pedirNombre({ titulo: 'Crear sala', texto: '¿Cómo te llamas? Así te verán tus amigos.', boton: 'Crear sala', fn: () => accionCrear() });
+  }
+  function unirseConCodigo() {
+    if (sinConexion()) return;
+    const cont = document.createElement('div'); cont.className = 'mp-campos';
+    const nom = document.createElement('input'); nom.className = 'mp-campo'; nom.maxLength = 16; nom.placeholder = 'Tu nombre'; nom.value = leerNombre() || miNombre; nom.autocomplete = 'nickname'; nom.setAttribute('aria-label', 'Tu nombre');
+    const cod = document.createElement('input'); cod.className = 'mp-campo mp-campo-cod'; cod.maxLength = 8; cod.placeholder = 'Código de la sala'; cod.autocomplete = 'off'; cod.autocapitalize = 'characters'; cod.spellcheck = false; cod.enterKeyHint = 'go'; cod.setAttribute('aria-label', 'Código de la sala');
+    const err = document.createElement('p'); err.className = 'mp-error'; err.hidden = true;
+    cont.append(nom, cod, err);
+    cod.addEventListener('input', () => { cod.value = cod.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); err.hidden = true; });
+    const aceptar = () => {
+      const c = cod.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+      if (c.length < 4) { err.textContent = 'Escribe el código que te pasó tu amigo.'; err.hidden = false; cod.focus(); return; }
+      miNombre = limpiarNombre(nom.value); guardarNombre(miNombre); ponerURL(c); accionUnirse(c);
+    };
+    for (const el of [nom, cod]) el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el === nom ? cod.focus() : aceptar(); } });
+    dialogo({ etiqueta: 'Multijugador', titulo: 'Unirme a una sala', texto: 'Pídele a tu amigo el código de su sala (aparece en su pantalla).', html: cont,
+      botones: [{ txt: 'Entrar a la sala', clase: 'oro', fn: aceptar }, { txt: 'Cancelar', clase: 'suave', fn: cerrarDialogo }] });
+    if (!matchMedia('(pointer:coarse)').matches) setTimeout(() => (nom.value ? cod : nom).focus(), 50);
+  }
+  // guarda lo que hiciste en la sala (plata, alforja, encargos y dónde estás) en este celular
+  function guardarAvance(btn) {
+    const ok = juego.guardar?.();
+    if (btn) { const ant = btn.textContent; btn.textContent = ok ? '¡Partida guardada!' : 'No se pudo guardar'; setTimeout(() => { if (btn.isConnected) btn.textContent = ant; }, 2000); }
+    else if (ok) juego.aviso('Partida guardada', 1800);
   }
 
   // si se abrió un link con ?sala=CODIGO, entra directo a esa sala
@@ -501,5 +520,5 @@ export function iniciarMultijugador(juego) {
     else pedirNombre({ titulo: `Te invitaron a la sala ${cod}`, texto: leerNombre() ? 'Entrarás con este nombre (puedes cambiarlo):' : '¿Cómo te llamas? Así te verán tus amigos.', boton: 'Entrar a la sala', fn: () => accionUnirse(cod) });
   }
 
-  return { paso, mapa, get enSala() { return enSala(); }, get codigo() { return codigo; }, get jugadores() { return jugadores; } };
+  return { paso, mapa, crear, unirseConCodigo, guardar: guardarAvance, get enSala() { return enSala(); }, get codigo() { return codigo; }, get jugadores() { return jugadores; } };
 }

@@ -2998,13 +2998,33 @@ if (GUARDADO) { // al abrir: "Continuar partida" o "Nueva partida"
   const info = $('#continuar-info'), lugar = GUARDADO.lugar || lugarActual(); info.textContent = (lugar ? (lugar === 'tu finca' || lugar === 'la pista' || lugar === 'la cumbre' ? 'En ' : 'Cerca de ') + lugar + ' · ' : '') + fmt(E.dinero); info.hidden = false;
   $('#nueva-partida').hidden = false;
   $('#nueva-partida').addEventListener('click', () => dialogo({ etiqueta: 'Nueva partida', titulo: '¿Empezar de cero?', texto: 'Se borrará tu partida guardada: tu plata, tu alforja, los encargos cumplidos y dónde te quedaste. Tu nombre y tus ajustes se mantienen.',
-    botones: [{ txt: 'Sí, empezar de nuevo', clase: 'boton-oro', fn: () => { nuevaPartida(); btn.click(); } }, { txt: 'Cancelar', clase: 'boton-sec' }] }));
+    botones: [{ txt: 'Sí, empezar de nuevo', clase: 'boton-oro', fn: () => { nuevaPartida(); mostrarModo(); } }, { txt: 'Cancelar', clase: 'boton-sec' }] }));
 }
 function nuevaPartida() {
   borrarPartida(); for (const k of Object.keys(E)) delete E[k]; Object.assign(E, estadoInicial(), { mundo: 4 }); ECO.usar(E);
   avionEnPista(); ponerEnFinca(); pintarEncargos(); actualizarHUD(); cielos(); $('#continuar-info').hidden = true; $('#nueva-partida').hidden = true;
 }
-btn.addEventListener('click', async () => {
+/* pantalla «¿Cómo quieres jugar?»: va después de la portada (solo o con amigos) */
+const modoEl = $('#modo');
+function mostrarModo() {
+  $('#inicio').classList.add('en-modo'); modoEl.hidden = false; $('#modo-sala').hidden = true; $('#modo-amigos').setAttribute('aria-expanded', 'false');
+  pintarModoRed(); setTimeout(() => $('#modo-solo').focus({ preventScroll: true }), 30);
+}
+function ocultarModo() { $('#inicio').classList.remove('en-modo'); modoEl.hidden = true; setTimeout(() => btn.focus({ preventScroll: true }), 30); }
+function pintarModoRed() { // sin internet (o sin el módulo de red) no se puede jugar con amigos
+  const no = navigator.onLine === false || !MP, b = $('#modo-amigos');
+  b.disabled = no; b.querySelector('em').textContent = no ? (navigator.onLine === false ? 'Necesitas conexión a internet' : 'Cargando…') : 'Crea una sala o únete con un código';
+}
+addEventListener('online', pintarModoRed); addEventListener('offline', pintarModoRed);
+btn.addEventListener('click', mostrarModo);
+$('#modo-solo').addEventListener('click', () => empezar());
+$('#modo-amigos').addEventListener('click', () => { const s = $('#modo-sala'); s.hidden = !s.hidden; $('#modo-amigos').setAttribute('aria-expanded', String(!s.hidden)); });
+$('#modo-crear').addEventListener('click', () => MP?.crear());
+$('#modo-unirse').addEventListener('click', () => MP?.unirseConCodigo());
+$('#modo-volver').addEventListener('click', ocultarModo);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !modoEl.hidden && !document.querySelector('.mp-fondo')) ocultarModo(); });
+async function empezar() {
+  if (jugando) return;
   if (TACTIL && OPC.mando === 'inclinar' && !INCL.g) pedirInclinacion();
   audio(); $('#inicio').classList.add('fuera'); setTimeout(() => $('#inicio').hidden = true, 1200);
   $('#hud').hidden = false; $('#teclas').hidden = TACTIL; document.body.classList.toggle('pc', !TACTIL);
@@ -3013,7 +3033,7 @@ btn.addEventListener('click', async () => {
   if (E.modo === 'avion') subir(); else bajar_sin_mover();
   jugando = true; ultimo = performance.now();
   if (!Object.keys(E.encargos).length) setTimeout(() => toast('Bienvenido a Lalaquiz', 'Despega, vuela y aterriza en El Papayo'), 900);
-});
+}
 /* ───────────── multijugador (todo el código de red está en multiplayer.js) ───────────── */
 const eRed = new THREE.Euler();
 function estadoRed() { // [x, y, z, rumbo, cabeceo, alabeo, modo]
@@ -3025,7 +3045,7 @@ function irA(x, y, z) { // aparecer junto a un amigo
   if (J.moto || J.carro || J.burro) return 'Primero bájate del vehículo';
   const nx = x + 1.5, nz = z + 1.2; J.pos.set(nx, Math.max(y, altura(nx, nz)), nz); J.vel.set(0, 0, 0); return null;
 }
-import('./multiplayer.js').then(m => { MP = m.iniciarMultijugador({ THREE, escena, estado: estadoRed, irA, aviso, entrar: () => btn.click(), enJuego: () => jugando }); }).catch(e => console.warn('Multijugador no disponible', e));
+import('./multiplayer.js').then(m => { MP = m.iniciarMultijugador({ THREE, escena, estado: estadoRed, irA, aviso, entrar: () => empezar(), enJuego: () => jugando, guardar: () => { guardarAhora(); return jugando; } }); pintarModoRed(); }).catch(e => console.warn('Multijugador no disponible', e));
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
 window.__juego = { renderer, montar, ponerSilvestre, SILV_INFO, SILVESTRES, FAUNA, AVES, NPCS, persona, animal, bajar, CAMINANTES, CAMIONES, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
