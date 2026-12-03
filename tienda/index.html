@@ -332,11 +332,18 @@ a{color:inherit}
 .compartir{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center;border-top:1px solid var(--linea);padding-top:clamp(56px,8vw,96px)}
 .qr{width:200px;height:200px;background:var(--hueso);border-radius:12px;padding:14px}
 .qr{display:block}.qr svg{width:100%;height:100%;display:block}
-.qrs{display:flex;flex-wrap:wrap;gap:20px}
+.qrs{display:flex;flex-wrap:nowrap;gap:20px;width:420px;max-width:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;padding:6px 0 4px}
+.qrs::-webkit-scrollbar{display:none}
+.qrs .qr-btn{flex:none;scroll-snap-align:start}
+.qr-marco{display:flex;flex-direction:column;align-items:center;gap:6px}
+.qr-puntos{display:flex;gap:2px}
+.qr-puntos button{width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.qr-puntos button::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--linea);transition:background .2s,transform .2s}
+.qr-puntos button[aria-current=true]::before{background:var(--oro);transform:scale(1.3)}
 .qr-btn{display:flex;flex-direction:column;align-items:center;gap:10px;text-decoration:none;color:inherit;border-radius:14px;transition:transform .2s var(--ease)}
 .qr-btn:hover{transform:translateY(-3px)}.qr-btn:active{transform:scale(.97)}.qr-btn:focus-visible{outline:2px solid var(--oro);outline-offset:4px}
 .qr-pie{font:500 13px Jost,sans-serif;letter-spacing:.08em;text-transform:uppercase}
-@media (max-width:700px){.compartir{grid-template-columns:1fr}.qrs{justify-content:center;flex-wrap:nowrap;gap:14px}.qr{width:min(150px,40vw);height:min(150px,40vw);padding:10px}}
+@media (max-width:700px){.compartir{grid-template-columns:1fr}.qrs{gap:14px;width:calc(2 * min(150px,40vw) + 14px)}.qr{width:min(150px,40vw);height:min(150px,40vw);padding:10px}}
 .compartir h2{margin:0 0 14px;font:900 clamp(40px,5vw,72px)/1 var(--titulo)}
 .compartir h2 .it{text-transform:none;color:var(--oro2)}
 .final .compartir{padding-block:clamp(56px,8vw,100px)}
@@ -479,13 +486,18 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
 
   <section class="gut final" id="explorar" aria-labelledby="t-comp">
     <div class="compartir wrap">
-      <div class="qrs">
-        <a class="qr-btn" id="qr-tienda-a" href="/" aria-label="Abrir la tienda Limphoria"><span class="qr" id="qr"></span><span class="qr-pie">Tienda</span></a>
-        <a class="qr-btn" id="qr-juego-a" href="/juego/" aria-label="Abrir el juego Vuelo de Origen"><span class="qr" id="qr-juego"></span><span class="qr-pie">Juego</span></a>
+      <div class="qr-marco">
+        <div class="qrs" id="qrs">
+          <a class="qr-btn" id="qr-tienda-a" href="/" aria-label="Abrir la tienda Limphoria"><span class="qr" id="qr"></span><span class="qr-pie">Tienda</span></a>
+          <a class="qr-btn" id="qr-juego-a" href="/juego/" aria-label="Abrir el juego Vuelo de Origen"><span class="qr" id="qr-juego"></span><span class="qr-pie">Juego</span></a>
+          <a class="qr-btn" href="https://www.instagram.com/limphoria.pe/" target="_blank" rel="noopener" aria-label="Abrir Limphoria en Instagram"><span class="qr" id="qr-ig"></span><span class="qr-pie">Instagram</span></a>
+          <a class="qr-btn" href="https://www.tiktok.com/@limphoria.pe" target="_blank" rel="noopener" aria-label="Abrir Limphoria en TikTok"><span class="qr" id="qr-tt"></span><span class="qr-pie">TikTok</span></a>
+        </div>
+        <div class="qr-puntos" id="qr-puntos" role="group" aria-label="Ir a un código"></div>
       </div>
       <div>
         <h2 id="t-comp">Energía que transforma <span class="it">la rutina</span></h2>
-        <p>Escanea un código con la cámara del celular, o tócalo aquí: uno abre la tienda y el otro el juego Vuelo de Origen.</p>
+        <p>Escanea un código con la cámara del celular, o tócalo aquí: la tienda, el juego Vuelo de Origen y nuestro Instagram y TikTok. Desliza hacia la derecha para verlos todos.</p>
         <p class="enlace" id="enlace"></p>
       </div>
     </div>
@@ -783,7 +795,13 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   const ENLACE = location.protocol.startsWith('http') ? location.origin + '/' : 'https://limphoriape.github.io/';
   const JUEGO = ENLACE + 'juego/';
   const pintarQR = (sel, url) => { const q = qrcode(0, 'M'); q.addData(url); q.make(); $(sel).innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); };
-  if (window.qrcode) { pintarQR('#qr', ENLACE); pintarQR('#qr-juego', JUEGO); }
+  if (window.qrcode) { pintarQR('#qr', ENLACE); pintarQR('#qr-juego', JUEGO); pintarQR('#qr-ig', 'https://www.instagram.com/limphoria.pe/'); pintarQR('#qr-tt', 'https://www.tiktok.com/@limphoria.pe'); }
+  { // los códigos se deslizan hacia la derecha; los puntos muestran dónde estás y llevan a cada uno
+    const fila = $('#qrs'), tarjetas = [...fila.children], puntos = $('#qr-puntos');
+    tarjetas.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Ver ' + t.querySelector('.qr-pie').textContent); b.onclick = () => fila.scrollTo({ left: t.offsetLeft - fila.offsetLeft, behavior: 'smooth' }); puntos.append(b); });
+    const marcar = () => { const paso = tarjetas[1].offsetLeft - tarjetas[0].offsetLeft, i = Math.round(fila.scrollLeft / paso); [...puntos.children].forEach((b, k) => b.setAttribute('aria-current', k === i || (k === i + 1 && fila.clientWidth >= paso * 2 - 30) ? 'true' : 'false')); };
+    fila.addEventListener('scroll', marcar, { passive: true }); addEventListener('resize', marcar); marcar();
+  }
   $('#qr-tienda-a').href = ENLACE; $('#qr-juego-a').href = JUEGO;
   $('#enlace').textContent = ENLACE.replace(/^https?:\/\//, '').replace(/\/$/, '');
 }
