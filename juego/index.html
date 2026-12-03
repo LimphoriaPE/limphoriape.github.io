@@ -59,13 +59,13 @@
 <!-- HUD -->
 <div id="hud" hidden>
   <div class="hud-sup">
-    <div class="chip"><b id="dinero">S/ 50.00</b></div>
-    <div class="chip" id="altitud">1 108 m</div>
-    <button class="chip chip-btn chip-icono" id="hud-garaje" type="button" aria-label="Vehículos" title="Vehículos (G)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5l4-6h5l4 6M9.5 10.5L8 7H5.5M14.5 10.5l1.5-4h2.5"/></svg></button><button class="chip chip-btn chip-icono" id="hud-ajustes" type="button" aria-label="Ajustes" title="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <div class="chip" data-hud="dinero"><b id="dinero">S/ 50.00</b></div>
+    <div class="chip" id="altitud" data-hud="altitud">1 108 m</div>
+    <button class="chip chip-btn chip-icono" id="hud-garaje" data-hud="garaje" type="button" aria-label="Vehículos" title="Vehículos (G)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5l4-6h5l4 6M9.5 10.5L8 7H5.5M14.5 10.5l1.5-4h2.5"/></svg></button><button class="chip chip-btn chip-icono" id="hud-ajustes" data-hud="ajustes" type="button" aria-label="Ajustes" title="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
   <div class="hud-der">
-    <canvas id="minimapa" width="168" height="168"></canvas>
-    <ol id="encargos" class="encargos"></ol>
+    <canvas id="minimapa" data-hud="minimapa" width="168" height="168"></canvas>
+    <ol id="encargos" class="encargos" data-hud="encargos"></ol>
   </div>
   <div id="vuelo" class="vuelo" hidden>
     <div><small>Velocidad</small><b id="vel">0</b> km/h</div>
@@ -73,7 +73,7 @@
     <div id="perdida" class="perdida" hidden>Pérdida</div>
   </div>
   <div id="moto-hud" class="moto-hud" hidden><b id="moto-vel">0</b><small>km/h</small><em id="moto-nom"></em></div>
-  <div id="barra-rapida" class="barra-rapida" role="button" aria-label="Abrir inventario" hidden></div>
+  <div id="barra-rapida" class="barra-rapida" data-hud="alforja" role="button" aria-label="Abrir inventario" hidden></div>
   <div id="aliento" class="aliento"><i></i></div>
   <div id="aire" class="aire"><i></i><span>Aire</span></div>
   <div id="aviso" class="aviso" hidden></div>
@@ -141,6 +141,9 @@
     <select id="aj-mando"><option value="botones">Botones y joystick</option><option value="inclinar">Inclinar el celular</option></select></label>
   <p class="aj-info aj-tactil" id="aj-mando-info">Inclina el celular a los lados para girar y hacia ti para subir la nariz.</p>
   <button id="aj-calibrar" class="boton-sec aj-tactil" type="button" hidden>Calibrar posición</button>
+  <label class="aj-fila"><span>Sensibilidad de la cámara <b id="aj-sens-v">1.0×</b></span>
+    <input type="range" id="aj-sens" class="aj-rango" min="0.3" max="3" step="0.1" value="1"></label>
+  <button id="aj-hud" class="boton-sec aj-hud" type="button">Custom HUD · mover y quitar controles</button>
   <label class="aj-fila aj-check"><input type="checkbox" id="aj-invertir"> <span>Invertir subir/bajar (como un avión real)</span></label>
   <label class="aj-fila aj-check"><input type="checkbox" id="aj-fps"> <span>Mostrar FPS en pantalla</span></label>
   <p id="aj-nota" class="aj-nota" hidden>Este nivel usa otro detalle de relieve. <button id="aj-recargar" class="boton-sec" type="button">Recargar ahora</button></p>
@@ -155,16 +158,16 @@
 
 <!-- controles táctiles -->
 <div id="tactil" hidden>
-  <div id="joy" class="joy"><i></i></div>
+  <div id="joy" class="joy" data-hud="joy"><i></i></div>
   <div class="botones a-pie">
-    <button data-k="usar" class="b-usar grande"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg><span>Usar</span></button><button data-k="salto" class="b-salto "><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>Saltar</span></button><button data-k="agachar" class="b-agachar "><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg><span>Agachar</span></button>
-    <button data-k="vista" class="b-vista mini"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg><span>Vista</span></button><button data-k="inv" class="b-inv mini"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Alforja</span></button>
+    <button data-k="usar" data-hud="pie-usar" class="b-usar grande"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg><span>Usar</span></button><button data-k="salto" data-hud="pie-salto" class="b-salto "><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>Saltar</span></button><button data-k="agachar" data-hud="pie-agachar" class="b-agachar "><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg><span>Agachar</span></button>
+    <button data-k="vista" data-hud="pie-vista" class="b-vista mini"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg><span>Vista</span></button><button data-k="inv" data-hud="pie-inv" class="b-inv mini"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Alforja</span></button>
   </div>
   <div class="botones en-vuelo">
-    <button data-k="turbo" class="b-turbo grande"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17l7-7 7 7M5 11l7-7 7 7"/></svg><span>Turbo</span></button><button data-k="frenos" class="b-frenos grande"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/></svg><span>Frenos</span></button><button data-k="usar" class="b-usar "><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg><span>Bajar</span></button><button data-k="camara" class="b-camara "><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7l1.5-3h4l1.5 3"/></svg><span>Cámara</span></button>
+    <button data-k="turbo" data-hud="aire-turbo" class="b-turbo grande"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17l7-7 7 7M5 11l7-7 7 7"/></svg><span>Turbo</span></button><button data-k="frenos" data-hud="aire-frenos" class="b-frenos grande"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/></svg><span>Frenos</span></button><button data-k="usar" data-hud="aire-usar" class="b-usar "><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg><span>Bajar</span></button><button data-k="camara" data-hud="aire-camara" class="b-camara "><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7l1.5-3h4l1.5 3"/></svg><span>Cámara</span></button>
     
   </div>
-  <div id="acel-t" class="palanca" role="slider" aria-label="Palanca del motor" aria-valuemin="0" aria-valuemax="100"><b>0%</b><div class="pal-riel"><i></i><u></u><em></em></div><span>Motor</span></div>
+  <div id="acel-t" class="palanca" data-hud="palanca" role="slider" aria-label="Palanca del motor" aria-valuemin="0" aria-valuemax="100"><b>0%</b><div class="pal-riel"><i></i><u></u><em></em></div><span>Motor</span></div>
   <button id="centrar" class="centrar" type="button" hidden>Centrar</button>
 </div>
 <div id="girar" class="girar"><p>Gira tu teléfono<br><small>Vuelo de Origen se juega en horizontal</small></p></div>

@@ -227,3 +227,11 @@ Se juega en https://limphoriape.github.io/juego/
 - **Al bajarlo** salta del hombro al suelo en arco y luego juega contigo.
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
+
+## Versión 4.16: Custom HUD y sensibilidad
+
+- **Ajustes → Custom HUD**: un editor para acomodar la pantalla a tu gusto. Arrastra cualquier pieza para moverla, tócala para cambiar su tamaño (50 % a 170 %) o quitarla. «Como estaba» la devuelve a su lugar y «Restablecer todo» deja todo como al principio.
+- En el celular edita el joystick y los botones (pestañas «A pie · moto · carro» y «Avioneta»); en PC y celular también el dinero, la altura, el minimapa, los encargos y la barra de la alforja.
+- No se pueden quitar «Usar/Bajar», la palanca del motor ni el botón de ajustes (sin ellos no podrías jugar). Las piezas nunca se salen de la pantalla. Mientras editas, el juego se pausa.
+- **Sensibilidad de la cámara** (0,3× a 3×) para el dedo y el mouse.
+- Todo se guarda en ese equipo (`core/hud.js`, clave `limphoria-hud`).

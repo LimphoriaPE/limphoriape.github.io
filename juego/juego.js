@@ -23,7 +23,8 @@ import { crearRaptor, motorRaptor } from './mundo/camioneta.js';
 import { cargarPartida, guardarPartida, borrarPartida, leerNombre, guardarNombre } from './core/guardado.js';
 import { dialogo } from './core/app.js';
 import { crearEconomia } from './mundo/economia.js';
-let MP = null; // multijugador (multiplayer.js); null mientras no se cargue
+import { crearHud } from './core/hud.js';
+let MP = null, HUD = null; // multijugador (multiplayer.js); null mientras no se cargue
 
 const $ = s => document.querySelector(s);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -1622,6 +1623,7 @@ const soltarArrastre = e => { if (arrastre && e.pointerId === arrastre.id) arras
 addEventListener('pointerup', soltarArrastre); addEventListener('pointercancel', soltarArrastre);
 addEventListener('wheel', e => { camAng.dist = clamp(camAng.dist + e.deltaY * .01, 3, 14); }, { passive: true });
 function mirar(dx, dy) {
+  const k = OPC.sens || 1; dx *= k; dy *= k; // sensibilidad elegida en Ajustes
   if (E.modo === 'avion') { A.oy = clamp(A.oy - dx * .006, -Math.PI, Math.PI); A.op = clamp(A.op + dy * .004, -.25, .9); return; } // mirar alrededor de la avioneta
   camManual = performance.now(); camAng.yaw -= dx * .0045; camAng.pitch = clamp(camAng.pitch + dy * .0035, -.6, 1.2);
 }
@@ -1667,7 +1669,7 @@ addEventListener('gesturestart', e => e.preventDefault()); // Safari: sin pelliz
 addEventListener('blur', () => { soltarTodo(); for (const k in T) T[k] = false; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { soltarTodo(); for (const k in T) T[k] = false; } });
 // opciones de manejo (se guardan en el navegador)
-const OPC = (() => { try { return Object.assign({ vuelo: 'real', mando: 'botones', invertir: false }, JSON.parse(localStorage.getItem('limphoria-opc')) || {}); } catch { return { vuelo: 'real', mando: 'botones', invertir: false }; } })();
+const OPC = (() => { try { return Object.assign({ vuelo: 'real', mando: 'botones', invertir: false, sens: 1 }, JSON.parse(localStorage.getItem('limphoria-opc')) || {}); } catch { return { vuelo: 'real', mando: 'botones', invertir: false, sens: 1 }; } })();
 const guardarOpc = () => { try { localStorage.setItem('limphoria-opc', JSON.stringify(OPC)); } catch {} };
 // inclinar el celular: la gravedad, pasada a coordenadas de pantalla, da el giro (como un volante) y la nariz (hacia ti = subir)
 const INCL = { on: false, x: 0, y: 0, p0: 0, s: 1, g: null, pend: false };
@@ -1711,6 +1713,7 @@ document.querySelectorAll('#tactil button').forEach(b => {
 let tTeclas = 0;
 function tecla(k) {
   if (!jugando) return;
+  if (k === 'Escape' && HUD?.editando) return HUD.cerrar();
   if (k === 'Escape') return panelAbierto() ? cerrarPaneles() : abrir('#ajustes', pintarAjustes); // en PC no hay botón de ajustes: Esc lo abre
   if (k === 'KeyH') { clearTimeout(tTeclas); return $('#teclas').hidden = !$('#teclas').hidden; }
   if (k === 'KeyI') return abrir('#inventario', pintarInventario);
@@ -2207,7 +2210,7 @@ function pintarInventario() {
   $('#inv-fletes').innerHTML = S.carga.map(c => `<li><span>📦 ${nombreBien(c.item, c.q)} (${c.kg} kg) de ${c.de} a ${c.a}<small>${c.limite - S.t >= 0 ? `Quedan ${c.limite - S.t} h · te pagan ${fmt(c.pago)}` : 'Fuera de plazo: te pagarán la mitad'}</small></span></li>`).join('');
   $('#inv-peso').textContent = `${pesoCarga().toFixed(1)} de ${capacidad().kg}`; $('#inv-valor').textContent = fmt(ids.reduce((s, id) => s + ITEMS[id].p * E.inv[id], 0));
 }
-const panelAbierto = () => [...document.querySelectorAll('.panel')].some(p => !p.hidden);
+const panelAbierto = () => document.body.classList.contains('editando-hud') || [...document.querySelectorAll('.panel')].some(p => !p.hidden);
 function abrir(sel, pintar) { if (!$(sel).hidden) return cerrarPaneles(); cerrarPaneles(); soltarTodo(); pintar(); $(sel).hidden = false; document.exitPointerLock?.(); }
 function cerrarPaneles() { document.querySelectorAll('.panel').forEach(p => p.hidden = true); }
 document.querySelectorAll('[data-cerrar]').forEach(b => b.addEventListener('click', cerrarPaneles));
@@ -2404,6 +2407,13 @@ function pintarAjustes() {
     aplicarOpc();
   }
   for (const b of ['#btn-ajustes', '#hud-ajustes']) $(b).addEventListener('click', () => abrir('#ajustes', pintarAjustes));
+  { // sensibilidad de la cámara (dedo y mouse)
+    const r = $('#aj-sens'), v = $('#aj-sens-v'), ver = () => v.textContent = (+r.value).toFixed(1) + '×'; r.value = OPC.sens || 1; ver();
+    r.addEventListener('input', () => { OPC.sens = +r.value; ver(); guardarOpc(); }); }
+  { // Custom HUD: mover, cambiar tamaño y quitar controles (core/hud.js)
+    HUD = crearHud({ TACTIL, enJuego: () => jugando, alAbrir: () => { soltarTodo(); document.exitPointerLock?.(); } });
+    const b = $('#aj-hud'); b.addEventListener('click', () => { if (HUD.editando) return; cerrarPaneles();
+      if (!HUD.abrir()) { abrir('#ajustes', pintarAjustes); b.textContent = 'Primero entra a jugar y vuelve aquí'; setTimeout(() => b.textContent = 'Custom HUD · mover y quitar controles', 2400); } }); }
   { const n = $('#aj-nombre'); n.value = leerNombre(); // tu nombre (lo ven tus amigos en el multijugador)
     n.addEventListener('change', () => { guardarNombre(n.value); n.value = leerNombre(); guardar(); });
     for (const ev of ['keydown', 'keyup']) n.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter') n.blur(); }); }
