@@ -228,9 +228,9 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
-## Versión 4.21: velocímetro con su estilo de antes
+## Versión 4.21: barra de aliento con su estilo de antes
 
-- El velocímetro (km/h y nombre del vehículo, también el de la avioneta) vuelve al estilo redondeado de antes del estilo de bloques: cápsula oscura translúcida y letra Jost.
+- La barrita que aparece abajo cuando corres (el aliento) vuelve al estilo de antes del estilo de bloques: una línea fina y redondeada, sin cuadritos.
 
 ## Versión 4.20: Socio con el cuerpo del cachorro, único tigre del juego
 

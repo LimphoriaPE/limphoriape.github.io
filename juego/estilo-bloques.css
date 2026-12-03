@@ -16,7 +16,7 @@ html,body{font:400 15px/1.45 var(--pix)}
 button,input,select{font-family:var(--pix)!important}
 .panel h2,.dialogo-caja h2,.toast b,.girar{font-family:var(--pix)!important;font-weight:700;letter-spacing:.01em}
 .dialogo{font:400 17px/1.5 var(--pix)}
-.panel small,.panel h3,.encargos .t,.m-cab,.inicio-topo,.dialogo-caja small,.dialogo-caja p,.m-precio small{font-family:var(--pix)!important;letter-spacing:.08em}
+.panel small,.panel h3,.encargos .t,.vuelo small,.m-cab,.inicio-topo,.dialogo-caja small,.dialogo-caja p,.moto-hud em,.moto-hud small,.m-precio small{font-family:var(--pix)!important;letter-spacing:.08em}
 
 /* ── botones: bloques de piedra; el principal, de oro ── */
 .boton-oro,.boton-sec,.inicio-botones .boton-sec,.lista button,.m-precio button,.garaje-lista button,.actualizar,.cerrar{
@@ -47,11 +47,10 @@ button,input,select{font-family:var(--pix)!important}
 .panel-mapa canvas{border:3px solid #000;image-rendering:pixelated}
 
 /* ── barras por bloques ── */
-.barra,.m-carga i,.mapa-eco li i,.aliento,.aire,.aire i,.aliento i,.barra i,.m-carga i b,.pal-riel,.pal-riel i{border-radius:0!important}
-.barra,.m-carga i,.aire,.aliento{height:10px;border:2px solid #000;background:var(--hueco)}
+.barra,.m-carga i,.mapa-eco li i,.aire,.aire i,.barra i,.m-carga i b,.pal-riel,.pal-riel i{border-radius:0!important}
+.barra,.m-carga i,.aire{height:10px;border:2px solid #000;background:var(--hueco)}
 .barra i,.m-carga i b,.mapa-eco li i b{background:repeating-linear-gradient(90deg,var(--oro-alto) 0 8px,var(--oro-bloque) 8px 10px)}
 .aire i{background:repeating-linear-gradient(90deg,#9fe3e0 0 8px,#5aa9a6 8px 10px)}.aire.poco i{background:repeating-linear-gradient(90deg,#ff8a6a 0 8px,#b8503a 8px 10px)}
-.aliento i{background:repeating-linear-gradient(90deg,#f3f1ea 0 8px,#9a978f 8px 10px)}
 
 /* ── HUD: texto pixelado con sombra dura; mapa cuadrado enmarcado ── */
 .hud-sup .chip:not(.chip-btn){font-size:16px;text-shadow:var(--sombra-pix),0 0 6px rgba(0,0,0,.6)}
@@ -61,11 +60,14 @@ button,input,select{font-family:var(--pix)!important}
 #minimapa{border-radius:0;border:3px solid #000;box-shadow:inset 0 0 0 2px var(--piedra-alta),0 4px 0 rgba(0,0,0,.4);image-rendering:pixelated}
 .encargos{border-radius:0;border:3px solid #000;background:var(--losa);box-shadow:inset 2px 2px 0 #4a4945,inset -2px -2px 0 #121110;backdrop-filter:none}
 .encargos li::before{content:"";top:.5em;width:9px;height:9px;border:2px solid var(--oro-alto);background:none}.encargos li.hecho::before{content:"";background:#6aa85a;border-color:#2c4a22}
-.aviso,.toast,.fps{border-radius:0!important;border:3px solid #000!important;background:var(--losa)!important;box-shadow:inset 2px 2px 0 #4a4945,inset -2px -2px 0 #121110;backdrop-filter:none}
+.aviso,.toast,.vuelo,.moto-hud,.fps{border-radius:0!important;border:3px solid #000!important;background:var(--losa)!important;box-shadow:inset 2px 2px 0 #4a4945,inset -2px -2px 0 #121110;backdrop-filter:none}
 /* velocímetro (moto, Raptor y avioneta): sin marco, solo los números con sombra para leerse sobre el paisaje */
+.vuelo,.moto-hud{border:0!important;background:none!important;box-shadow:none!important}
+.vuelo small,.vuelo b,.moto-hud b,.moto-hud small,.moto-hud em{text-shadow:var(--sombra-pix),0 0 6px rgba(0,0,0,.85)!important}
 .aviso{text-shadow:var(--sombra-pix),0 0 6px rgba(0,0,0,.9);font-size:15px;background:none!important;border:0!important;box-shadow:none!important}
 .toast{border-color:#000!important;box-shadow:var(--bisel-oro),0 6px 0 rgba(0,0,0,.35)!important;background:#3a2b10!important}
 .toast small{color:var(--oro-alto)}.toast b{font-size:20px;text-shadow:var(--sombra-pix)}
+.vuelo b,.moto-hud b{font-family:var(--pix);text-shadow:var(--sombra-pix)}
 .perdida{border-radius:0;border:2px solid #000}
 .actualizar{white-space:nowrap}
 

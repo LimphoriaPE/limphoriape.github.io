@@ -33,4 +33,4 @@ Agrega una línea nueva cada vez que el dueño decida algo importante.
 - Juego: el acomodo del Custom HUD del dueño es el de por defecto en celular, sin «Vista»; la barra del editor se puede mover (3 dic 2026).
 - Juego: la pantalla de inicio con fondo todo negro (3 dic 2026).
 - Juego: Socio usa el cuerpo del cachorro (tigreCachorro.js) y se quitaron los tigres salvajes; Socio es el único tigre (3 dic 2026).
-- Juego: el velocímetro vuelve a su estilo redondeado de antes (no estilo bloques) (3 dic 2026).
+- Juego: la barra de aliento (al correr) vuelve a su estilo fino y redondeado de antes; el velocímetro se queda en estilo bloques (3 dic 2026).
