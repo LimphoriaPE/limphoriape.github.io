@@ -1916,14 +1916,20 @@ function pasoCarro(dt) {
 }
 
 /* ───────────── el tigrecito ───────────── */
-// Socio de paseo: va en tu espalda, en la moto detrás tuyo, en la Raptor de copiloto y en la avioneta asomado a la ventana
+// Socio de paseo: va echado sobre tu hombro derecho, en la moto detrás tuyo, en la Raptor de copiloto y en la avioneta asomado a la ventana
 const POSE_TIGRE = { // dónde va según quién lo lleva: [x, y, z, giro, escala]
-  espalda: [0, .95, -.28, 0, .72], moto: [0, 1.13, -.86, 0, .85], carro: [-.35, 1.44, -.74, 0, 1.1], avion: [0, 1.4, -.3, 0, 1] };
-function llevarTigre() { const T = TIGRE; T.llevado = true; T.paseo = true; T.juega = 0; T.v = 0; anclarTigre(); navigator.vibrate?.([20, 40, 20]);
-  aviso(TACTIL ? 'Socio se subió a tu espalda · súbete a cualquier vehículo y va contigo · «Bajar a Socio» para bajarlo' : 'Socio se subió a tu espalda · va contigo en cualquier vehículo · E para bajarlo', 3600);
+  espalda: [.19, 1.22, -.05, -.08, .75], // en el hombro: la panza sobre el hombro, la cabeza junto a tu cara
+  moto: [0, 1.04, -.86, Math.PI / 2, .85], carro: [-.35, 1.44, -.74, 0, 1.1], avion: [0, 1.4, -.3, 0, 1] };
+function llevarTigre() { const T = TIGRE, g = T.g; if (T.llevado || T.bajada) return;
+  const desde = g.parent === escena ? g.position.clone() : null, giro = g.rotation.y; // de dónde salta
+  T.llevado = true; T.paseo = true; T.juega = 0; T.v = 0; T.sentado = 0; anclarTigre(); navigator.vibrate?.([20, 40, 20]);
+  if (desde && T.ancla === 'espalda') { jugador.updateMatrixWorld(true); T.ini = jugador.worldToLocal(desde); T.iniGiro = giro - jugador.rotation.y; T.subida = 0; } // trepa de un salto
+  aviso(TACTIL ? 'Socio se subió a tu hombro · súbete a cualquier vehículo y va contigo · «Bajar a Socio» para bajarlo' : 'Socio se subió a tu hombro · va contigo en cualquier vehículo · E para bajarlo', 3600);
   try { audio(); ronronear(AU.ac, AU.maestro, .3); } catch {} }
-function soltarTigre() { const T = TIGRE, g = T.g; if (!T.llevado) return; T.llevado = false; T.ancla = null; escena.add(g); g.scale.setScalar(1); g.rotation.set(0, J.yaw + Math.PI, 0);
-  const x = J.pos.x + Math.sin(J.yaw) * 1.2, z = J.pos.z + Math.cos(J.yaw) * 1.2; g.position.set(x, sueloEn(x, z, J.pos.y + .8), z); T.dest.copy(g.position); acariciarTigre(); }
+function soltarTigre() { const T = TIGRE, g = T.g; if (!T.llevado) return; const desde = g.getWorldPosition(new THREE.Vector3()), sc = g.scale.x;
+  T.llevado = false; T.ancla = null; T.subida = 1; escena.add(g); g.scale.setScalar(sc); g.rotation.set(0, J.yaw, 0);
+  const x = J.pos.x + Math.sin(J.yaw) * 1.2, z = J.pos.z + Math.cos(J.yaw) * 1.2, fin = new THREE.Vector3(x, sueloEn(x, z, J.pos.y + .8), z);
+  g.position.copy(desde); T.dest.copy(fin); T.bajada = { ini: desde, fin, sc, s: 0 }; } // salta del hombro al suelo y luego juega
 function anclarTigre() { // se cambia de asiento solo cuando cambias de vehículo
   const T = TIGRE, g = T.g, p = E.modo === 'avion' ? avion : J.carro ? J.carro.cuerpo : J.moto ? J.moto.g : jugador, k = p === avion ? 'avion' : p === jugador ? 'espalda' : J.moto && p === J.moto.g ? 'moto' : 'carro';
   if (T.ancla === k && g.parent === p) return; T.ancla = k; p.add(g); const [x, y, z, ry, sc] = POSE_TIGRE[k]; g.position.set(x, y, z); g.rotation.set(0, ry, 0); g.scale.setScalar(sc); g.visible = k !== 'avion'; T.etiqueta.visible = false; } // en la avioneta va adentro, sin verse
@@ -1932,20 +1938,43 @@ function poseLlevado(dt) { // de paseo: patitas colgando, mira el paisaje y muev
   T.sentado = lerp(T.sentado, espalda || ventana ? 0 : 1, 1 - Math.exp(-dt * 6)); B.rotation.z = 0;
   B.rotation.x = espalda ? -.5 : ventana ? -.15 : -T.sentado * .42; B.position.y = espalda || ventana ? 0 : -T.sentado * .09;
   const vai = Math.sin(tiempo * 3) * .12;
-  if (T.ancla === 'moto') { // echadito a lo largo del asiento, patitas colgando a los lados y la cabeza de costado
-    T.sentado = 0; B.rotation.x = .03; B.position.y = -.2 + Math.sin(tiempo * 2.2) * .006; // echado como esfinge: la panza sobre el asiento, respira
-    T.patas.forEach((p, i) => { p.rotation.x = i < 2 ? -1.42 + (i % 2 ? vai : -vai) * .08 : 1.35; p.rotation.z = 0; }); // patas de adelante estiradas, las de atrás recogidas
-    T.cabeza.rotation.set(.32 + Math.sin(tiempo * 1.1) * .05, .85 + Math.sin(tiempo * .5) * .25, .28);
-    T.cola.forEach((c, i) => { c.rotation.x = .75 + i * .08; c.rotation.y = Math.sin(tiempo * 4 + i * .7) * (.12 + i * .06); }); return; }
+  if (T.ancla === 'moto') { // atravesado sobre la parrilla, como en una montura: patas colgando a cada lado y la cabeza mirando el camino
+    const m = J.moto, v = Math.min(1, Math.abs(m?.v || 0) / 15), tumbo = Math.sin(tiempo * 11) * .05 * v;
+    T.sentado = 0; B.rotation.set(0, 0, tumbo * .3); B.position.y = Math.sin(tiempo * 2.2) * .005 + Math.abs(tumbo) * .04; // respira y salta con los baches
+    T.patas.forEach((p, i) => { p.rotation.x = (i < 2 ? -.18 : .2) + (i % 2 ? vai : -vai) * .15 + tumbo * (i < 2 ? 1 : -1); p.rotation.z = (p.position.x > 0 ? -1 : 1) * .12; });
+    T.cabeza.rotation.set(.1 + Math.sin(tiempo * 1.1) * .05, -.95 + Math.sin(tiempo * .5) * .25, 0); // voltea a ver hacia adelante
+    T.cola.forEach((c, i) => { c.rotation.x = i ? -.15 : -1.2; c.rotation.y = Math.sin(tiempo * (3 + v * 4) + i * .7) * (.1 + i * .05 + v * .1); }); return; }
   T.patas.forEach(p => p.rotation.z = 0); T.cabeza.rotation.z = 0;
+  if (espalda) { hombroTigre(dt); return; }
   if (espalda || ventana) { T.patas[0].rotation.x = -1.3 + vai; T.patas[1].rotation.x = -1.3 - vai; T.patas[2].rotation.x = .3 - vai; T.patas[3].rotation.x = .3 + vai; } // abrazado a tus hombros
   else { T.patas[0].rotation.x = .42; T.patas[1].rotation.x = .42; T.patas[2].rotation.x = -1.1; T.patas[3].rotation.x = -1.1; }
   T.cabeza.rotation.y = Math.sin(tiempo * .7) * (cerca ? .7 : .35) + Math.sin(tiempo * 1.9) * .12; T.cabeza.rotation.x = (espalda ? .45 : T.sentado * .2) + Math.sin(tiempo * 1.3) * .06;
   T.cola.forEach((c, i) => { c.rotation.y = Math.sin(tiempo * 7 + i * .7) * (.2 + i * .09); c.rotation.x = espalda ? .5 : -.4; });
 }
+const suave = t => t * t * (3 - 2 * t);
+function hombroTigre(dt) { // echado sobre tu hombro: respira, se balancea con tus pasos, mira el camino y a ratos te frota la cara
+  const T = TIGRE, g = T.g, B = T.cuerpoG, [x, y, z, ry, sc] = POSE_TIGRE.espalda, sy = jugador.scale.y || 1;
+  const v = Math.min(1, Math.hypot(J.vel.x, J.vel.z) / 5), paso = Math.sin(tiempo * 9), resp = Math.sin(tiempo * 2.1);
+  g.scale.set(sc, sc / sy, sc); g.position.set(x, y, z); g.rotation.set(0, ry, 0); // si te agachas no se aplasta
+  B.position.set(0, resp * .004 + Math.abs(paso) * .012 * v, 0); B.rotation.set(.16 + paso * .03 * v, 0, .1 + Math.sin(tiempo * 4.5) * .02 * v);
+  const col = Math.sin(tiempo * 1.6) * .06 + paso * .22 * v; // las patitas cuelgan sueltas y se mecen al caminar
+  T.patas[0].rotation.x = -.3 + col; T.patas[1].rotation.x = -.22 - col * .8; T.patas[2].rotation.x = .38 - col * .7; T.patas[3].rotation.x = .3 + col;
+  T.patas[0].rotation.z = .12; T.patas[2].rotation.z = .1; // las del lado de tu cuello se apoyan en ti
+  const ciclo = (tiempo % 9) / 9, frota = ciclo > .7 ? Math.sin((ciclo - .7) / .3 * Math.PI) : 0; // cada 9 s te frota la cara un ratito
+  T.cabeza.rotation.set(.12 + Math.sin(tiempo * 1.3) * .05 - frota * .1, Math.sin(tiempo * .45) * .45 * (1 - frota) - frota * .75, -frota * .35);
+  T.cola.forEach((c, i) => { c.rotation.x = i ? -.12 : -1.15; c.rotation.y = Math.sin(tiempo * (1.6 + v * 3) + i * .8) * (.12 + i * .06 + v * .08); }); // la cola cuelga por tu espalda
+  if (T.subida < 1) { // el salto para subir: se impulsa, vuela en arco y se acomoda
+    T.subida = Math.min(1, T.subida + dt / .55); const s = T.subida, e = 1 - (1 - s) ** 3, k = 1 + (sc - 1) * e;
+    g.position.lerpVectors(T.ini, g.position, e); g.position.y += Math.sin(Math.PI * s) * .5; g.rotation.y = T.iniGiro + angDif(ry, T.iniGiro) * e; g.scale.set(k, k / sy, k);
+    B.rotation.x = -.55 * Math.sin(Math.PI * Math.min(1, s * 1.4)) + .16 * e; T.patas[0].rotation.x = T.patas[1].rotation.x = -1.1 * (1 - e); T.patas[2].rotation.x = T.patas[3].rotation.x = .9 * (1 - e); }
+}
 function pasoTigre(dt) {
   const T = TIGRE, g = T.g, cp = camara.position;
   if (T.llevado) { anclarTigre(); poseLlevado(dt); return; }
+  if (T.bajada) { const b = T.bajada; b.s = Math.min(1, b.s + dt / .45); const e = suave(b.s), k = b.sc + (1 - b.sc) * e; // salto del hombro al suelo
+    g.position.lerpVectors(b.ini, b.fin, e); g.position.y += Math.sin(Math.PI * b.s) * .35; g.scale.setScalar(k);
+    T.cuerpoG.rotation.set(.45 * Math.sin(Math.PI * b.s), 0, 0); T.cuerpoG.position.y = 0; T.patas.forEach((p, i) => { p.rotation.x = (i < 2 ? -.9 : .7) * Math.sin(Math.PI * b.s); p.rotation.z = 0; }); T.cabeza.rotation.set(0, 0, 0);
+    if (b.s >= 1) { T.bajada = null; g.scale.setScalar(1); g.position.copy(b.fin); acariciarTigre(); } return; }
   // si lo dejaste lejos de la finca y ya no lo ves, vuelve solito a la casona
   if (T.paseo && Math.hypot(g.position.x - J.pos.x, g.position.z - J.pos.z) > 160 && Math.hypot(g.position.x - T.casa.x, g.position.z - T.casa.z) > 40) { g.position.set(T.casa.x, sueloEn(T.casa.x, T.casa.z, altura(T.casa.x, T.casa.z) + 2), T.casa.z); T.dest.copy(g.position); T.paseo = false; }
   g.visible = (g.position.x - cp.x) ** 2 + (g.position.z - cp.z) ** 2 < 300 * 300; if (!g.visible) return;
@@ -2048,7 +2077,7 @@ function arrieroComo(v) { // el arriero vende lo que lleva su caravana y compra 
 }
 function cercano() {
   let best = null, bd = 4.2;
-  if (TIGRE.g.visible && !TIGRE.llevado && TIGRE.juega <= 0 && Math.hypot(TIGRE.g.position.x - J.pos.x, TIGRE.g.position.z - J.pos.z) < 1.9) return { tipo: 'tigre' };
+  if (TIGRE.g.visible && !TIGRE.llevado && !TIGRE.bajada && TIGRE.juega <= 0 && Math.hypot(TIGRE.g.position.x - J.pos.x, TIGRE.g.position.z - J.pos.z) < 1.9) return { tipo: 'tigre' };
   if (!J.burro && !RAP.montada && RAP.g.visible && enCaja(RAP.col, J.pos.x, J.pos.z, 1.7) && Math.abs(J.pos.y - RAP.y) < 2.5) return { tipo: 'raptor' };
   if (!J.burro) { let dm = 2.1; for (const m of MOTOS) { if (m.montada || !m.g.visible) continue; const d = Math.hypot(m.g.position.x - J.pos.x, m.g.position.z - J.pos.z); if (d < dm) { dm = d; best = { tipo: 'moto', m }; } } if (best) return best; }
   for (const t of TIENDAS) { const d = Math.hypot(t.pos.x - J.pos.x, t.pos.z - J.pos.z); if (d < bd) { bd = d; best = { tipo: 'tienda', t }; } }

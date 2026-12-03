@@ -219,3 +219,11 @@ Se juega en https://limphoriape.github.io/juego/
 - Viven en el **monte**, con las mismas reglas que venados y zorros: lejos de pueblos, caminos, agua y de la finca. Aparecen cerca de donde andes y se apoyan sobre el terreno.
 - **Pasean solos**: eligen un punto cerca, caminan girando suave, esperan 2 a 5 segundos y repiten.
 - **Si te acercas a menos de 3 m**, se quedan quietos y voltean la cabeza a mirarte.
+
+## Versión 4.15: Socio en el hombro
+
+- **En el hombro**: Socio ya no va en la espalda. Trepa de un salto (se impulsa, vuela en arco y se acomoda) y va echado sobre tu hombro derecho, con la cabeza junto a tu cara.
+- **Gestos naturales**: respira, las patitas cuelgan y se mecen al caminar, mira el camino, la cola cuelga por tu espalda y cada tanto te frota la cara con la cabeza.
+- **Al bajarlo** salta del hombro al suelo en arco y luego juega contigo.
+- **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
+- Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
