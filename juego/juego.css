@@ -92,8 +92,8 @@ body:has(.panel:not([hidden])) #tactil{display:none}
 /* inicio: solo la marca, como la escena 1 de la web */
 .marca-inicio{margin:0;display:flex;flex-direction:column;align-items:center;color:var(--hueso);filter:drop-shadow(0 6px 30px rgba(0,0,0,.45))}
 .logo-taza,.logo-nombre{display:block;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
-.logo-taza{--m:url(../img/logo-taza.png);aspect-ratio:335/406;height:clamp(54px,9vh,104px);margin-bottom:.6em}
-.logo-nombre{--m:url(../img/logo-nombre.png);aspect-ratio:955/218;width:min(78vw,720px)}
+.logo-taza{--m:url(img/logo-taza.png);aspect-ratio:335/406;height:clamp(54px,9vh,104px);margin-bottom:.6em}
+.logo-nombre{--m:url(img/logo-nombre.png);aspect-ratio:955/218;width:min(78vw,720px)}
 .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .inicio-botones{margin-top:clamp(26px,6vh,54px);display:flex;flex-direction:column;align-items:center;gap:12px}
 .inicio-botones button{min-width:220px}

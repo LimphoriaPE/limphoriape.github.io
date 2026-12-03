@@ -1,20 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
-    <loc>https://limphoriape.github.io/</loc>
+    <loc>https://limphoriape.github.io/tienda/</loc>
     <lastmod>2026-12-02</lastmod>
-    <image:image><image:loc>https://limphoriape.github.io/img/cofre.jpg</image:loc></image:image>
-    <image:image><image:loc>https://limphoriape.github.io/img/bolsa-noche.jpg</image:loc></image:image>
-    <image:image><image:loc>https://limphoriape.github.io/img/vertido.jpg</image:loc></image:image>
+    <image:image><image:loc>https://limphoriape.github.io/tienda/img/cofre.jpg</image:loc></image:image>
+    <image:image><image:loc>https://limphoriape.github.io/tienda/img/bolsa-noche.jpg</image:loc></image:image>
+    <image:image><image:loc>https://limphoriape.github.io/tienda/img/vertido.jpg</image:loc></image:image>
   </url>
   <url>
-    <loc>https://limphoriape.github.io/caramelo/</loc>
+    <loc>https://limphoriape.github.io/tienda/caramelo/</loc>
     <lastmod>2026-12-02</lastmod>
-    <image:image><image:loc>https://limphoriape.github.io/img/bolsa-noche.jpg</image:loc></image:image>
+    <image:image><image:loc>https://limphoriape.github.io/tienda/img/bolsa-noche.jpg</image:loc></image:image>
   </url>
   <url>
-    <loc>https://limphoriape.github.io/chocolate-italiano/</loc>
+    <loc>https://limphoriape.github.io/tienda/chocolate-italiano/</loc>
     <lastmod>2026-12-02</lastmod>
-    <image:image><image:loc>https://limphoriape.github.io/img/bolsa-noche.jpg</image:loc></image:image>
+    <image:image><image:loc>https://limphoriape.github.io/tienda/img/bolsa-noche.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limphoriape.github.io/juego/</loc>
+    <lastmod>2026-12-03</lastmod>
   </url>
 </urlset>

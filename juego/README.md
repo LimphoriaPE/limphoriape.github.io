@@ -3,6 +3,23 @@
 Juego 3D para navegador (PC y celular) sobre el relieve real de Lalaquiz, Huancabamba, Piura.
 Se juega en https://limphoriape.github.io/juego/
 
+## Carpetas
+
+| Carpeta o archivo | Qué es |
+|---|---|
+| `index.html`, `juego.css`, `estilo-bloques.css` | La página del juego y su apariencia (`estilo-bloques.css`: letra pixelada y botones de bloque) |
+| `juego.js` | El juego principal: mundo, jugador, avioneta, vehículos, pueblos, tiendas, mapa y HUD |
+| `core/` | Arranque de la app (instalar, actualizar), calidad gráfica y guardado de la partida |
+| `mundo/` | Agua, biomas, caminos, vegetación, motos, camioneta y la economía de los pueblos |
+| `fauna/` | Peces y Socio, el tigrecito |
+| `multiplayer.js` | Jugar con amigos (salas por link) |
+| `terreno/` | Relieve real y caminos de Lalaquiz |
+| `texturas/`, `sonidos/`, `iconos/`, `img/` | Gráficos, sonidos, íconos de la app y logos |
+| `lib/` | Three.js y PeerJS guardados aquí para que funcione sin internet |
+| `sw.js`, `manifest.webmanifest` | Funcionamiento sin conexión e instalación en el celular |
+| `herramientas/` | Scripts para regenerar el terreno, los íconos y las texturas |
+| `docs/` | Mediciones de rendimiento y capturas |
+
 ## Qué hay
 - **Terreno real** de 12 × 12 km centrado en -5.22744, -79.64509, a partir de los AWS Terrain Tiles (Terrarium, zoom 13, ~19 m por píxel).
   Altitudes de 315 m a 2 772 m. Los ríos se calculan con acumulación de flujo (Overpass/OSM no respondió desde el servidor de trabajo).
@@ -43,7 +60,7 @@ Se juega en https://limphoriape.github.io/juego/
 - **Peces** (`fauna/peces.js`): truchas en aguas frías de altura, bagres de torrente pegados al fondo, cardúmenes de pozas y renacuajos en las orillas. Nadan en grupo, contra la corriente, huyen si te acercas rápido y se acercan si te quedas quieto. Solo se simulan cerca.
 - **Pueblo y finca fundidos**: las piezas estáticas se juntan por material y zona (de ~700 mallas a unas decenas de llamadas de dibujo); la gente y los animales dejan de animarse a más de 60 m y no se dibujan a más de 150 m; los letreros se ocultan a más de 350 m.
 - **Humo** de los fogones del pueblo y niebla por altura en valles.
-- Mediciones antes y después: `docs/PERF_BASE.md` y `docs/PERF_V3.md` (con capturas en `docs/capturas/`).
+- Mediciones de rendimiento: `docs/PERF_BASE.md` (con capturas en `docs/capturas/`).
 
 ## Versión 3.1: caseríos reales, controles y clima
 - **Caseríos reales**: 12 caseríos cercanos tomados de OpenStreetMap (los mismos datos que muestran los mapas): Tunal, La Laguna, Los Ranchos, San Martín de Pajonal, Papayal Bajo, Sapse, Chacchacal, Shuturume, La Santísima Cruz, Maray, Maray Chico y San Juan de los Guayaquiles, en su posición real respecto a la finca. El pueblo principal se llama **El Papayo**, como el caserío real en ese punto.

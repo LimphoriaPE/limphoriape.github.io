@@ -22,8 +22,8 @@ const ARCHIVOS = [
   'lib/three/examples/jsm/postprocessing/ShaderPass.js', 'lib/three/examples/jsm/postprocessing/UnrealBloomPass.js',
   'lib/three/examples/jsm/shaders/CopyShader.js', 'lib/three/examples/jsm/shaders/FXAAShader.js',
   'lib/three/examples/jsm/shaders/LuminosityHighPassShader.js', 'lib/three/examples/jsm/shaders/OutputShader.js',
-  'lib/three/examples/jsm/shaders/SMAAShader.js', 'lib/three/examples/jsm/utils/BufferGeometryUtils.js', '../img/logo-taza.png',
-  '../img/logo-nombre.png'
+  'lib/three/examples/jsm/shaders/SMAAShader.js', 'lib/three/examples/jsm/utils/BufferGeometryUtils.js', 'img/logo-taza.png',
+  'img/logo-nombre.png'
 ];
 // modelos, texturas, sonidos, relieve y librerías: primero la caché y se actualizan en segundo plano
 const RECURSO = /\/(texturas|sonidos|terreno|iconos|lib)\/|\/img\//;
