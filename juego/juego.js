@@ -2191,7 +2191,7 @@ $('#barra-rapida').addEventListener('click', () => jugando && abrir('#inventario
 function actualizarHUD() {
   pintarBarra();
   const yo = E.modo === 'avion' ? avion.position : J.pos, hh = Math.floor(E.hora), mm = Math.floor((E.hora - hh) * 60);
-  $('#dinero').textContent = fmt(E.dinero); $('#hora').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  $('#dinero').textContent = fmt(E.dinero);
   $('#altitud').textContent = `${Math.round(yo.y).toLocaleString('es-PE')} m`;
 }
 

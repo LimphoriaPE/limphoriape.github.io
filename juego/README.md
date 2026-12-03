@@ -173,3 +173,7 @@ Se juega en https://limphoriape.github.io/juego/
 - **Casita de la piscina** con techo rojo: barra con taburetes, repisas, refrigeradora chica, toallas y el letrero Limphoria. La sombrilla se movió al otro lado de la piscina.
 - Las colisiones ahora tienen altura: los muebles y paredes de arriba no estorban abajo, y al revés.
 - La casa no usa la semilla del mundo: casas, árboles y animales quedan en su lugar.
+
+## Versión 4.8: sin reloj en pantalla
+
+- Se quitó la hora de la barra de arriba. Ahí quedan solo la plata y la altura. El día y la noche siguen pasando igual.
