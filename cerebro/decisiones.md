@@ -38,3 +38,4 @@ Agrega una línea nueva cada vez que el dueño decida algo importante.
 - Juego: el botón «Jugar» del inicio vuelve a su cápsula dorada de antes; el resto del inicio igual (3 dic 2026).
 - Juego: en el inicio se quitó la tacita del logo, solo quedan las letras «Limphoria» (3 dic 2026).
 - Juego: la avioneta es negra con franjas y letras doradas (3 dic 2026).
+- Juego: avioneta nueva con aspecto real (mundo/avioneta.js), negra con detalles dorados (3 dic 2026).

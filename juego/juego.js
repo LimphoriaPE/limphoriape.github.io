@@ -20,6 +20,7 @@ import { crearMoto, motorMoto, DATOS_MOTO } from './mundo/motos.js';
 import { ronronear } from './fauna/tigre.js';
 import { crearTigreCachorro } from './fauna/tigreCachorro.js';
 import { crearRaptor, motorRaptor } from './mundo/camioneta.js';
+import { crearAvioneta } from './mundo/avioneta.js';
 import { cargarPartida, guardarPartida, borrarPartida, leerNombre, guardarNombre } from './core/guardado.js';
 import { dialogo } from './core/app.js';
 import { crearEconomia } from './mundo/economia.js';
@@ -1567,46 +1568,9 @@ const camAng = { yaw: Math.PI, pitch: .25, dist: 6.5 }; let camManual = 0;
 
 /* ───────────── avioneta ───────────── */
 const avion = new THREE.Group();
-{
-  const pintura = c => new THREE.MeshPhongMaterial({ color: c, shininess: 70, specular: 0x555555 });
-  const blanco = pintura(0x141414), oro = 0xd9b46a, // la avioneta es negra (4.25); «blanco» quedó de nombre
-    vidrio = new THREE.MeshPhongMaterial({ color: 0x18242c, shininess: 120, specular: 0x99aabb }), negro = pintura(0x1a1a1a);
-  // fuselaje torneado con la franja dorada y la palabra LIMPHORIA pintadas
-  const perfil = [[.02, -6], [.16, -5.6], [.38, -4.2], [.6, -2.4], [.72, -.6], [.76, .8], [.72, 2.2], [.62, 3.2], [.5, 3.75], [.38, 4.05], [.02, 4.2]].map(([r, y]) => new THREE.Vector2(r, y));
-  const fuseG = new THREE.LatheGeometry(perfil, 28); fuseG.rotateX(Math.PI / 2); fuseG.scale(1, 1.12, 1);
-  const pint = lienzo(1024, 512, (g, w, h) => {
-    g.fillStyle = '#141414'; g.fillRect(0, 0, w, h); g.fillStyle = '#262626'; g.fillRect(0, 0, w * .06, h); g.fillRect(w * .94, 0, w * .06, h);
-    for (const u of [.25, .75]) { g.fillStyle = '#d9b46a'; g.fillRect(u * w - 22, h * .12, 44, h * .74); g.fillStyle = '#f4ead8'; g.fillRect(u * w - 30, h * .12, 4, h * .74); g.fillRect(u * w + 26, h * .12, 4, h * .74);
-      g.save(); g.translate(u * w + 64, h * .5); g.rotate(u < .5 ? -Math.PI / 2 : Math.PI / 2); g.fillStyle = '#d9b46a'; g.font = '700 46px Overlock, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LIMPHORIA', 0, 0); g.restore(); }
-    g.fillStyle = 'rgba(255,255,255,.08)'; for (const v of [.42, .62]) g.fillRect(0, h * v, w, 2);
-  }, false);
-  const fus = new THREE.Mesh(fuseG, new THREE.MeshPhongMaterial({ map: pint, shininess: 70, specular: 0x555555 })); fus.position.y = 1.7;
-  // cabina: parabrisas y ventanas laterales
-  const parab = new THREE.Mesh(new THREE.SphereGeometry(.74, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.3), vidrio); parab.scale.set(.98, .7, 1.7); parab.position.set(0, 2.15, 1.1);
-  const lat = []; for (const s of [-1, 1]) { const v = new THREE.Mesh(new THREE.BoxGeometry(.04, .5, 1.6), vidrio); v.position.set(s * .76, 2.15, .25); lat.push(v); }
-  // ala alta con perfil, puntas de color y tirantes
-  const alaG = new THREE.BoxGeometry(11.4, .16, 1.7, 10, 1, 4), ap = alaG.attributes.position; for (let k = 0; k < ap.count; k++) { const z = ap.getZ(k); ap.setY(k, ap.getY(k) + (1 - Math.pow(z / .85, 2)) * .08); }
-  alaG.computeVertexNormals(); const ala = new THREE.Mesh(alaG, blanco); ala.position.set(0, 2.62, .6);
-  const puntaR = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3020 })); puntaR.position.set(-5.72, 2.62, .6);
-  const puntaV = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0x20ff60 })); puntaV.position.set(5.72, 2.62, .6);
-  const tir = []; for (const s of [-1, 1]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 3.1, 6), blanco); t.position.set(s * 1.8, 1.9, .6); t.rotation.z = s * 1.05; tir.push(t); }
-  // empenaje: deriva en flecha y estabilizador
-  const deriva = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(1.9, 0), new THREE.Vector2(1.1, 1.7), new THREE.Vector2(.25, 1.7)]), { depth: .1, bevelEnabled: false }), blanco);
-  deriva.rotation.y = -Math.PI / 2; deriva.position.set(.05, 2.05, -5.9);
-  const franjaD = new THREE.Mesh(new THREE.BoxGeometry(.12, .2, 1.3), new THREE.MeshPhongMaterial({ color: oro, shininess: 90 })); franjaD.position.set(0, 3.1, -5.05);
-  const estab = new THREE.Mesh(new THREE.BoxGeometry(3.8, .1, 1.1), blanco); estab.position.set(0, 1.95, -5.35);
-  // morro, hélice y tren de aterrizaje con carenados
-  const capot = new THREE.Mesh(new THREE.CylinderGeometry(.52, .66, .9, 20), pintura(0x2b2b2b)); capot.rotation.x = Math.PI / 2; capot.position.set(0, 1.7, 3.85);
-  const helice = new THREE.Group(); const cono = new THREE.Mesh(new THREE.ConeGeometry(.22, .5, 16), pintura(0xd9b46a)); cono.rotation.x = Math.PI / 2; cono.position.z = .25;
-  for (const s of [-1, 1]) { const pala = new THREE.Mesh(new THREE.BoxGeometry(.16, 1.15, .05), negro); pala.position.y = s * .62; pala.rotation.y = s * .25; helice.add(pala); }
-  const disco = new THREE.Mesh(new THREE.CircleGeometry(1.25, 32), new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0, depthWrite: false })); helice.add(cono, disco); helice.position.set(0, 1.7, 4.35);
-  const ruedas = []; for (const [x, z, y] of [[-1.15, .55, .32], [1.15, .55, .32], [0, 3.3, .3]]) {
-    const r = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .18, 16), negro); r.rotation.z = Math.PI / 2; r.position.set(x, y, z);
-    const car = new THREE.Mesh(new THREE.SphereGeometry(.34, 12, 8), blanco); car.scale.set(.6, .75, 1.6); car.position.set(x, y + .1, z);
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, 1.2, 6), pintura(0x777777)); p.position.set(x * .6, y + .55, z); p.rotation.z = x ? Math.sign(x) * -.6 : 0; ruedas.push(r, car, p);
-  }
-  avion.add(fus, parab, ...lat, ala, puntaR, puntaV, ...tir, deriva, franjaD, estab, capot, helice, ...ruedas); avion.traverse(o => { if (o.isMesh && o !== disco) o.castShadow = true; });
-  avion.userData.helice = helice; avion.userData.disco = disco; escena.add(avion);
+{ // modelo realista en mundo/avioneta.js (4.26): negra con franjas doradas
+  const AV = crearAvioneta({ calidad: NIVEL === 'baja' || MOVIL ? 'baja' : 'alta' });
+  avion.add(AV.grupo); avion.userData.helice = AV.helice; avion.userData.disco = AV.disco; escena.add(avion);
 }
 const A = { vel: 0, acel: 0, enSuelo: true, caida: 0, cam: 0, oy: 0, op: 0 };
 const EJE_Y = new THREE.Vector3(0, 1, 0);

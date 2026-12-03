@@ -2,11 +2,11 @@
 // IMPORTANTE: cada vez que publiques cambios en el juego, sube el número de VERSION (limphoria-v7, v3…).
 // Así los jugadores ven "Hay una actualización — Toca para recargar" y reciben la versión nueva completa.
 // Si agregas un archivo nuevo (textura, sonido, módulo .js), agrégalo también a ARCHIVOS.
-const VERSION = 'limphoria-v25';
+const VERSION = 'limphoria-v26';
 const FUENTES = 'limphoria-fuentes'; // Google Fonts: se guardan aparte y sobreviven a las actualizaciones
 const CSS_FUENTES = 'https://fonts.googleapis.com/css2?family=Overlock:wght@400;700;900&family=Jost:wght@300;400;500&family=Bodoni+Moda:ital@1&family=Jersey+10&display=swap';
 const ARCHIVOS = [
-  './', 'index.html', 'juego.css', 'estilo-bloques.css', 'juego.js', 'manifest.webmanifest', 'core/app.js', 'core/calidad.js', 'core/hud.js', 'core/guardado.js', 'mundo/agua.js',
+  './', 'index.html', 'juego.css', 'estilo-bloques.css', 'juego.js', 'manifest.webmanifest', 'core/app.js', 'core/calidad.js', 'core/hud.js', 'core/guardado.js', 'mundo/agua.js', 'mundo/avioneta.js',
   'mundo/bioma.js', 'mundo/caminos.js', 'mundo/camioneta.js', 'mundo/economia.js', 'mundo/motos.js', 'mundo/vegetacion.js', 'mundo/vegetacion.worker.js', 'multiplayer.js',
   'fauna/peces.js', 'fauna/tigre.js', 'fauna/tigreCachorro.js', 'terreno/caminos.json', 'terreno/heightmap.json', 'terreno/heightmap.png', 'texturas/adobe.jpg',
   'texturas/adobe_n.jpg', 'texturas/cafe.webp', 'texturas/cal.jpg', 'texturas/camino.jpg', 'texturas/corteza.jpg', 'texturas/corteza_eucalipto.jpg',
