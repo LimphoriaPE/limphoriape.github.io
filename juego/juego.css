@@ -9,7 +9,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .boton-oro{min-height:52px;padding:0 34px;border:1px solid var(--oro);border-radius:999px;background:linear-gradient(135deg,rgba(217,180,106,.25),rgba(217,180,106,.05));font:500 13px Jost,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--hueso);transition:transform .2s,background .3s}
 .boton-oro:hover{background:var(--oro);color:var(--negro)}.boton-oro:active{transform:scale(.97)}.boton-oro:disabled{opacity:.5;cursor:wait}
 /* inicio */
-.inicio{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,rgba(10,10,10,.15),rgba(10,10,10,.65));text-align:center;padding:20px;transition:opacity 1.2s}
+.inicio{position:fixed;inset:0;display:grid;place-items:center;background:#000;text-align:center;padding:20px;transition:opacity 1.2s}
 .inicio.fuera{opacity:0;pointer-events:none}
 /* HUD */
 .hud-sup{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;flex-wrap:wrap}
