@@ -1917,7 +1917,7 @@ function pasoCarro(dt) {
 /* ───────────── el tigrecito ───────────── */
 // Socio de paseo: va en tu espalda, en la moto detrás tuyo, en la Raptor de copiloto y en la avioneta asomado a la ventana
 const POSE_TIGRE = { // dónde va según quién lo lleva: [x, y, z, giro, escala]
-  espalda: [0, .93, -.3, 0, .82], moto: [0, .93, -.86, 0, .8], carro: [-.35, 1.44, -.74, 0, 1.1], avion: [0, 1.4, -.3, 0, 1] };
+  espalda: [0, .95, -.28, 0, .72], moto: [0, 1.13, -.86, 0, .85], carro: [-.35, 1.44, -.74, 0, 1.1], avion: [0, 1.4, -.3, 0, 1] };
 function llevarTigre() { const T = TIGRE; T.llevado = true; T.paseo = true; T.juega = 0; T.v = 0; anclarTigre(); navigator.vibrate?.([20, 40, 20]);
   aviso(TACTIL ? 'Socio se subió a tu espalda · súbete a cualquier vehículo y va contigo · «Bajar a Socio» para bajarlo' : 'Socio se subió a tu espalda · va contigo en cualquier vehículo · E para bajarlo', 3600);
   try { audio(); ronronear(AU.ac, AU.maestro, .3); } catch {} }
@@ -1932,8 +1932,8 @@ function poseLlevado(dt) { // de paseo: patitas colgando, mira el paisaje y muev
   B.rotation.x = espalda ? -.5 : ventana ? -.15 : -T.sentado * .42; B.position.y = espalda || ventana ? 0 : -T.sentado * .09;
   const vai = Math.sin(tiempo * 3) * .12;
   if (T.ancla === 'moto') { // echadito a lo largo del asiento, patitas colgando a los lados y la cabeza de costado
-    T.sentado = 0; B.rotation.x = .04; B.position.y = -.02 + Math.sin(tiempo * 2.2) * .008; // respira
-    T.patas.forEach((p, i) => { p.rotation.x = (i < 2 ? -.35 : .45) + (i % 2 ? vai : -vai) * .4; p.rotation.z = Math.sign(p.position.x || (i % 2 ? -1 : 1)) * .75; });
+    T.sentado = 0; B.rotation.x = .03; B.position.y = -.2 + Math.sin(tiempo * 2.2) * .006; // echado como esfinge: la panza sobre el asiento, respira
+    T.patas.forEach((p, i) => { p.rotation.x = i < 2 ? -1.42 + (i % 2 ? vai : -vai) * .08 : 1.35; p.rotation.z = 0; }); // patas de adelante estiradas, las de atrás recogidas
     T.cabeza.rotation.set(.32 + Math.sin(tiempo * 1.1) * .05, .85 + Math.sin(tiempo * .5) * .25, .28);
     T.cola.forEach((c, i) => { c.rotation.x = .75 + i * .08; c.rotation.y = Math.sin(tiempo * 4 + i * .7) * (.12 + i * .06); }); return; }
   T.patas.forEach(p => p.rotation.z = 0); T.cabeza.rotation.z = 0;

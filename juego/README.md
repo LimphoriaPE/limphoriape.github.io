@@ -206,3 +206,9 @@ Se juega en https://limphoriape.github.io/juego/
 - **Choferes**: los camiones ahora tienen ventanas de vidrio y se ve al chofer al timón.
 - Si te acercas a pie, el comerciante se detiene. Con E («Comerciar» en el celular) le compras lo que lleva, le vendes lo que necesita su pueblo de destino o le haces trueque. Los arrieros también comercian.
 - En avión nadie comercia.
+
+## Versión 4.13: Socio, cachorro de verdad
+
+- **Socio con aspecto real** de cachorro de tigre de bengala (unos 4 meses): cuerpo largo, patas gruesas con patotas, cola larga con anillos y la punta negra, rayas que bajan del lomo por los costados, pecho y panza blancos, la «M» en la frente, manchas blancas sobre los ojos y orejas redondas negras por detrás con su mancha blanca.
+- **Tamaño real**: unos 50 cm a la cruz, 85 cm de la nariz a la cadera y 50 cm de cola.
+- En la **moto** va echado como esfinge detrás tuyo, con las patas de adelante estiradas; en la **espalda** va un poco más chico para no tapar.

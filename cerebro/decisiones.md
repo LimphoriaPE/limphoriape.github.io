@@ -25,3 +25,4 @@ Agrega una línea nueva cada vez que el dueño decida algo importante.
 - Publicar solo cuando el dueño dice «publícalo».
 - El dueño quiere pagar solo la suscripción de Claude: nada de servicios de pago extra sin preguntar.
 - Tienda, escena 2 (cofre con granos): título «Energía que transforma la rutina» (3 dic 2026).
+- Juego: Socio con aspecto de cachorro real de bengala (foto de referencia del dueño), tamaño real (3 dic 2026).
