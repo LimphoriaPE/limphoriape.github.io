@@ -2,7 +2,7 @@
 // IMPORTANTE: cada vez que publiques cambios en el juego, sube el número de VERSION (limphoria-v7, v3…).
 // Así los jugadores ven "Hay una actualización — Toca para recargar" y reciben la versión nueva completa.
 // Si agregas un archivo nuevo (textura, sonido, módulo .js), agrégalo también a ARCHIVOS.
-const VERSION = 'limphoria-v16';
+const VERSION = 'limphoria-v17';
 const FUENTES = 'limphoria-fuentes'; // Google Fonts: se guardan aparte y sobreviven a las actualizaciones
 const CSS_FUENTES = 'https://fonts.googleapis.com/css2?family=Overlock:wght@400;700;900&family=Jost:wght@300;400;500&family=Bodoni+Moda:ital@1&family=Jersey+10&display=swap';
 const ARCHIVOS = [

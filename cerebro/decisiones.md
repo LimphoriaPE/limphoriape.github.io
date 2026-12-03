@@ -29,3 +29,4 @@ Agrega una línea nueva cada vez que el dueño decida algo importante.
 - Juego: familia de 2-3 cachorros de tigre salvajes en el monte (archivo tigreCachorro.js del dueño) (3 dic 2026).
 - Juego: Socio va en el hombro (no en la espalda) y en la moto atravesado/horizontal (3 dic 2026).
 - Juego: Ajustes con «Custom HUD» (mover, cambiar tamaño y quitar controles) y sensibilidad de cámara (3 dic 2026).
+- Juego: los avisos del centro sin recuadro/contorno, y se quitó la barra de casillas de la alforja (3 dic 2026).

@@ -6,7 +6,7 @@ const CLAVE = 'limphoria-hud';
 // clave → [nombre que ve el jugador, ¿se puede quitar?, ¿solo táctil?]
 export const PIEZAS = {
   dinero: ['Dinero', true], altitud: ['Altura', true], garaje: ['Botón de vehículos', true], ajustes: ['Botón de ajustes', false],
-  minimapa: ['Minimapa', true], encargos: ['Encargos', true], alforja: ['Barra de la alforja', true],
+  minimapa: ['Minimapa', true], encargos: ['Encargos', true],
   joy: ['Joystick', true, 1], 'pie-usar': ['Usar', false, 1], 'pie-salto': ['Saltar', true, 1], 'pie-agachar': ['Agachar', true, 1], 'pie-vista': ['Vista', true, 1], 'pie-inv': ['Alforja', true, 1],
   'aire-turbo': ['Turbo', true, 1], 'aire-frenos': ['Frenos', true, 1], 'aire-usar': ['Bajar', false, 1], 'aire-camara': ['Cámara', true, 1], palanca: ['Palanca del motor', false, 1],
 };

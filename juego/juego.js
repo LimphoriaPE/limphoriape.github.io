@@ -2257,7 +2257,7 @@ const nombreZona = (x, z, h) => { if (Math.hypot(x - FINCA.x, z - FINCA.z) < 130
 // barra rápida: hasta 6 casillas con lo que llevas (se toca para abrir el inventario)
 let firmaBarra = '';
 function pintarBarra() {
-  const b = $('#barra-rapida'), ver = E.modo === 'pie' && !J.moto && !J.carro; b.hidden = !ver; if (!ver) return;
+  const b = $('#barra-rapida'), ver = false; b.hidden = true; if (!ver) return; // el dueño la quitó (4.17): la alforja se abre con su botón
   const ids = Object.keys(E.inv).filter(id => ITEMS[id]).slice(0, 6), firma = ids.map(id => id + E.inv[id]).join();
   if (firma === firmaBarra) return; firmaBarra = firma;
   b.innerHTML = Array.from({ length: 6 }, (_, k) => { const id = ids[k]; return id ? `<span title="${ITEMS[id].n}"><i>${ITEMS[id].i}</i>${E.inv[id] > 1 ? `<b>${E.inv[id] > 999 ? '999+' : E.inv[id]}</b>` : ''}</span>` : '<span class="vacia"></span>'; }).join('');

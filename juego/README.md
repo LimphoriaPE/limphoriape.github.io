@@ -228,6 +228,11 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.17: pantalla más limpia
+
+- Los avisos del centro (por ejemplo «Kayo K2 Pro · joystick arriba acelera…») ya no tienen recuadro ni contorno: solo el texto con sombra.
+- Se quitó la barra de casillas de la alforja de abajo. La alforja se sigue abriendo con su botón.
+
 ## Versión 4.16: Custom HUD y sensibilidad
 
 - **Ajustes → Custom HUD**: un editor para acomodar la pantalla a tu gusto. Arrastra cualquier pieza para moverla, tócala para cambiar su tamaño (50 % a 170 %) o quitarla. «Como estaba» la devuelve a su lugar y «Restablecer todo» deja todo como al principio.
