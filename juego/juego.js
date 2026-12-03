@@ -1012,8 +1012,6 @@ let PISCINA = null; const MOTOS_FINCA = [];
       const ang2 = Math.atan2(pu, pv), g = new THREE.Group(); for (const s of [-1, 1]) { const po = cil(.22, .26, 5.2, 0x5a3a22, 8); po.position.set(s * 2.6, 2.6, 0); g.add(po); }
       const tr = cil(.2, .2, 6.2, 0x5a3a22, 8); tr.rotation.z = Math.PI / 2; tr.position.y = 4.9; const le = new THREE.Mesh(new THREE.PlaneGeometry(4.4, .8), new THREE.MeshBasicMaterial({ map: cartel('FINCA LIMPHORIA', 1024, 190, '#2b1a10', '#d9b46a'), side: THREE.DoubleSide })); le.position.set(0, 4.3, .1);
       g.add(tr, le); sombra(g); ponerEn(g, ...FINCA.portada); g.rotation.y = rotL + ang2; }
-    { const g = new THREE.Group(), pi = cajaT(7, 1.6, .8, F.piedra, 0xc8c0b0, 1.5); pi.position.y = .8; const le = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.05), new THREE.MeshBasicMaterial({ map: cartel('FINCA LIMPHORIA', 1024, 190, '#2b2b2b', '#d9b46a') })); le.position.set(0, .95, .42); g.add(pi, le); sombra(g);
-      const [x, z] = enFinca(-5.5, -FINCA_V + 12); ponerEn(g, x, z); g.rotation.y = rotF; solido(x, z, 7, .8, rotF); }
   }
   // ── la pista: franja angosta de pasto cortado con huellas de tierra, llantas blancas en el borde y manga de viento
   {
