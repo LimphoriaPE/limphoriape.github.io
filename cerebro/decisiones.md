@@ -30,3 +30,4 @@ Agrega una línea nueva cada vez que el dueño decida algo importante.
 - Juego: Socio va en el hombro (no en la espalda) y en la moto atravesado/horizontal (3 dic 2026).
 - Juego: Ajustes con «Custom HUD» (mover, cambiar tamaño y quitar controles) y sensibilidad de cámara (3 dic 2026).
 - Juego: los avisos del centro sin recuadro/contorno, y se quitó la barra de casillas de la alforja (3 dic 2026).
+- Juego: el acomodo del Custom HUD del dueño es el de por defecto en celular, sin «Vista»; la barra del editor se puede mover (3 dic 2026).

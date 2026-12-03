@@ -228,6 +228,12 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.18: tu acomodo del Custom HUD por defecto
+
+- En celular, la pantalla empieza con el acomodo que armó el dueño: minimapa y alforja a la izquierda, altura y dinero a la derecha, vehículos y botones a la derecha, joystick más chico. «Vista» viene quitado (se puede volver a mostrar).
+- «Restablecer todo» y «Como estaba» vuelven a este acomodo.
+- La barra del Custom HUD se mueve arrastrando su título «⠿ Custom HUD», para usar el espacio que tapaba. Se recuerda dónde la dejaste.
+
 ## Versión 4.17: pantalla más limpia
 
 - Los avisos del centro (por ejemplo «Kayo K2 Pro · joystick arriba acelera…») ya no tienen recuadro ni contorno: solo el texto con sombra.

@@ -135,7 +135,7 @@ body.editando-hud [data-hud].hud-elegido{outline:3px solid #ffd27a;outline-offse
 body.editando-hud #teclas,body.editando-hud #aviso,body.editando-hud #toast{display:none!important}
 .hud-editor{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:60;width:min(430px,calc(100vw - 300px));min-width:260px;padding:10px 12px;border:3px solid #000;background:var(--losa,#26251f);box-shadow:inset 2px 2px 0 #4a4945,inset -2px -2px 0 #121110,0 8px 24px rgba(0,0,0,.5);color:#f4ead8;font:12px var(--pix,Jost),sans-serif;display:grid;gap:8px}
 .hud-editor[hidden]{display:none}
-.he-cab{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.he-cab b{font-size:15px;color:#ffd27a}
+.he-cab{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.he-cab b{font-size:15px;color:#ffd27a}.he-mover{cursor:grab;touch-action:none;user-select:none;padding:6px 8px 6px 0}.he-cab{touch-action:none}
 .he-tabs{display:flex;gap:4px}.he-ayuda{margin:0;color:#cfc6b8;line-height:1.35}
 .hud-editor button{min-height:36px;padding:6px 10px;border:2px solid #000;background:var(--piedra,#55534d);color:#fff;font:inherit;cursor:pointer;box-shadow:inset 1px 1px 0 rgba(255,255,255,.2)}
 .hud-editor button.on,.hud-editor .he-listo{background:var(--oro-bloque,#c98a2b)}
