@@ -62,6 +62,9 @@ button,input,select{font-family:var(--pix)!important}
 .encargos{border-radius:0;border:3px solid #000;background:var(--losa);box-shadow:inset 2px 2px 0 #4a4945,inset -2px -2px 0 #121110;backdrop-filter:none}
 .encargos li::before{content:"";top:.5em;width:9px;height:9px;border:2px solid var(--oro-alto);background:none}.encargos li.hecho::before{content:"";background:#6aa85a;border-color:#2c4a22}
 .aviso,.toast,.vuelo,.moto-hud,.fps{border-radius:0!important;border:3px solid #000!important;background:var(--losa)!important;box-shadow:inset 2px 2px 0 #4a4945,inset -2px -2px 0 #121110;backdrop-filter:none}
+/* velocímetro (moto, Raptor y avioneta): sin marco, solo los números con sombra para leerse sobre el paisaje */
+.vuelo,.moto-hud{border:0!important;background:none!important;box-shadow:none!important}
+.vuelo small,.vuelo b,.moto-hud b,.moto-hud small,.moto-hud em{text-shadow:var(--sombra-pix),0 0 6px rgba(0,0,0,.85)!important}
 .aviso{text-shadow:var(--sombra-pix);font-size:15px}
 .toast{border-color:#000!important;box-shadow:var(--bisel-oro),0 6px 0 rgba(0,0,0,.35)!important;background:#3a2b10!important}
 .toast small{color:var(--oro-alto)}.toast b{font-size:20px;text-shadow:var(--sombra-pix)}

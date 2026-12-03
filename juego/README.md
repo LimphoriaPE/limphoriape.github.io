@@ -194,3 +194,7 @@ Se juega en https://limphoriape.github.io/juego/
   - **Avioneta**: va adentro (no se ve).
   - **Burro**: en tu espalda.
 - A pie, «Bajar a Socio» (E sin nada cerca) lo baja y se pone a jugar. Si lo dejas lejos de la finca, te sigue cuando estás cerca y, si te alejas mucho, vuelve solito a la casona.
+
+## Versión 4.11: velocímetro sin marco
+
+- El velocímetro de la moto, la Raptor y la avioneta ya no tiene recuadro: se ven solo los números, con sombra para leerse sobre el paisaje.
