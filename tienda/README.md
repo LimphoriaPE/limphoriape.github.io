@@ -11,7 +11,7 @@ Página estática: HTML, CSS y JavaScript sin dependencias. El pedido se arma en
 | `caramelo/`, `chocolate-italiano/` | Ficha de cada café (Limphoria Black) |
 | `img/` | Fotos y logos. Las que terminan en `-m` son la versión liviana para celular |
 | `favicon.svg`, `logo.png` | Ícono de la pestaña y logo para Google |
-| `docs/prompts-escenas.md` | Los prompts usados para crear las fotos de las escenas con IA (para hacer nuevas con la misma continuidad) |
+| (prompts de las fotos) | Están en `cerebro/prompts/imagenes-escenas.md` |
 | `herramientas/fichas.py` | Genera las fichas de producto. Para agregar un café: añádelo a la lista `FICHAS` y corre `python3 herramientas/fichas.py` |
 
 ## Cambios frecuentes

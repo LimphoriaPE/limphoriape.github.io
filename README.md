@@ -8,6 +8,7 @@ Café de especialidad de Lalaquiz, Huancabamba (Piura). Este repositorio es todo
 |---|---|---|
 | `tienda/` | La tienda: página principal, fichas de cada café, fotos, logos y su documentación | https://limphoriape.github.io/tienda/ |
 | `juego/` | El juego «Vuelo de Origen»: código, terreno, texturas, sonidos, íconos, herramientas y documentación | https://limphoriape.github.io/juego/ |
+| `cerebro/` | Para trabajar (no lo ven los clientes): contexto del proyecto, skills de Claude y prompts guardados | — |
 
 Cada carpeta tiene su propio `README.md` que explica qué hay adentro y cómo cambiarlo.
 
@@ -20,6 +21,7 @@ GitHub Pages y Google los buscan en la raíz, así que no se pueden mover:
 - `robots.txt` y `sitemap.xml`: para buscadores.
 - `googlea03b6c4005414f63.html`: verificación de Google Search Console.
 - `.nojekyll`: le dice a GitHub Pages que publique los archivos tal cual.
+- `CLAUDE.md` y `.claude/`: Claude los busca en la raíz. Solo apuntan a `cerebro/`.
 
 ## Publicar cambios
 
