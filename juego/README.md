@@ -228,23 +228,6 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
-## Versión 4.26: avioneta con aspecto real
-
-- Avioneta nueva (`mundo/avioneta.js`), de ala alta y 4 plazas, con diseño propio:
-  - fuselaje torneado por estaciones: morro con capó, cabina alta y cola que se afina;
-  - ala con perfil aerodinámico, diedro y puntas redondeadas, con alerones, flaps, costillas y tapas de combustible;
-  - tirantes perfilados, tren con patas de ballesta, llantas con aro y carenados, y rueda de nariz con amortiguador;
-  - cola con estabilizador, elevador, deriva y timón separados;
-  - hélice de dos palas torcidas con spinner dorado, tomas de aire y escape;
-  - luces de navegación (roja a la izquierda, verde a la derecha), faro, pitot y antena.
-- Pintura negra brillante con doble franja dorada que sube hacia la cola, parabrisas y ventanas con reflejo, puerta, escotilla, líneas de paneles en relieve y remaches, «L I M P H O R I A» en dorado y la deriva con franja dorada.
-- En celular usa texturas más chicas.
-
-## Versión 4.25: avioneta negra
-
-- La avioneta ahora es negra brillante: fuselaje, alas, tirantes y cola. Se mantienen las franjas doradas y la palabra LIMPHORIA va en dorado para que se lea sobre el negro.
-- En multijugador, las avionetas de los amigos siguen con el color de cada jugador (para reconocerlos).
-
 ## Versión 4.24: inicio solo con las letras
 
 - En el inicio se quitó la tacita del logo: solo queda el nombre «Limphoria» en letras.
