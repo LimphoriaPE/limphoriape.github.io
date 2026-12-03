@@ -17,7 +17,7 @@ import { crearAgua } from './mundo/agua.js';
 import { crearCaminos, mascaraCaminos } from './mundo/caminos.js';
 import { crearPeces } from './fauna/peces.js';
 import { crearMoto, motorMoto, DATOS_MOTO } from './mundo/motos.js';
-import { crearTigre, ronronear } from './fauna/tigre.js';
+import { ronronear } from './fauna/tigre.js';
 import { crearTigreCachorro } from './fauna/tigreCachorro.js';
 import { crearRaptor, motorRaptor } from './mundo/camioneta.js';
 import { cargarPartida, guardarPartida, borrarPartida, leerNombre, guardarNombre } from './core/guardado.js';
@@ -1474,7 +1474,18 @@ const MOTOS = [];
 }
 
 // la mascota de la finca: Socio, un tigrecito que nunca crece. Pasea cerca de la casona y, si estás cerca, te sigue.
-const TIGRE = (() => { const g = crearTigre(), [x, z] = enFinca(2.5, 3); g.position.set(x, sueloEn(x, z, altura(x, z) + 2), z); g.rotation.y = -PISTA.ang; escena.add(g);
+// el cuerpo de Socio es el cachorro de fauna/tigreCachorro.js (lo eligió el dueño, 4.20). Es el único tigre del juego.
+function crearSocio() {
+  const t = crearTigreCachorro(THREE, { calidad: NIVEL === 'baja' || MOVIL ? 'baja' : 'alta', sombras: NIVEL !== 'baja' });
+  const raiz = new THREE.Group(), talla = new THREE.Group(); talla.scale.setScalar(.8); talla.add(t.grupo); raiz.add(talla); // a la talla de Socio (~0,5 m a la cruz)
+  const P = t.partes, nodos = []; P.cola.rotation.x = 0; // la cola la mueve Socio
+  for (let n = P.cola.children.find(o => o.isGroup); n; n = n.children.find(o => o.isGroup)) nodos.push(n);
+  let parpadeo = 3; const anim = dt => { parpadeo -= dt; P.ojos.forEach(o => o.scale.y = parpadeo < 0 ? .1 : 1); if (parpadeo < -.15) parpadeo = 2 + Math.random() * 4; };
+  // mismas piezas que usaban las poses de Socio: patas [izq-del, der-del, izq-tras, der-tras] y 4 tramos de cola
+  raiz.userData = { cuerpoG: t.grupo.children[0], cabeza: P.cabeza, patas: [1, 0, 3, 2].map(i => P.patas[i].cadera), cola: [0, 2, 4, 6].map(i => nodos[i]).filter(Boolean), anim };
+  return raiz;
+}
+const TIGRE = (() => { const g = crearSocio(), [x, z] = enFinca(2.5, 3); g.position.set(x, sueloEn(x, z, altura(x, z) + 2), z); g.rotation.y = -PISTA.ang; escena.add(g);
   const etiqueta = new THREE.Sprite(new THREE.SpriteMaterial({ map: cartel('Socio', 512, 96, 'rgba(10,10,10,0.6)'), depthTest: false })); etiqueta.scale.set(1.7, .32, 1); etiqueta.position.y = 1.25; etiqueta.visible = false; g.add(etiqueta);
   return { g, ...g.userData, etiqueta, nombre: 'Socio', casa: new THREE.Vector3(x, 0, z), dest: new THREE.Vector3(x, 0, z), espera: 3, fase: 0, sentado: 0, juega: 0, v: 0 }; })();
 
@@ -1972,7 +1983,7 @@ function hombroTigre(dt) { // echado sobre tu hombro: respira, se balancea con t
     B.rotation.x = -.55 * Math.sin(Math.PI * Math.min(1, s * 1.4)) + .16 * e; T.patas[0].rotation.x = T.patas[1].rotation.x = -1.1 * (1 - e); T.patas[2].rotation.x = T.patas[3].rotation.x = .9 * (1 - e); }
 }
 function pasoTigre(dt) {
-  const T = TIGRE, g = T.g, cp = camara.position;
+  const T = TIGRE, g = T.g, cp = camara.position; T.anim(dt);
   if (T.llevado) { anclarTigre(); poseLlevado(dt); return; }
   if (T.bajada) { const b = T.bajada; b.s = Math.min(1, b.s + dt / .45); const e = suave(b.s), k = b.sc + (1 - b.sc) * e; // salto del hombro al suelo
     g.position.lerpVectors(b.ini, b.fin, e); g.position.y += Math.sin(Math.PI * b.s) * .35; g.scale.setScalar(k);
@@ -2712,7 +2723,7 @@ function cuadro(ahora) {
   if (jugando && !panelAbierto() && !modoFoto) {
     E.hora = (E.hora + dt / 60) % 24; // 1 día = 24 minutos reales
     if (E.modo === 'pie') pasoJugador(dt); else pasoAvion(dt);
-    npcs(dt); motosLOD(); pasoTigre(dt); pasoAudio(); ECO.paso(dt); caravanas(dt); trafico(dt); silvestres(dt); cachorros(dt);
+    npcs(dt); motosLOD(); pasoTigre(dt); pasoAudio(); ECO.paso(dt); caravanas(dt); trafico(dt); silvestres(dt);
     tAcum += dt; if (tAcum > .25) { tAcum = 0; actualizarHUD(); dibujarMapa($('#minimapa'), true); cielos(); }
     tGuardar += dt; if (tGuardar > 30) guardarAhora(); // autoguardado cada 30 s
   } else if (!jugando && $('#inicio').hidden === false) {
@@ -3104,45 +3115,6 @@ function silvestres(dt) {
     if (dj < 45 && !E.logros['fauna_' + a.tipo]) { logro('fauna_' + a.tipo, 'Avistaste un ' + SILV_INFO[a.tipo][0].toLowerCase()); aviso(SILV_INFO[a.tipo][0] + ': ' + SILV_INFO[a.tipo][1], 6000); }
   }
 }
-/* ───────────── cachorros de tigre en el monte ─────────────
-   Una familia de 2-3 cachorros (fauna/tigreCachorro.js) que vive en el monte, cerca de donde andes, con las mismas reglas que la fauna silvestre
-   (lejos de pueblos, caminos y agua). Pasean: eligen un punto cerca, caminan girando suave, esperan 2-5 s y repiten.
-   Si te acercas a menos de 3 m se detienen y te miran. Se crean después de fusionar el mundo y no usan azar(): el mundo no cambia. */
-const CACHORROS = (() => {
-  const calidad = NIVEL === 'baja' || MOVIL ? 'baja' : 'alta', lista = [];
-  for (let i = 0; i < (BAJA ? 2 : 3); i++) { const t = crearTigreCachorro(THREE, { calidad, sombras: NIVEL !== 'baja' }); t.grupo.visible = false; escena.add(t.grupo);
-    lista.push({ t, dest: new THREE.Vector3(), espera: 0, vel: 0, mira: 0 }); }
-  return { lista, centro: new THREE.Vector3(), activo: false, reintento: 0 };
-})();
-function ponerCachorros(yo) { // busca un claro del monte a 60-150 m de ti
-  const an = Math.random() * 6.28, r = 60 + Math.random() * 90, x = yo.x + Math.sin(an) * r, z = yo.z + Math.cos(an) * r;
-  if (Math.abs(x) > MITAD - 200 || Math.abs(z) > MITAD - 200 || pendiente(x, z) > .5 || enAgua(x, z) || enCamino(x, z) > .02) return false;
-  if (Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 320 || CASERIOS.some(c => Math.hypot(x - c.x, z - c.z) < (c.r || 60) + 90) || Math.hypot(x - PISTA.x, z - PISTA.z) < 220) return false;
-  CACHORROS.centro.set(x, 0, z); CACHORROS.activo = true;
-  CACHORROS.lista.forEach((c, i) => { const a = i * 2.1, px = x + Math.sin(a) * 2, pz = z + Math.cos(a) * 2; c.t.grupo.position.set(px, altura(px, pz), pz); c.t.grupo.rotation.y = Math.random() * 6.28; c.dest.copy(c.t.grupo.position); c.espera = Math.random() * 3; });
-  return true;
-}
-function cachorros(dt) {
-  const K = CACHORROS, yo = E.modo === 'avion' ? avion.position : J.pos, cp = camara.position;
-  if (!K.activo || Math.hypot(K.centro.x - yo.x, K.centro.z - yo.z) > 340) { K.activo = false; K.lista.forEach(c => c.t.grupo.visible = false);
-    K.reintento -= dt; if (K.reintento < 0) { K.reintento = 2 + Math.random() * 3; for (let k = 0; k < 4 && !ponerCachorros(yo); k++); } if (!K.activo) return; }
-  for (const c of K.lista) { const g = c.t.grupo, p = g.position;
-    const dx = J.pos.x - p.x, dz = J.pos.z - p.z, dj = Math.hypot(dx, dz), cerca = E.modo !== 'avion' && dj < 3;
-    const d = Math.hypot(c.dest.x - p.x, c.dest.z - p.z); let vObj = 0;
-    if (cerca) vObj = 0; // te ve: se queda quieto
-    else if (d < .3) { c.espera -= dt; if (c.espera < 0) { const an = Math.random() * 6.28, r = 2 + Math.random() * 8; // un punto cerca, sin alejarse de la familia
-        c.dest.set(K.centro.x + Math.sin(an) * r, 0, K.centro.z + Math.cos(an) * r); c.espera = 2 + Math.random() * 3; } }
-    else vObj = .9;
-    c.vel = lerp(c.vel, vObj, 1 - Math.exp(-dt * 4)); if (c.vel < .02) c.vel = 0;
-    if (c.vel > 0 && d > .01) { const ry = Math.atan2(c.dest.x - p.x, c.dest.z - p.z); g.rotation.y += angDif(ry, g.rotation.y) * Math.min(1, dt * 3); // gira suave
-      const nx = p.x + Math.sin(g.rotation.y) * c.vel * dt, nz = p.z + Math.cos(g.rotation.y) * c.vel * dt;
-      if (enAgua(nx, nz) || pendiente(nx, nz) > .75) c.dest.copy(p); else { p.x = nx; p.z = nz; } }
-    p.y = altura(p.x, p.z);
-    g.visible = Math.hypot(p.x - cp.x, p.z - cp.z) < 160; if (!g.visible) continue;
-    c.t.update(dt, c.vel); // velocidad real: 0 mientras espera
-    const cab = c.t.partes.cabeza; c.mira = lerp(c.mira, cerca ? clamp(angDif(Math.atan2(dx, dz), g.rotation.y), -1.1, 1.1) : 0, 1 - Math.exp(-dt * 5));
-    if (cerca || Math.abs(c.mira) > .01) { cab.rotation.y = c.mira; if (cerca) cab.rotation.x = clamp(-Math.atan2(J.pos.y + 1.5 - p.y - .6, dj), -.5, .3); } } // te mira a la cara
-}
 /* humo de fogones: las casas más grandes del pueblo y la finca echan humo (una sola llamada de dibujo) */
 HUMO = (() => {
   const casas = CASAS.filter(c => Math.hypot(c.x - PUEBLO.x, c.z - PUEBLO.z) < 220).sort((a, b) => b.w * b.d - a.w * a.d).slice(0, 7);
@@ -3235,4 +3207,4 @@ function irA(x, y, z) { // aparecer junto a un amigo
 import('./multiplayer.js').then(m => { MP = m.iniciarMultijugador({ THREE, escena, estado: estadoRed, irA, aviso, entrar: () => empezar(), enJuego: () => jugando, guardar: () => { guardarAhora(); return jugando; } }); pintarModoRed(); }).catch(e => console.warn('Multijugador no disponible', e));
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
-window.__juego = { CACHORROS, cachorros, renderer, llevarTigre, soltarTigre, subirAvion: () => subir(), avion, jugador, montar, ponerSilvestre, SILV_INFO, SILVESTRES, FAUNA, AVES, NPCS, persona, animal, bajar, CAMINANTES, CAMIONES, VIAJEROS, cargarViajero, enVia, cercano, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
+window.__juego = { renderer, llevarTigre, soltarTigre, subirAvion: () => subir(), avion, jugador, montar, ponerSilvestre, SILV_INFO, SILVESTRES, FAUNA, AVES, NPCS, persona, animal, bajar, CAMINANTES, CAMIONES, VIAJEROS, cargarViajero, enVia, cercano, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };

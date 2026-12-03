@@ -32,3 +32,4 @@ Agrega una línea nueva cada vez que el dueño decida algo importante.
 - Juego: los avisos del centro sin recuadro/contorno, y se quitó la barra de casillas de la alforja (3 dic 2026).
 - Juego: el acomodo del Custom HUD del dueño es el de por defecto en celular, sin «Vista»; la barra del editor se puede mover (3 dic 2026).
 - Juego: la pantalla de inicio con fondo todo negro (3 dic 2026).
+- Juego: Socio usa el cuerpo del cachorro (tigreCachorro.js) y se quitaron los tigres salvajes; Socio es el único tigre (3 dic 2026).
