@@ -89,3 +89,5 @@ Se juega en https://limphoriape.github.io/juego/
 - **Pista de aterrizaje** de tierra y pasto cortado, del ancho justo para la avioneta, con muros de árboles a los lados y manga de viento.
 - **Caminos libres**: nada estorba en los caminos (tiendas, postes, casas, potreros); **cercas** de alambre de púas o de palos a tramos al borde de los caminos.
 - **Motos**: Kayo K2 Pro (4 tiempos) y Yamaha YZ 125 (2 tiempos) en la finca, en el pueblo y en algunos caseríos. Se suben con E (o «Montar»): W o joystick arriba acelera, S/Espacio o joystick abajo frena, A/D gira, Shift o «Turbo» corre (con caballito). Más rápido en los caminos que en el monte, saltan en las lomas, no entran al agua honda y el sonido del motor (sintetizado) cambia de marcha.
+- **Garaje** (botón de la moto arriba, o tecla G): saca tu Kayo K2 Pro o tu YZ 125 al lado tuyo donde estés y te sube directo.
+- **Tigrecito**: la mascota de la finca, un cachorro que nunca crece. Pasea por el patio de la casona, te sigue si estás cerca (hasta corre detrás de la moto), se sienta a tu lado y, si lo acaricias con E, ronronea y se revuelca.
