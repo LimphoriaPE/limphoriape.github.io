@@ -335,11 +335,12 @@ a{color:inherit}
 .qrs{display:flex;flex-wrap:nowrap;gap:20px;width:420px;max-width:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;padding:6px 0 4px}
 .qrs::-webkit-scrollbar{display:none}
 .qrs .qr-btn{flex:none;scroll-snap-align:start}
-.qr-marco{display:flex;flex-direction:column;align-items:center;gap:6px}
-.qr-puntos{display:flex;gap:2px}
-.qr-puntos button{width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
-.qr-puntos button::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--linea);transition:background .2s,transform .2s}
-.qr-puntos button[aria-current=true]::before{background:var(--oro);transform:scale(1.3)}
+.qr-marco{display:flex;flex-direction:column;align-items:center;gap:14px}
+.qr-flechas{display:flex;gap:14px}
+.qr-flechas button{width:44px;height:44px;padding:0;border:1px solid var(--linea);border-radius:50%;background:none;color:inherit;cursor:pointer;display:grid;place-items:center;transition:opacity .2s,border-color .2s,transform .15s}
+.qr-flechas button:hover:not(:disabled){border-color:var(--oro)}.qr-flechas button:active:not(:disabled){transform:scale(.92)}
+.qr-flechas button:disabled{opacity:.25;cursor:default}
+.qr-flechas svg{width:18px;height:18px}
 .qr-btn{display:flex;flex-direction:column;align-items:center;gap:10px;text-decoration:none;color:inherit;border-radius:14px;transition:transform .2s var(--ease)}
 .qr-btn:hover{transform:translateY(-3px)}.qr-btn:active{transform:scale(.97)}.qr-btn:focus-visible{outline:2px solid var(--oro);outline-offset:4px}
 .qr-pie{font:500 13px Jost,sans-serif;letter-spacing:.08em;text-transform:uppercase}
@@ -493,7 +494,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
           <a class="qr-btn" href="https://www.instagram.com/limphoria.pe/" target="_blank" rel="noopener" aria-label="Abrir Limphoria en Instagram"><span class="qr" id="qr-ig"></span><span class="qr-pie">Instagram</span></a>
           <a class="qr-btn" href="https://www.tiktok.com/@limphoria.pe" target="_blank" rel="noopener" aria-label="Abrir Limphoria en TikTok"><span class="qr" id="qr-tt"></span><span class="qr-pie">TikTok</span></a>
         </div>
-        <div class="qr-puntos" id="qr-puntos" role="group" aria-label="Ir a un código"></div>
+        <div class="qr-flechas"><button type="button" id="qr-ant" aria-label="Ver los códigos anteriores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="qr-sig" aria-label="Ver más códigos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
       </div>
       <div>
         <h2 id="t-comp">Energía que transforma <span class="it">la rutina</span></h2>
@@ -796,15 +797,15 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   const JUEGO = ENLACE + 'juego/';
   const pintarQR = (sel, url) => { const q = qrcode(0, 'M'); q.addData(url); q.make(); $(sel).innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); };
   if (window.qrcode) { pintarQR('#qr', ENLACE); pintarQR('#qr-juego', JUEGO); pintarQR('#qr-ig', 'https://www.instagram.com/limphoria.pe/'); pintarQR('#qr-tt', 'https://www.tiktok.com/@limphoria.pe'); }
-  { // los códigos se deslizan hacia la derecha de dos en dos; dos puntos muestran la página y llevan a ella; en PC también se mueve con la rueda del mouse
-    const fila = $('#qrs'), tarjetas = [...fila.children], puntos = $('#qr-puntos'), POR = 2;
+  { // los códigos se deslizan hacia la derecha de dos en dos; las flechas pasan de a dos; en PC también se mueve con la rueda del mouse
+    const fila = $('#qrs'), tarjetas = [...fila.children], ant = $('#qr-ant'), sig = $('#qr-sig'), POR = 2, PAGINAS = Math.ceil(tarjetas.length / POR);
     const paso = () => tarjetas[1].offsetLeft - tarjetas[0].offsetLeft;
-    const ir = k => fila.scrollTo({ left: tarjetas[k * POR].offsetLeft - fila.offsetLeft, behavior: 'smooth' });
-    for (let k = 0; k < Math.ceil(tarjetas.length / POR); k++) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Ver ' + tarjetas.slice(k * POR, k * POR + POR).map(t => t.querySelector('.qr-pie').textContent).join(' y ')); b.onclick = () => ir(k); puntos.append(b); }
+    const ir = k => fila.scrollTo({ left: tarjetas[Math.max(0, Math.min(PAGINAS - 1, k)) * POR].offsetLeft - fila.offsetLeft, behavior: 'smooth' });
     const pagina = () => Math.round(fila.scrollLeft / (paso() * POR));
-    const marcar = () => { const i = pagina(); [...puntos.children].forEach((b, k) => b.setAttribute('aria-current', k === i ? 'true' : 'false')); };
+    const marcar = () => { const i = pagina(); ant.disabled = i <= 0; sig.disabled = i >= PAGINAS - 1; };
+    ant.onclick = () => ir(pagina() - 1); sig.onclick = () => ir(pagina() + 1);
     let espera = 0;
-    fila.addEventListener('wheel', e => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, i = pagina(), k = i + Math.sign(d); if (!d || k < 0 || k >= puntos.children.length) return; e.preventDefault(); if (performance.now() < espera) return; espera = performance.now() + 450; ir(k); }, { passive: false });
+    fila.addEventListener('wheel', e => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, k = pagina() + Math.sign(d); if (!d || k < 0 || k >= PAGINAS) return; e.preventDefault(); if (performance.now() < espera) return; espera = performance.now() + 450; ir(k); }, { passive: false });
     fila.addEventListener('scroll', marcar, { passive: true }); addEventListener('resize', marcar); marcar();
   }
   $('#qr-tienda-a').href = ENLACE; $('#qr-juego-a').href = JUEGO;
