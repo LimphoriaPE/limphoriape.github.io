@@ -2015,9 +2015,13 @@ function pasoAvion(dt) {
   const x = avion.position.x, z = avion.position.z, suelo = altura(x, z);
   if (avion.position.y <= suelo) {
     const vVert = -(fwd.y * A.vel - A.caida), alab = Math.abs(Math.asin(clamp(derecha.y, -1, 1))), plano = pendiente(x, z) < .15;
-    if (!A.enSuelo && (vVert > 6 || alab > .4 || fwd.y < -.22 || !plano || A.vel > 58)) return choque();
-    if (A.enSuelo && !plano && A.vel > 6) return choque();
-    if (!A.enSuelo) { const fi = Math.hypot(x - FINCA.x, z - FINCA.z) < 260; const pu = Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 500; aviso(fi ? 'Aterrizaste en tu finca, entre las nubes' : pu ? 'Aterrizaste junto a ' + NOMBRE_PUEBLO : 'Buen aterrizaje', 1800); logro('aterrizaje', 'Manos de piloto'); if (pu) cumplir('aterriza'); if (fi) cumplir('finca'); }
+    // la avioneta no se daña: cualquier toque es un aterrizaje; si es brusco rebota, pierde velocidad y se endereza sola
+    const brusco = !A.enSuelo && (vVert > 6 || alab > .4 || fwd.y < -.22 || !plano || A.vel > 58);
+    if (brusco) { navigator.vibrate?.([60, 40, 60]); A.vel *= vVert > 14 || fwd.y < -.4 ? .45 : .7; A.caida = 0;
+      const e = new THREE.Euler().setFromQuaternion(avion.quaternion, 'YXZ'); e.z = 0; e.x = Math.min(0, Math.max(e.x, -.15)); avion.quaternion.setFromEuler(e); fwd.set(0, 0, 1).applyQuaternion(avion.quaternion);
+      aviso('¡Aterrizaje brusco! La avioneta resiste: sigue explorando', 2000); }
+    if (A.enSuelo && !plano && A.vel > 6) { A.vel -= A.vel * 1.2 * dt; if (Math.random() < dt * 6) navigator.vibrate?.(15); } // terreno disparejo: se sacude y frena
+    if (!A.enSuelo && !brusco) { const fi = Math.hypot(x - FINCA.x, z - FINCA.z) < 260; const pu = Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 500; aviso(fi ? 'Aterrizaste en tu finca, entre las nubes' : pu ? 'Aterrizaste junto a ' + NOMBRE_PUEBLO : 'Buen aterrizaje', 1800); logro('aterrizaje', 'Manos de piloto'); if (pu) cumplir('aterriza'); if (fi) cumplir('finca'); }
     A.enSuelo = true; avion.position.y = suelo + (fwd.y > .02 && A.vel > 28 ? .9 : 0);
     // nivelar sobre el terreno
     const e = new THREE.Euler().setFromQuaternion(avion.quaternion, 'YXZ'); e.z = lerp(e.z, 0, 1 - Math.exp(-dt * 6)); e.x = Math.min(e.x, 0); if (A.vel < 24) e.x = lerp(e.x, 0, 1 - Math.exp(-dt * 4)); avion.quaternion.setFromEuler(e);
@@ -2033,10 +2037,6 @@ function pasoAvion(dt) {
   else { camara.position.copy(avion.position).addScaledVector(arriba, 2.6).addScaledVector(fwd, 1.1); camara.quaternion.copy(avion.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-A.op * .8, Math.PI + A.oy, 0, 'YXZ'))); }
   if (A.enSuelo && A.vel < 3) aviso(TACTIL ? 'Toca «Bajar» para salir de la avioneta' : 'Presiona E para bajar');
   else if (/[Bb]ajar/.test($('#aviso').textContent) && !/[Aa]teriza/.test($('#aviso').textContent)) $('#aviso').hidden = true;
-}
-function choque() {
-  $('#fundido').style.opacity = 1; jugando = false; aviso('La avioneta se dañó. Volvemos a la pista de la finca.', 2200);
-  setTimeout(() => { avionEnPista(); E.modo = 'avion'; $('#fundido').style.opacity = 0; jugando = true; ultimo = performance.now(); }, 1400);
 }
 
 /* audio: motor y viento sintetizados */
@@ -2266,5 +2266,5 @@ btn.addEventListener('click', async () => {
 });
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
-window.__juego = { RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
+window.__juego = { THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
