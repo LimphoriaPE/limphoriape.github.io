@@ -1647,11 +1647,13 @@ function cercano() {
   for (const m of MERCADOS) { const d = Math.hypot(m.pos.x - J.pos.x, m.pos.z - J.pos.z); if (d < bd) { bd = d; best = { tipo: 'mercado', m }; } }
   if (best) return best; // la tienda tiene prioridad si estás en su puerta
   for (const n of NPCS) { const d = Math.hypot(n.o.position.x - J.pos.x, n.o.position.z - J.pos.z); if (d < bd) { bd = d; best = { tipo: 'npc', n }; } }
+  if (!best) { let dc = 2.6; for (const a of CAMINANTES) { if (!a.activo || a.pausa > 0) continue; const d = Math.hypot(a.o.position.x - J.pos.x, a.o.position.z - J.pos.z); if (d < dc) { dc = d; best = { tipo: 'caminante', a }; } } }
   if (!best && avion.position.distanceTo(J.pos) < 9.5) best = { tipo: 'avion' };
   if (!best && !J.burro) for (const a of FAUNA) if (a.tipo === 'burro' && a.g.position.distanceTo(J.pos) < 3.2) { best = { tipo: 'burro', a }; break; }
   return best;
 }
 function conversar(c) {
+  if (c.tipo === 'caminante') return charlaCaminante(c.a);
   if (c.tipo === 'mercado') return abrirMercado(c.m);
   if (c.tipo === 'tienda') { const L = LUGAR_TIENDA[c.t.id]; socio = { nombre: c.t.nombre, oficio: L.oficio, vende: L.vende, compra: L.compra, trueque: L.trueque, dialogo: L.dialogo[Math.floor(azar() * L.dialogo.length)], humor: L.humor, id: c.t.id }; }
   else { const n = c.n; n.o.lookAt(J.pos.x, n.o.position.y, J.pos.z);
@@ -1789,7 +1791,7 @@ function dibujarMapa(cv, zoom) {
   const pto = (x, z, c, r, t) => { let [px, py] = aMapa(x, z, W); if (zoom) { px = W / 2 + (x - yo.x) / 2400 * W; py = W / 2 + (z - yo.z) / 2400 * W; } g.fillStyle = c; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); if (t) { g.fillStyle = '#f4f4f2'; g.font = '500 13px Jost'; g.fillText(t, px + r + 3, py + 4); } };
   const S = ECO.estado; // fletes: el pueblo de destino brilla en dorado; caravanas de arrieros en marrón
   for (const c of S.carga) { const d = ECO.lugares.find(l => l.nombre === c.a); if (d) pto(d.x, d.z, 'rgba(255,209,102,.55)', zoom ? 6 : 11); }
-  for (const c of S.caravanas) { const p = ECO.posCaravana(c); pto(p.x, p.z, '#c8874a', zoom ? 2.2 : 3.2); }
+  for (const c of S.caravanas) { const p = ECO.posCaravana(c); pto(p.x, p.z, c.v ? '#4aa3d8' : '#c8874a', zoom ? (c.v ? 2.8 : 2.2) : (c.v ? 3.8 : 3.2)); }
   pto(PUEBLO.x, PUEBLO.z, '#d9b46a', zoom ? 4 : 6, !zoom && NOMBRE_PUEBLO); for (const c of CASERIOS) pto(c.x, c.z, '#cfe3c0', zoom ? 2.5 : 4, !zoom && c.nombre); pto(CUMBRE.x, CUMBRE.z, '#e8e0d0', zoom ? 3 : 5, !zoom && `Cumbre ${Math.round(CUMBRE.y)} m`);
   MP?.mapa(pto); // amigos de la sala
   let [px, py] = zoom ? [W / 2, W / 2] : aMapa(yo.x, yo.z, W); const dir = E.modo === 'avion' ? fwd : new THREE.Vector3(Math.sin(J.yaw), 0, Math.cos(J.yaw)), a = Math.atan2(dir.x, -dir.z);
@@ -1797,9 +1799,9 @@ function dibujarMapa(cv, zoom) {
 }
 function pintarMapaGrande() {
   dibujarMapa($('#mapa-grande'), false);
-  const S = ECO.estado, rk = ECO.ranking(), max = Math.max(1, rk[0].riqueza);
+  const S = ECO.estado, rk = ECO.ranking(), max = Math.max(1, rk[0].riqueza), nCam = S.caravanas.filter(c => c.v).length, nArr = S.caravanas.length - nCam;
   $('#mapa-eco').innerHTML = `<section><h3>Riqueza de los pueblos</h3><ol>${rk.map(p => `<li><span>${p.nombre}</span><b>${fmt(p.riqueza)}</b><i><b style="width:${(p.riqueza / max * 100).toFixed(1)}%"></b></i><small>${p.nivel}${p.tendencia > 1 ? ' · creciendo' : p.tendencia < -1 ? ' · en baja' : ''}</small></li>`).join('')}</ol></section>
-    <section><h3>Caminos y comercio</h3><ul class="noticias"><li>🐴 ${S.caravanas.length ? `${S.caravanas.length} caravana${S.caravanas.length > 1 ? 's' : ''} de arrieros en camino (puntos marrones)` : 'Ninguna caravana en camino ahora'}</li>${S.carga.length ? `<li>📦 Tus fletes van a los pueblos marcados en dorado</li>` : ''}${S.noticias.slice(0, 5).map(n => `<li>${n.txt}</li>`).join('')}</ul></section>`;
+    <section><h3>Caminos y comercio</h3><ul class="noticias"><li>🐴 ${nArr ? `${nArr} caravana${nArr > 1 ? 's' : ''} de arrieros en camino (puntos marrones)` : 'Ninguna caravana de arrieros en camino ahora'}</li><li>🚚 ${nCam > 1 ? `${nCam} camiones y tráileres de carga en la carretera` : nCam ? 'Un camión de carga en la carretera' : 'Ningún camión de carga en la carretera ahora'}${nCam ? ' (puntos celestes)' : ''}</li>${S.carga.length ? `<li>📦 Tus fletes van a los pueblos marcados en dorado</li>` : ''}${S.noticias.slice(0, 5).map(n => `<li>${n.txt}</li>`).join('')}</ul></section>`;
 }
 
 /* ───────────── HUD ───────────── */
@@ -2055,7 +2057,7 @@ function pasoJugador(dt) {
   }
   // indicaciones
   const c = J.burro ? null : cercano(); if (TACTIL) { const t = J.burro ? 'Bajar' : c?.tipo === 'avion' || c?.tipo === 'raptor' ? 'Subir' : c?.tipo === 'burro' || c?.tipo === 'moto' ? 'Montar' : c?.tipo === 'tigre' ? 'Acariciar' : c?.tipo === 'mercado' ? 'Mercado' : c ? 'Hablar' : 'Usar'; const bu = $('#tactil .a-pie [data-k=usar] span'); if (bu.textContent !== t) bu.textContent = t; }
-  if (c?.tipo === 'raptor') aviso((TACTIL ? 'Toca «Subir»' : 'E') + ' · manejar la Ford Raptor'); else if (c?.tipo === 'tigre') aviso((TACTIL ? 'Toca «Acariciar»' : 'E') + ' · acariciar a Socio'); else if (c?.tipo === 'moto') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · subir a la ' + c.m.M.nombre); else if (c?.tipo === 'burro') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · montar el burro'); else if (c?.tipo === 'avion') aviso(TACTIL ? 'Toca «Subir» para entrar a la avioneta' : 'Presiona E para subir a la avioneta'); else if (c) aviso((TACTIL ? 'Toca «Usar»' : 'E') + ' · ' + (c.tipo === 'tienda' ? c.t.nombre : c.tipo === 'mercado' ? 'Mercado de ' + c.m.nombre + ' · comprar, vender y fletes' : c.n.nombre + (c.n.comercio ? ' · comercia' : ''))); else if (!$('#aviso').dataset.fijo) $('#aviso').hidden = true;
+  if (c?.tipo === 'raptor') aviso((TACTIL ? 'Toca «Subir»' : 'E') + ' · manejar la Ford Raptor'); else if (c?.tipo === 'tigre') aviso((TACTIL ? 'Toca «Acariciar»' : 'E') + ' · acariciar a Socio'); else if (c?.tipo === 'moto') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · subir a la ' + c.m.M.nombre); else if (c?.tipo === 'burro') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · montar el burro'); else if (c?.tipo === 'avion') aviso(TACTIL ? 'Toca «Subir» para entrar a la avioneta' : 'Presiona E para subir a la avioneta'); else if (c) aviso((TACTIL ? 'Toca «Usar»' : 'E') + ' · ' + (c.tipo === 'tienda' ? c.t.nombre : c.tipo === 'mercado' ? 'Mercado de ' + c.m.nombre + ' · comprar, vender y fletes' : c.tipo === 'caminante' ? 'hablar con ' + c.a.nombre : c.n.nombre + (c.n.comercio ? ' · comercia' : ''))); else if (!$('#aviso').dataset.fijo) $('#aviso').hidden = true;
 }
 
 let fundiendo = 0;
@@ -2251,7 +2253,7 @@ function cuadro(ahora) {
   if (jugando && !panelAbierto() && !modoFoto) {
     E.hora = (E.hora + dt / 60) % 24; // 1 día = 24 minutos reales
     if (E.modo === 'pie') pasoJugador(dt); else pasoAvion(dt);
-    npcs(dt); motosLOD(); pasoTigre(dt); pasoAudio(); ECO.paso(dt); caravanas(dt);
+    npcs(dt); motosLOD(); pasoTigre(dt); pasoAudio(); ECO.paso(dt); caravanas(dt); trafico(dt);
     tAcum += dt; if (tAcum > .25) { tAcum = 0; actualizarHUD(); dibujarMapa($('#minimapa'), true); cielos(); }
     tGuardar += dt; if (tGuardar > 30) guardarAhora(); // autoguardado cada 30 s
   } else if (!jugando && $('#inicio').hidden === false) {
@@ -2394,7 +2396,7 @@ const CARAVANAS_G = [];
   semilla = s0;
 }
 function caravanas() {
-  const lista = ECO.estado.caravanas, cp = camara.position;
+  const lista = ECO.estado.caravanas.filter(c => !c.v), cp = camara.position;
   CARAVANAS_G.forEach((v, i) => {
     const c = lista[i]; if (!c) { v.g.visible = false; return; }
     const p = ECO.posCaravana(c), d2 = (p.x - cp.x) ** 2 + (p.z - cp.z) ** 2; if (d2 > 450 * 450) { v.g.visible = false; return; }
@@ -2403,6 +2405,132 @@ function caravanas() {
     for (const m of v.miembros) { const z = m.position.z; m.position.y = altura(p.x + ux * z, p.z + uz * z) - y0; } // cada uno pisa su propio suelo
     const cerca = d2 < 90 * 90; if (cerca) { animarPasos(v.arriero, tiempo + i * 1.7, 1); v.burros.forEach((b, k) => b.position.y += Math.abs(Math.sin(tiempo * 4.5 + k * 1.3 + i)) * .07); }
   });
+}
+/* ───────────── carreteras con vida: gente caminando, camiones de carga y tráileres ─────────────
+   Solo existen cerca de ti: aparecen en las vías a tu alrededor y desaparecen cuando te alejas.
+   Los camiones van por las carreteras de la montaña llevando la carga de los pueblos (mundo/economia.js). */
+const VIAS = CAMINOS.LINEAS.map(L => { const p = L.p, n = p.length / 2, acum = [0];
+  for (let k = 1; k < n; k++) acum.push(acum[k - 1] + Math.hypot(p[2 * k] - p[2 * k - 2], p[2 * k + 1] - p[2 * k - 1]));
+  return { t: L.t, p, n, acum, largo: acum[n - 1], uniones: [[], []] }; }).filter(v => v.largo > 40);
+for (const v of VIAS) for (const e of [0, 1]) { const ex = v.p[e ? 2 * v.n - 2 : 0], ez = v.p[e ? 2 * v.n - 1 : 1]; // qué vías se tocan en cada punta
+  for (const w of VIAS) { if (w === v) continue; for (const f of [0, 1]) if (Math.hypot(w.p[f ? 2 * w.n - 2 : 0] - ex, w.p[f ? 2 * w.n - 1 : 1] - ez) < 15) v.uniones[e].push([w, f]); } }
+const MUESTRAS = new Map(), CELDA_V = 250; // puntos cada 25 m para elegir dónde aparecer
+for (const v of VIAS) for (let s = 10; s < v.largo - 10; s += 25) { const p = enVia(v, s), k = Math.floor(p.x / CELDA_V) + ',' + Math.floor(p.z / CELDA_V); (MUESTRAS.get(k) || MUESTRAS.set(k, []).get(k)).push([v, s, p.x, p.z]); }
+function enVia(v, s) {
+  s = clamp(s, 0, v.largo); let lo = 0, hi = v.n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (v.acum[m] <= s) lo = m; else hi = m; }
+  const p = v.p, t = (s - v.acum[lo]) / Math.max(.001, v.acum[hi] - v.acum[lo]), ax = p[2 * lo], az = p[2 * lo + 1], bx = p[2 * hi], bz = p[2 * hi + 1], L = Math.hypot(bx - ax, bz - az) || 1;
+  return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, dx: (bx - ax) / L, dz: (bz - az) / L };
+}
+// punto en el carril: a la derecha según el sentido de marcha
+function carril(a, ds = 0) { const p = enVia(a.v, a.s + a.dir * ds), fx = p.dx * a.dir, fz = p.dz * a.dir, x = p.x - fz * a.lado, z = p.z + fx * a.lado; return { x, z, fx, fz, y: sueloEn(x, z, altura(x, z) + 3) }; }
+function avanzar(a, d) {
+  a.s += a.dir * d; if (a.s >= 0 && a.s <= a.v.largo) return;
+  const fin = a.s > a.v.largo ? 1 : 0, op = a.v.uniones[fin].filter(([w]) => a.tipos.includes(w.t));
+  if (!op.length) { a.dir = -a.dir; a.s = clamp(a.s, 0, a.v.largo); return; } // calle sin salida: da la vuelta
+  const [w, f] = op[Math.floor(Math.random() * op.length)]; a.v = w; a.dir = f ? -1 : 1; a.s = f ? w.largo : 0;
+}
+function aparecer(a, rmin, rmax) {
+  const yo = E.modo === 'avion' ? avion.position : J.pos, c0 = Math.floor(yo.x / CELDA_V), r0 = Math.floor(yo.z / CELDA_V), R = Math.ceil(rmax / CELDA_V), op = [];
+  for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) for (const m of MUESTRAS.get((c0 + i) + ',' + (r0 + j)) || []) { const d = Math.hypot(m[2] - yo.x, m[3] - yo.z); if (d > rmin && d < rmax && a.tipos.includes(m[0].t)) op.push(m); }
+  if (!op.length) return false; const m = op[Math.floor(Math.random() * op.length)];
+  a.v = m[0]; a.s = m[1]; a.dir = Math.random() < .5 ? 1 : -1; a.activo = true; return true;
+}
+const ANCHO_VIA = v => CAMINOS.ANCHO[v.t] || 4;
+const NIVEL_TRAF = BAJA ? [8, 3] : MOVIL ? [12, 4] : [18, 6];
+const CAMINANTES = [], CAMIONES = [];
+{
+  const s0 = semilla; semilla = 52021;
+  const NOMBRES_C = ['Don Julio', 'Doña Petronila', 'Don Segundo', 'Doña Eulalia', 'Don Marcial', 'Doña Felícita', 'Don Abel', 'Doña Gregoria', 'Don Hipólito', 'Doña Santos', 'Don Wilmer', 'Doña Rosaura', 'Don Isidro', 'Doña Melchora', 'Don Pascual', 'Doña Sabina', 'Don Celestino', 'Doña Edelmira'];
+  for (let i = 0; i < NIVEL_TRAF[0]; i++) {
+    const mujer = i % 2 === 1, o = persona({ mujer, poncho: [0x8a2a24, 0x2a4a7a, 0x6a4a2a, 0x3a5a3a, 0x7a3a6a][i % 5], falda: [0x3a6aa8, 0x8a2a50, 0x2a6a4a][i % 3], saco: i % 3 === 0 });
+    o.visible = false; escena.add(o); CAMINANTES.push({ o, nombre: NOMBRES_C[i % NOMBRES_C.length], mujer, tipos: [0, 1, 2, 3, 4, 5], lado: 0, vel: 1.1 + (i % 4) * .12, activo: false, pausa: 0 });
+  }
+  const COLORES = [0xb8432f, 0x2f6a8a, 0xe0b23a, 0x3f7a3a, 0xeeeeee, 0x8a3a6a];
+  const rueda = (g, x, y, z) => { const r = cil(.5, .5, .38, 0x1b1b1b, 12); r.rotation.z = Math.PI / 2; r.position.set(x, y, z); g.add(r); const l = cil(.24, .24, .4, 0x9a9a9a, 8); l.rotation.z = Math.PI / 2; l.position.set(x, y, z); g.add(l); };
+  const cabina = (g, color, z0) => { // cabina con parabrisas, faros y parachoques; mira hacia +z
+    const c = caja(2.4, 1.9, 2.1, color); c.position.set(0, 1.85, z0); const tech = caja(2.3, .3, 1.7, color); tech.position.set(0, 2.95, z0 - .15);
+    const vid = caja(2.1, .85, .06, 0x1c2733); vid.position.set(0, 2.3, z0 + 1.06); const lat = caja(2.42, .7, 1, 0x1c2733); lat.position.set(0, 2.3, z0 + .2);
+    const para = caja(2.5, .3, .25, 0x3a3a3a); para.position.set(0, .85, z0 + 1.12); g.add(c, tech, vid, lat, para);
+    for (const s of [-1, 1]) { const f = caja(.35, .22, .05, 0xfff4c8); f.position.set(s * .85, 1.2, z0 + 1.08); g.add(f); }
+  };
+  for (let i = 0; i < NIVEL_TRAF[1]; i++) {
+    const tipo = i % 3 === 2 ? 'trailer' : 'camion', color = COLORES[i % COLORES.length], g = new THREE.Group(); let remolque = null, largo;
+    const chasis = caja(2.2, .35, tipo === 'trailer' ? 5.6 : 7.4, 0x2a2a2a); chasis.position.set(0, .85, tipo === 'trailer' ? -.6 : -1.4); g.add(chasis);
+    cabina(g, color, 1.4);
+    if (tipo === 'camion') { // carro de carga con baranda de madera y sacos
+      const piso = cajaT(2.5, .15, 5.2, TX.madera, 0xffffff, 1.5); piso.position.set(0, 1.15, -2.3); g.add(piso);
+      for (const [w, d, x, z] of [[.12, 5.2, -1.2, -2.3], [.12, 5.2, 1.2, -2.3], [2.5, .12, 0, -4.85], [2.5, .12, 0, .3]]) { const b = cajaT(w, 1.1, d, TX.madera, 0xd8c8a8, 1.5); b.position.set(x, 1.75, z); g.add(b); }
+      for (let k = 0; k < 9; k++) { const sa = cil(.32, .36, .7, [0xb59a6a, 0xa88a5a, 0xc8b08a][k % 3], 7); sa.rotation.z = Math.PI / 2; sa.position.set(-.7 + (k % 3) * .7, 1.6 + Math.floor(k / 6) * .55, -.6 - Math.floor(k / 3) % 2 * 1.6 - (k >= 6 ? 1.6 : 0)); g.add(sa); }
+      for (const z of [1.6, -2.4, -3.8]) for (const s of [-1, 1]) rueda(g, s * 1.15, .5, z);
+      largo = 8.5;
+    } else { // tractor + remolque (contenedor)
+      for (const z of [1.6, -1.6, -2.8]) for (const s of [-1, 1]) rueda(g, s * 1.15, .5, z);
+      const quinta = cil(.6, .6, .15, 0x444444, 10); quinta.position.set(0, 1.1, -2.2); g.add(quinta);
+      remolque = new THREE.Group(); const cont = cajaT(2.5, 2.7, 11, TX.calamina, [0xc8c8c8, 0x8a4a2a, 0x3a6a8a][i % 3], 2); cont.position.set(0, 2.55, -5.5);
+      const banda = caja(2.52, .35, 11.02, color); banda.position.set(0, 1.4, -5.5); remolque.add(cont, banda);
+      for (const z of [-8.6, -9.9]) for (const s of [-1, 1]) rueda(remolque, s * 1.15, .5, z);
+      const marca = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.1), new THREE.MeshBasicMaterial({ map: cartel('Transportes Lalaquiz', 768, 136, '#1a1a1a', '#f4e7c8') }));
+      for (const s of [-1, 1]) { const m = marca.clone(); m.rotation.y = s * Math.PI / 2; m.position.set(s * 1.27, 2.7, -5.5); remolque.add(m); }
+      remolque.traverse(o => o.castShadow = true); remolque.visible = false; escena.add(remolque); largo = 15;
+    }
+    const etiqueta = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false })); etiqueta.scale.set(7, 1.05, 1); etiqueta.position.y = 4.6; etiqueta.visible = false; g.add(etiqueta);
+    g.traverse(o => o.castShadow = true); g.rotation.order = 'YXZ'; g.visible = false; escena.add(g);
+    CAMIONES.push({ g, remolque, tipo, largo, etiqueta, texto: '', tipos: [0, 1, 2], lado: 1.5, vel: 0, velMax: tipo === 'trailer' ? 8 : 10, activo: false, carga: null });
+  }
+  semilla = s0;
+}
+// qué carga lleva cada camión que ves: los de la economía de los pueblos
+function textoCarga(k, tipo) { // cada camión que ves lleva la carga de uno de la economía, del mismo tipo
+  const lista = ECO.estado.caravanas.filter(c => c.v === tipo), n = CAMIONES.slice(0, k).filter(o => o.tipo === tipo).length, c = lista[n];
+  if (!c) return (tipo === 'trailer' ? 'Tráiler' : 'Camión') + (k % 2 ? ' · vacío, de regreso' : ' · buscando carga');
+  return `${ITEMS[c.item].i} ${nombreBien(c.item, c.q)} · ${c.de} → ${c.a}`;
+}
+let tTrafico = 0;
+function trafico(dt) {
+  const cp = camara.position, yo = E.modo === 'avion' ? avion.position : J.pos, aPie = E.modo === 'pie' && !J.moto && !J.carro;
+  tTrafico += dt; const nuevo = tTrafico > .5; if (nuevo) tTrafico = 0; // aparecer cada medio segundo como mucho
+  for (const a of CAMINANTES) {
+    if (!a.activo || Math.hypot(a.o.position.x - yo.x, a.o.position.z - yo.z) > 380) { a.o.visible = false; a.activo = false; if (nuevo && aparecer(a, 60, 300)) { a.lado = ANCHO_VIA(a.v) / 2 - .5; } else continue; }
+    const cerca = Math.hypot(J.pos.x - a.o.position.x, J.pos.z - a.o.position.z);
+    if (a.pausa > 0) { a.pausa -= dt; a.o.lookAt(J.pos.x, a.o.position.y, J.pos.z); animarPasos(a.o, 0, 0); a.o.visible = true; continue; }
+    if (!(aPie && cerca < 2.4)) avanzar(a, a.vel * dt);
+    const p = carril(a); a.o.position.set(p.x, p.y, p.z); a.o.rotation.y = Math.atan2(p.fx, p.fz);
+    const dc = (p.x - cp.x) ** 2 + (p.z - cp.z) ** 2; a.o.visible = dc < 300 * 300; if (dc < 70 * 70) animarPasos(a.o, tiempo * 1.1 + a.vel * 7, 1);
+  }
+  CAMIONES.forEach((c, k) => {
+    if (!c.activo || Math.hypot(c.g.position.x - yo.x, c.g.position.z - yo.z) > 750) { c.g.visible = false; if (c.remolque) c.remolque.visible = false; c.activo = false; if (nuevo && aparecer(c, 220, 600)) { c.vel = c.velMax * .7; c.texto = ''; } else return; }
+    // frena si estás adelante en su carril
+    const p0 = carril(c), dx = J.pos.x - p0.x, dz = J.pos.z - p0.z, adel = dx * p0.fx + dz * p0.fz, lat = Math.abs(dx * p0.fz - dz * p0.fx);
+    const obst = E.modo === 'pie' && adel > 0 && adel < 16 && lat < 3.2, cuesta = clamp((carril(c, 6).y - p0.y) / 6, -.3, .3);
+    c.vel = lerp(c.vel, obst ? 0 : c.velMax * (1 - Math.max(0, cuesta) * 1.6), 1 - Math.exp(-dt * (obst ? 4 : .8)));
+    avanzar(c, c.vel * dt);
+    const fr = carril(c, 2.2), at = carril(c, -3.2), g = c.g; // dos puntos del carril: la cabina sigue la curva y la pendiente
+    g.position.set((fr.x + at.x) / 2, (fr.y + at.y) / 2, (fr.z + at.z) / 2); g.rotation.y = Math.atan2(fr.x - at.x, fr.z - at.z); g.rotation.x = -Math.atan2(fr.y - at.y, 5.4);
+    const dc = (g.position.x - cp.x) ** 2 + (g.position.z - cp.z) ** 2; g.visible = dc < 550 * 550;
+    if (c.remolque) { const r1 = carril(c, -2.4), r2 = carril(c, -12.4), R = c.remolque; R.position.set(r1.x, r1.y, r1.z); R.rotation.order = 'YXZ'; R.rotation.y = Math.atan2(r1.x - r2.x, r1.z - r2.z); R.rotation.x = -Math.atan2(r1.y - r2.y, 10); R.visible = g.visible; }
+    // empuja al jugador si se le cruza (no lo atraviesa)
+    if (aPie && Math.hypot(J.pos.x - g.position.x, J.pos.z - g.position.z) < c.largo) {
+      const ux = Math.sin(g.rotation.y), uz = Math.cos(g.rotation.y), ex = J.pos.x - g.position.x, ez = J.pos.z - g.position.z, u = ex * ux + ez * uz, w = ex * uz - ez * ux, med = c.remolque ? -5 : -1.4, mitadL = c.remolque ? 9 : 4.6;
+      if (Math.abs(u - med) < mitadL && Math.abs(w) < 1.6) { const sal = (w >= 0 ? 1.6 : -1.6) - w; J.pos.x += uz * sal; J.pos.z -= ux * sal; }
+    }
+    const t = textoCarga(k, c.tipo); if (t !== c.texto) { c.texto = t; c.etiqueta.material.map?.dispose();
+      const cv = document.createElement('canvas'), g2 = cv.getContext('2d'), fuente = '700 64px Overlock, sans-serif'; g2.font = fuente; cv.width = Math.ceil(g2.measureText(t).width) + 48; cv.height = 104; // el letrero mide lo que su texto
+      g2.font = fuente; g2.fillStyle = 'rgba(10,10,10,0.62)'; g2.fillRect(0, 0, cv.width, cv.height); g2.fillStyle = '#f4f4f2'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(t, cv.width / 2, cv.height / 2 + 3);
+      const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; c.etiqueta.material.map = tx; c.etiqueta.scale.set(cv.width / cv.height * 1.3, 1.3, 1); c.etiqueta.material.needsUpdate = true; }
+    c.etiqueta.visible = dc < 45 * 45;
+  });
+}
+// lo que cuenta la gente que camina: chismes de precios y de la carretera
+function charlaCaminante(a) {
+  a.pausa = 4; const rk = ECO.ranking(), p = rk[Math.floor(Math.random() * rk.length)], id = p.nec[Math.floor(Math.random() * p.nec.length)];
+  const camion = ECO.estado.caravanas.find(c => c.v);
+  const frases = [
+    id ? `Dicen que en ${p.nombre} anda escaso ${ITEMS[id].n.toLowerCase().replace(' (6)', '')}: ahí lo pagan bien.` : null,
+    camion ? `Ahorita pasó ${camion.v === 'trailer' ? 'un tráiler' : 'un camión'} de ${camion.de} cargado con ${nombreBien(camion.item, camion.q)} rumbo a ${camion.a}.` : null,
+    `${rk[0].nombre} está cada vez más ${rk[0].nivel === 'Rico' ? 'rico' : 'próspero'}, con tanto comercio.`,
+    LINEAS[Math.floor(Math.random() * LINEAS.length)],
+  ].filter(Boolean);
+  aviso(`${a.nombre}: «${frases[Math.floor(Math.random() * frases.length)]}»`, 5200); $('#aviso').dataset.fijo = '1'; setTimeout(() => delete $('#aviso').dataset.fijo, 5200);
 }
 /* humo de fogones: las casas más grandes del pueblo y la finca echan humo (una sola llamada de dibujo) */
 HUMO = (() => {
@@ -2475,4 +2603,4 @@ function irA(x, y, z) { // aparecer junto a un amigo
 import('./multiplayer.js').then(m => { MP = m.iniciarMultijugador({ THREE, escena, estado: estadoRed, irA, aviso, entrar: () => btn.click(), enJuego: () => jugando }); }).catch(e => console.warn('Multijugador no disponible', e));
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
-window.__juego = { bajar, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
+window.__juego = { bajar, CAMINANTES, CAMIONES, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };

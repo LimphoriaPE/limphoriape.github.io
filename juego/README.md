@@ -137,3 +137,9 @@ Se juega en https://limphoriape.github.io/juego/
 - **Mercado en cada caserío** (puesto con toldo junto a la plaza): compra barato donde se produce y vende caro donde escasea. Lo que puedes cargar depende de cómo viajas: 25 kg a pie, 45 con tu moto, 70 con un burro, 250 con la avioneta y 700 con la camioneta (estacionada cerca del mercado). Se anotan los precios que viste en cada pueblo y te sugiere dónde pagaban más.
 - **Fletes**: los pueblos buscan quién les lleve carga a otro pueblo por un pago y con plazo (en horas del juego; tarde pagan la mitad). El pueblo de destino brilla en dorado en el mapa. Dos encargos nuevos: entregar un flete a tiempo y ganar S/ 50 comerciando.
 - El mapa grande muestra la riqueza de cada pueblo y lo que se cuenta en los caminos. Todo se guarda en la partida (`E.eco`). Los puestos usan su propia semilla: el resto del mundo queda igual.
+
+## Versión 4.3: carreteras con vida
+
+- **Gente caminando** por el borde de los caminos (8 a 18 según la calidad), con nombre propio. Si te acercas se detienen y puedes **hablarles** («Usar»): cuentan chismes del comercio («en tal pueblo anda escaso el arroz», «ahorita pasó un tráiler…»).
+- **Camiones de carga y tráileres** suben y bajan por las carreteras de la montaña, por su carril derecho, frenan en las cuestas y si te pones delante; no te atraviesan. Llevan la carga de verdad de la economía: los pueblos grandes despachan camiones (900 kg) y tráileres (2400 kg) que se ven con su letrero de carga y como puntos celestes en el mapa.
+- Solo existen cerca de ti (aparecen y desaparecen a lo lejos) para no cansar el celular. Usan su propia semilla: el mundo queda igual.

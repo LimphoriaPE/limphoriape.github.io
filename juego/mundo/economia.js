@@ -7,6 +7,9 @@
 const VEL_ARRIERO = 2.6;        // m/s de una caravana de burros
 const MAX_CARAVANAS = 8;
 const COSTO_KM = 4;             // lo que le cuesta a una caravana cada km (comida, pasto, jornal)
+// por carretera: camiones de carga y tráileres llevan mucho más, más rápido, pero solo entre pueblos con carretera
+const CARGA = { camion: { kg: 900, vel: 9, km: 9, nombre: 'un camión de carga' }, trailer: { kg: 2400, vel: 8, km: 16, nombre: 'un tráiler' } };
+const MAX_CAMIONES = 5;
 export const NIVELES = [[0, 'Humilde'], [600, 'En crecimiento'], [1800, 'Próspero'], [4500, 'Rico']];
 
 // qué produce y qué necesita cada pueblo (lo de afuera —arroz, gaseosa, velas— entra por El Papayo)
@@ -112,12 +115,22 @@ export function crearEconomia({ ITEMS, lugares }) {
     }
     // los arrieros salen a vender lo que sobra
     for (const p of P) {
-      if (S.caravanas.length >= MAX_CARAVANAS) break;
-      if (S.caravanas.some(c => c.de === p.nombre) || azar() > .3) continue;
+      if (S.caravanas.filter(c => !c.v).length >= MAX_CARAVANAS) break;
+      if (S.caravanas.some(c => c.de === p.nombre && !c.v) || azar() > .3) continue;
       const mejor = mejorNegocio(p); if (!mejor) continue;
       const { id, a, q } = mejor; est(p).stock[id] -= q;
       S.caravanas.push({ de: p.nombre, a: a.nombre, item: id, q, prog: 0, dist: dist(p, a) });
       noticia(`Sale de ${p.nombre} una caravana con ${cant(id, q)} hacia ${a.nombre}`);
+    }
+    // camiones y tráileres: los pueblos grandes despachan carga pesada por carretera
+    for (const p of P) {
+      if (p.tipo === 'hamlet' || S.caravanas.filter(c => c.v).length >= MAX_CAMIONES) continue;
+      if (S.caravanas.some(c => c.de === p.nombre && c.v) || azar() > (p.tipo === 'pueblo' ? .35 : .15)) continue;
+      const v = p.tipo === 'pueblo' && azar() < .5 ? 'trailer' : 'camion', T = CARGA[v];
+      const mejor = mejorNegocio(p, T.kg, T.km, 40); if (!mejor) continue;
+      const { id, a, q } = mejor; est(p).stock[id] -= q;
+      S.caravanas.push({ v, de: p.nombre, a: a.nombre, item: id, q, prog: 0, dist: dist(p, a) * 1.35 }); // la carretera da vueltas
+      noticia(`Sale de ${p.nombre} ${T.nombre} con ${cant(id, q)} hacia ${a.nombre}`);
     }
     // fletes: los pueblos buscan quién les lleve carga
     for (const p of P) {
@@ -126,17 +139,17 @@ export function crearEconomia({ ITEMS, lugares }) {
     }
   }
 
-  function mejorNegocio(p) {
-    let mejor = null, gan = 15;
+  function mejorNegocio(p, kgMax = 120, costoKm = COSTO_KM, minGan = 15) {
+    let mejor = null, gan = minGan;
     for (const id of p.prod) {
       const sobra = Math.floor(est(p).stock[id] - eq(p, id) * .6); if (sobra < 4) continue;
       const pOrig = precio(p, id);
       for (const a of P) {
         if (a === p) continue;
         const pDest = precio(a, id), km = dist(p, a) / 1000;
-        const q = Math.min(Math.floor(120 / ITEMS[id].kg), sobra, Math.floor(est(a).riqueza * .5 / pDest));
+        const q = Math.min(Math.floor(kgMax / ITEMS[id].kg), sobra, Math.floor(est(a).riqueza * .5 / pDest));
         if (q < 4) continue;
-        const g = (pDest * .92 - pOrig) * q - km * COSTO_KM;
+        const g = (pDest * .92 - pOrig) * q - km * costoKm;
         if (g > gan) { gan = g; mejor = { id, a, q }; }
       }
     }
@@ -159,7 +172,7 @@ export function crearEconomia({ ITEMS, lugares }) {
     if (!S) return;
     acum += dt / 60; while (acum >= 1) { acum -= 1; hora(); } // 1 hora del juego por minuto real
     for (let i = S.caravanas.length - 1; i >= 0; i--) {
-      const c = S.caravanas[i]; c.prog += VEL_ARRIERO * dt;
+      const c = S.caravanas[i]; c.prog += (c.v ? CARGA[c.v].vel : VEL_ARRIERO) * dt;
       if (c.prog >= c.dist) { S.caravanas.splice(i, 1); llegar(c); }
     }
   }
@@ -167,7 +180,7 @@ export function crearEconomia({ ITEMS, lugares }) {
     const de = porNombre.get(c.de), a = porNombre.get(c.a), ea = est(a), ed = est(de);
     const pago = Math.min(ea.riqueza * .6, c.q * precio(a, c.item) * .92);
     ea.stock[c.item] = Math.min(ea.stock[c.item] + c.q, eq(a, c.item) * 3); ea.riqueza -= pago; ed.riqueza += pago;
-    noticia(`Llegó a ${a.nombre} la caravana de ${de.nombre}: vendió ${cant(c.item, c.q)} por S/ ${Math.round(pago)}`);
+    noticia(`Llegó a ${a.nombre} ${c.v ? (c.v === 'trailer' ? 'el tráiler' : 'el camión') : 'la caravana'} de ${de.nombre}: vendió ${cant(c.item, c.q)} por S/ ${Math.round(pago)}`);
   }
   // posición de una caravana (para dibujarla en el mundo y en el mapa)
   function posCaravana(c) { const de = porNombre.get(c.de), a = porNombre.get(c.a), k = clamp(c.prog / c.dist, 0, 1); return { x: de.x + (a.x - de.x) * k, z: de.z + (a.z - de.z) * k, dx: a.x - de.x, dz: a.z - de.z }; }
