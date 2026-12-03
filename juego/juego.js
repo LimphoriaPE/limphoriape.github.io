@@ -18,7 +18,7 @@ import { crearCaminos, mascaraCaminos } from './mundo/caminos.js';
 import { crearPeces } from './fauna/peces.js';
 import { crearMoto, motorMoto, DATOS_MOTO } from './mundo/motos.js';
 import { crearTigre, ronronear } from './fauna/tigre.js';
-import { crearRaptor, motorRaptor } from './mundo/camioneta.js';
+import { crearRaptor, motorRaptor, entornoVehiculos, luzEntorno } from './mundo/camioneta.js';
 
 const $ = s => document.querySelector(s);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -1110,17 +1110,18 @@ const MOTOS = [];
 const TIGRE = (() => { const g = crearTigre(), [x, z] = enFinca(2.5, 3); g.position.set(x, sueloEn(x, z, altura(x, z) + 2), z); g.rotation.y = -PISTA.ang; escena.add(g);
   return { g, ...g.userData, casa: new THREE.Vector3(x, 0, z), dest: new THREE.Vector3(x, 0, z), espera: 3, fase: 0, sentado: 0, juega: 0, v: 0 }; })();
 
-// la Ford Raptor de la finca, estacionada al costado del patio. Su caja de choque vive en COLISION y se mueve con ella
+// la pickup de la finca, estacionada al costado del patio. Su caja de choque vive en COLISION y se mueve con ella
 const enCaja = (c, x, z, m = 0) => { const dx = x - c.x, dz = z - c.z, u = dx * c.c - dz * c.s, w = dx * c.s + dz * c.c; return Math.abs(u) < c.w + m && Math.abs(w) < c.d + m; };
 const RAP = (() => {
-  const g = crearRaptor(); escena.add(g);
-  const col = { x: 0, z: 0, w: 1.22, d: 3.35, c: 1, s: 0, carro: true }; COLISION.push(col);
+  const g = crearRaptor(); escena.add(g); entornoVehiculos(renderer)?.catch?.(() => {});
+  const D = g.userData.D; // medidas reales de la camioneta (metros), salen de DIM en camioneta.js
+  const col = { x: 0, z: 0, w: D.medioAncho, d: D.medioLargo, c: 1, s: 0, carro: true }; COLISION.push(col);
   const r = { g, ...g.userData, col, v: 0, vy: 0, y: 0, yaw: 0, dir: 0, pitch: 0, roll: 0, suelo: true, montada: false };
-  r.actualizarCol = () => { col.x = g.position.x; col.z = g.position.z; col.c = Math.cos(r.yaw); col.s = Math.sin(r.yaw); };
+  r.actualizarCol = () => { col.x = g.position.x + Math.sin(r.yaw) * D.centroZ; col.z = g.position.z + Math.cos(r.yaw) * D.centroZ; col.c = Math.cos(r.yaw); col.s = Math.sin(r.yaw); };
   // ¿cabe aquí? (sin paredes, agua, piscina ni motos bajo la carrocería)
   r.cabe = (x, z, yaw, yRef, holg = .35) => { const fx = Math.sin(yaw), fz = Math.cos(yaw), lx = Math.cos(yaw), lz = -Math.sin(yaw);
     if (pendiente(x, z) > .42) return false;
-    for (const s of [-3.1, -1.55, 0, 1.55, 3.1]) for (const l of [-1.1, 0, 1.1]) { const px = x + fx * s + lx * l, pz = z + fz * s + lz * l;
+    for (const s of [D.Z_R + .1, D.centroZ - 1.4, D.centroZ, D.centroZ + 1.4, D.Z_F - .1]) for (const l of [-D.medioAncho, 0, D.medioAncho]) { const px = x + fx * s + lx * l, pz = z + fz * s + lz * l;
       if (PISCINA?.dentro(px, pz, 1) || AGUA.aguaEn(px, pz).superficieY - sueloEn(px, pz, yRef) > .3) return false;
       if (COLISION.some(c => c !== col && enCaja(c, px, pz, holg) && !(c.top !== undefined && yRef - 1.5 > c.top - .2))) return false;
       if (MOTOS.some(m => !m.montada && Math.hypot(m.g.position.x - px, m.g.position.z - pz) < 1.3)) return false; }
@@ -1128,9 +1129,11 @@ const RAP = (() => {
   r.aparcar = (x, z, yaw, yRef) => { r.yaw = yaw; r.y = sueloEn(x, z, yRef); r.v = r.vy = 0; r.dir = 0; g.position.set(x, r.y, z); r.posar(1); r.actualizarCol(); g.visible = true; };
   // apoya las cuatro ruedas en el terreno: cabeceo y alabeo
   r.posar = k => { const x = g.position.x, z = g.position.z, fx = Math.sin(r.yaw), fz = Math.cos(r.yaw), lx = Math.cos(r.yaw), lz = -Math.sin(r.yaw), yR = r.y + 1.5;
-    const h = (a, b) => sueloEn(x + lx * a + fx * b, z + lz * a + fz * b, yR), fl = h(1.08, 2.05), fr = h(-1.08, 2.05), bl = h(1.08, -2.05), br = h(-1.08, -2.05);
-    r.hRuedas = (fl + fr + bl + br) / 4; r.pitch = lerp(r.pitch, Math.atan2((fl + fr - bl - br) / 2, 4.1), k); r.roll = lerp(r.roll, Math.atan2((fl + bl - fr - br) / 2, 2.16), k);
-    if (k === 1) { r.y = r.hRuedas; g.position.y = r.y; } g.rotation.set(-r.pitch, r.yaw, r.roll); };
+    const h = (a, b) => sueloEn(x + lx * a + fx * b, z + lz * a + fz * b, yR), hs = r.ruedas.map(w => h(w.x, w.z)), [fl, fr, bl, br] = hs;
+    r.hRuedas = (fl + fr + bl + br) / 4; r.pitch = lerp(r.pitch, Math.atan2((fl + fr - bl - br) / 2, D.ejes), k); r.roll = lerp(r.roll, Math.atan2((fl + bl - fr - br) / 2, D.via), k);
+    if (k === 1) { r.y = r.hRuedas; g.position.y = r.y; } g.rotation.set(-r.pitch, r.yaw, r.roll);
+    // suspensión: cada rueda baja o sube lo que el plano de la carrocería no alcanza (máx. 15 cm)
+    r.ruedas.forEach((w, i) => { const plano = r.y + w.z * Math.tan(r.pitch) + w.x * Math.tan(r.roll); w.piv.position.y = D.R + clamp(hs[i] - plano, -.15, .15); }); };
   const a = PISTA.ang, rotF = Math.PI - a;
   const sitios = [[-14, 7, rotF], [-14, 12, rotF], [14, 6, rotF], [-20, 2, rotF], [-9, -4, rotF], [9, -6, rotF], [-28, 10, rotF + Math.PI / 2]];
   let ok = null; for (const [u, v, rot] of sitios) { const [x, z] = enFinca(u, v); if (r.cabe(x, z, rot, altura(x, z) + 3, .6)) { ok = [x, z, rot]; break; } }
@@ -1430,7 +1433,7 @@ function pasoMoto(dt) {
 function motosLOD() { const cx = camara.position.x, cz = camara.position.z; for (const m of MOTOS) if (!m.montada) m.g.visible = (m.g.position.x - cx) ** 2 + (m.g.position.z - cz) ** 2 < 330 * 330;
   if (!RAP.montada) RAP.g.visible = (RAP.g.position.x - cx) ** 2 + (RAP.g.position.z - cz) ** 2 < 420 * 420; }
 
-/* ───────────── la Ford Raptor: subir, manejar y bajar (adentro se ve la cabina) ───────────── */
+/* ───────────── la pickup: subir, manejar y bajar (adentro se ve la cabina) ───────────── */
 let motorCam = null, velCarroTxt = -1;
 const qLocal = new THREE.Quaternion(), eLocal = new THREE.Euler();
 function poseCarro(on) { // sentado al timón: piernas adelante, brazos al volante
@@ -1439,11 +1442,11 @@ function poseCarro(on) { // sentado al timón: piernas adelante, brazos al volan
 function montarCarro(r) {
   if (J.moto) bajarMoto(true); if (J.burro) desmontar();
   J.carro = r; r.montada = true; J.agachado = false; r.v = r.vy = 0; r.suelo = true; r.g.visible = true;
-  r.cuerpo.add(jugador); jugador.position.set(.5, 1.1, -.34); jugador.rotation.set(0, 0, 0); jugador.scale.setScalar(.82); poseCarro(true); jugador.visible = !J.primera;
+  const D = r.D, esc = .78; r.cuerpo.add(jugador); jugador.position.set(D.asiento[0], D.asiento[1] - .8 * esc, D.asiento[2]); jugador.rotation.set(0, 0, 0); jugador.scale.setScalar(esc); poseCarro(true); r.espejos.visible = true; jugador.visible = !J.primera;
   camAng.yaw = r.yaw + Math.PI; camManual = 0;
   try { audio(); AU.ac.resume?.(); motorCam = motorRaptor(AU.ac, AU.maestro); } catch { motorCam = null; }
   $('#moto-nom').textContent = r.M.nombre; $('#moto-hud').hidden = false; etiquetasMoto(true); velCarroTxt = -1;
-  aviso(TACTIL ? 'Ford Raptor · joystick arriba acelera, abajo frena y retrocede · «Turbo» para correr · el ojo cambia a la vista de adentro' : 'Ford Raptor · W acelera · S frena y retrocede · A/D gira · Shift turbo · V vista de adentro · E bajar', 4800);
+  aviso(TACTIL ? RAP.M.nombre + ' · joystick arriba acelera, abajo frena y retrocede · «Turbo» para correr · el ojo cambia a la vista de adentro' : RAP.M.nombre + ' · W acelera · S frena y retrocede · A/D gira · Shift turbo · V vista de adentro · E bajar', 4800);
 }
 function bajarCarro(forzar = false) {
   const r = J.carro; if (!r) return;
@@ -1451,7 +1454,7 @@ function bajarCarro(forzar = false) {
   escena.add(jugador); poseCarro(false); jugador.scale.setScalar(1); jugador.rotation.set(0, r.yaw, 0);
   r.montada = false; J.carro = null; r.v = r.vy = 0; r.manos.forEach(m => m.visible = false); r.cuerpo.rotation.set(0, 0, 0);
   const gx = r.g.position.x, gz = r.g.position.z, fx = Math.sin(r.yaw), fz = Math.cos(r.yaw), lx = Math.cos(r.yaw), lz = -Math.sin(r.yaw);
-  let x = gx, z = gz; for (const [a, b] of [[2.1, .2], [-2.1, .2], [0, -4.3], [0, 4.4], [2.6, -2.5]]) { x = gx + lx * a + fx * b; z = gz + lz * a + fz * b; if (!COLISION.some(c => enCaja(c, x, z, .15))) break; }
+  const S = r.D.salida, zs = r.D.asiento[2]; let x = gx, z = gz; for (const [a, b] of [[S, zs], [-S, zs], [0, r.D.Z_R - .8], [0, r.D.Z_F + .8], [S + .5, r.D.Z_R + .5]]) { x = gx + lx * a + fx * b; z = gz + lz * a + fz * b; if (!COLISION.some(c => enCaja(c, x, z, .15))) break; }
   J.pos.set(x, sueloEn(x, z, r.y + 1.5), z); J.vel.set(0, 0, 0); J.yaw = r.yaw;
   if (camara.near !== .3) { camara.near = .3; camara.fov = 62; camara.updateProjectionMatrix(); }
   motorCam?.parar(); motorCam = null; $('#moto-hud').hidden = true; etiquetasMoto(false); $('#aviso').hidden = true; jugador.visible = !J.primera; r.actualizarCol();
@@ -1473,23 +1476,24 @@ function pasoCarro(dt) {
     if (r.v > vmax * 1.04) r.v -= (r.v - vmax) * 1.4 * dt;
   }
   r.dir = lerp(r.dir, giroIn * .58 * (1 - Math.min(.68, Math.abs(r.v) / 40)), 1 - Math.exp(-dt * 7));
-  if (r.suelo) r.yaw -= r.v * Math.tan(r.dir) / 4.1 * dt;
+  if (r.suelo) r.yaw -= r.v * Math.tan(r.dir) / r.D.ejes * dt;
   // moverse y chocar: tres círculos a lo largo de la carrocería contra las cajas del mundo
   const px = x, pz = z; x += Math.sin(r.yaw) * r.v * dt; z += Math.cos(r.yaw) * r.v * dt;
   let choque = false; const fx = Math.sin(r.yaw), fz = Math.cos(r.yaw), lx = Math.cos(r.yaw), lz = -Math.sin(r.yaw);
-  for (const s of [-2.3, 0, 2.3]) { let cx = x + fx * s, cz = z + fz * s;
+  const Dm = r.D, rc = Dm.medioAncho + .05, sep = Dm.medioLargo - rc;
+  for (const s of [Dm.centroZ - sep, Dm.centroZ, Dm.centroZ + sep]) { let cx = x + fx * s, cz = z + fz * s;
     for (const c of COLISION) { if (c === r.col) continue; const dx = cx - c.x, dz = cz - c.z; if (Math.abs(dx) > c.w + c.d + 2 || Math.abs(dz) > c.w + c.d + 2) continue;
-      const u = dx * c.c - dz * c.s, w = dx * c.s + dz * c.c, W = c.w + 1.2, Dd = c.d + 1.2;
+      const u = dx * c.c - dz * c.s, w = dx * c.s + dz * c.c, W = c.w + rc, Dd = c.d + rc;
       if (Math.abs(u) < W && Math.abs(w) < Dd && !(c.top !== undefined && r.y > c.top - .3)) { const pu = W - Math.abs(u), pw = Dd - Math.abs(w); let nu = u, nw = w; if (pu < pw) nu = Math.sign(u) * W; else nw = Math.sign(w) * Dd;
         const nx = c.x + nu * c.c + nw * c.s, nz = c.z - nu * c.s + nw * c.c; x += nx - cx; z += nz - cz; cx = nx; cz = nz; choque = true; } } }
-  for (const o of MOTOS) { if (o.montada || !o.g.visible) continue; const dx = o.g.position.x - x, dz = o.g.position.z - z, u = dx * lx + dz * lz, w = dx * fx + dz * fz;
-    if (Math.abs(u) < 1.65 && Math.abs(w) < 3.75) { if (1.65 - Math.abs(u) < 3.75 - Math.abs(w)) { const k = Math.sign(u) * 1.65 - u; x -= lx * k; z -= lz * k; } else { const k = Math.sign(w) * 3.75 - w; x -= fx * k; z -= fz * k; } choque = true; } }
+  { const UA = Dm.medioAncho + .45, WL = Dm.medioLargo + .4; for (const o of MOTOS) { if (o.montada || !o.g.visible) continue; const dx = o.g.position.x - x, dz = o.g.position.z - z, u = dx * lx + dz * lz, w = dx * fx + dz * fz - Dm.centroZ;
+    if (Math.abs(u) < UA && Math.abs(w) < WL) { if (UA - Math.abs(u) < WL - Math.abs(w)) { const k = Math.sign(u) * UA - u; x -= lx * k; z -= lz * k; } else { const k = Math.sign(w) * WL - w; x -= fx * k; z -= fz * k; } choque = true; } } }
   if (Math.hypot(x - avion.position.x, z - avion.position.z) < 8) { tmp.set(x - avion.position.x, 0, z - avion.position.z).setLength(8); x = avion.position.x + tmp.x; z = avion.position.z + tmp.z; choque = true; }
-  if (choque) { if (Math.abs(r.v) > 8) { navigator.vibrate?.(40); aviso('¡Pum! Cuidado con la Raptor', 1000); } r.v *= Math.pow(.02, dt * 4); }
+  if (choque) { if (Math.abs(r.v) > 8) { navigator.vibrate?.(40); aviso('¡Pum! Cuidado con la camioneta', 1000); } r.v *= Math.pow(.02, dt * 4); }
   x = clamp(x, -MITAD + 70, MITAD - 70); z = clamp(z, -MITAD + 70, MITAD - 70);
   const Wa = AGUA.aguaEn(x, z), fondo = sueloEn(x, z, r.y + 1.5), hondo = Wa.superficieY - fondo;
-  if (hondo > 1.15 || PISCINA?.dentro(x, z, -.5)) { x = px; z = pz; r.v = 0; aviso('Muy hondo: la Raptor cruza ríos hasta un metro', 1600); }
-  else if (hondo > .15 && Math.abs(r.v) > 2.5) { r.v -= r.v * .5 * dt; if (Math.random() < dt * 12) AGUA.salpicar(x + fx * 3, Wa.superficieY - .1, z + fz * 3, 5); }
+  if (hondo > 1.15 || PISCINA?.dentro(x, z, -.5)) { x = px; z = pz; r.v = 0; aviso('Muy hondo: la camioneta cruza ríos de hasta un metro', 1600); }
+  else if (hondo > .15 && Math.abs(r.v) > 2.5) { r.v -= r.v * .5 * dt; if (Math.random() < dt * 12) AGUA.salpicar(x + fx * Dm.Z_F, Wa.superficieY - .1, z + fz * Dm.Z_F, 5); }
   // altura: las cuatro ruedas siguen el terreno; en las lomas vuela
   g.position.x = x; g.position.z = z; r.posar(0);
   const suelo = r.hRuedas, y0 = r.y; r.vy -= 20 * dt; r.y += r.vy * dt;
@@ -1499,7 +1503,7 @@ function pasoCarro(dt) {
   // la carrocería se mece sobre la suspensión: se inclina hacia afuera en las curvas y se sienta al acelerar
   r.cuerpo.rotation.z = lerp(r.cuerpo.rotation.z, -r.dir * clamp(r.v / 22, -1, 1) * .1, 1 - Math.exp(-dt * 5));
   r.cuerpo.rotation.x = lerp(r.cuerpo.rotation.x, (fr > .05 && r.v > 1 ? .025 : 0) - (ac > .05 && r.v < vmax * .7 ? .02 : 0), 1 - Math.exp(-dt * 5));
-  for (const w of r.ruedas) { w.l.rotation.x += r.v * dt / r.radio; if (w.adelante) w.piv.rotation.y = -r.dir; }
+  for (const w of r.ruedas) { w.l.rotation.x += r.v * dt / r.radio * (w.x < 0 ? -1 : 1); if (w.adelante) w.piv.rotation.y = -r.dir; }
   r.giroT.rotation.y = -r.dir * 4.2;
   J.pos.set(x, r.y, z); J.yaw = r.yaw; J.vel.set(fx * r.v, r.vy, fz * r.v); J.agua = 'tierra'; CASA_ACTUAL = null; luzCasa.intensity = Math.max(0, luzCasa.intensity - dt * 30); r.actualizarCol();
   // sonido: caja automática de seis cambios
@@ -1510,15 +1514,15 @@ function pasoCarro(dt) {
   if (performance.now() - camManual > 1400 && Math.abs(r.v) > 1.5) camAng.yaw += angDif(r.yaw + Math.PI, camAng.yaw) * (1 - Math.exp(-dt * 2.6));
   r.manos.forEach(m => m.visible = J.primera);
   if (J.primera) { jugador.visible = false; if (camara.near !== .05) { camara.near = .05; camara.fov = 74; camara.updateProjectionMatrix(); }
-    r.cuerpo.updateWorldMatrix(true, false); tmp.set(.5, 2.28, -.24).applyMatrix4(r.cuerpo.matrixWorld); camara.position.copy(tmp); camara.up.set(0, 1, 0);
+    r.cuerpo.updateWorldMatrix(true, false); tmp.set(...Dm.ojo).applyMatrix4(r.cuerpo.matrixWorld); camara.position.copy(tmp); camara.up.set(0, 1, 0);
     const rel = clamp(angDif(camAng.yaw, r.yaw + Math.PI), -2.4, 2.4); r.cuerpo.getWorldQuaternion(tmpQ);
     camara.quaternion.copy(tmpQ).multiply(qLocal.setFromEuler(eLocal.set(clamp(-camAng.pitch * .8 - .02, -.9, .7), Math.PI + rel, 0, 'YXZ'))); }
   else { jugador.visible = true; if (camara.near !== .3) { camara.near = .3; camara.fov = 62; camara.updateProjectionMatrix(); }
-    camara.up.set(0, 1, 0); const d = Math.max(camAng.dist, 9.5), cy = Math.cos(camAng.pitch);
-    objetivoCam.set(x + Math.sin(camAng.yaw) * d * cy, r.y + 3.4 + Math.sin(camAng.pitch) * d, z + Math.cos(camAng.yaw) * d * cy);
+    camara.up.set(0, 1, 0); const d = Math.max(camAng.dist, 8.5), cy = Math.cos(camAng.pitch);
+    objetivoCam.set(x + Math.sin(camAng.yaw) * d * cy, r.y + 2.9 + Math.sin(camAng.pitch) * d, z + Math.cos(camAng.yaw) * d * cy);
     objetivoCam.y = Math.max(objetivoCam.y, sueloEn(objetivoCam.x, objetivoCam.z, objetivoCam.y) + .8);
-    const t = camLibre(x, r.y + 2.4, z, objetivoCam.x, objetivoCam.y, objetivoCam.z); if (t < 1) objetivoCam.set(x + (objetivoCam.x - x) * t, r.y + 2.4 + (objetivoCam.y - r.y - 2.4) * t, z + (objetivoCam.z - z) * t);
-    camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * 14)); camara.lookAt(x, r.y + 2, z); }
+    const t = camLibre(x, r.y + 2.2, z, objetivoCam.x, objetivoCam.y, objetivoCam.z); if (t < 1) objetivoCam.set(x + (objetivoCam.x - x) * t, r.y + 2.2 + (objetivoCam.y - r.y - 2.2) * t, z + (objetivoCam.z - z) * t);
+    camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * 14)); camara.lookAt(x, r.y + 1.5, z); }
   if (TACTIL) { const bu = $('#tactil .a-pie [data-k=usar] span'); if (bu.textContent !== 'Bajar') bu.textContent = 'Bajar'; }
 }
 
@@ -1561,7 +1565,7 @@ const COLOR_AVION = 0xf1ede2;
 function pintarGaraje(msg = '') {
   const lejos = o => { const d = Math.round(Math.hypot(o.position.x - J.pos.x, o.position.z - J.pos.z)); return d < 1000 ? d + ' m' : (d / 1000).toFixed(1) + ' km'; };
   const lista = [
-    { id: 'raptor', nombre: 'Ford Raptor', det: 'Pickup 4×4 · V6 biturbo', color: RAP.M.cuerpo, o: RAP.g, usa: RAP.montada, txt: 'Sacar' },
+    { id: 'raptor', nombre: RAP.M.nombre, det: 'Pickup 4×4 · V6 biturbo', color: RAP.M.cuerpo, o: RAP.g, usa: RAP.montada, txt: 'Sacar' },
     ...MIAS().map((m, i) => ({ id: i, nombre: m.M.nombre, det: m.tipo === 'yz' ? '2 tiempos · 125 cc' : '4 tiempos · 250 cc', color: m.M.cuerpo, o: m.g, usa: m.montada, txt: 'Sacar' })),
     { id: 'avion', nombre: 'Avioneta', det: 'Te espera en la cabecera de la pista', color: COLOR_AVION, o: avion, usa: E.modo === 'avion', txt: 'Volar' }];
   $('#garaje-lista').innerHTML = lista.map(v => `<li><i class="moto-color" style="--c:#${v.color.toString(16).padStart(6, '0')}"></i><b>${v.nombre}</b><span>${v.det}${v.usa ? ' · la estás usando' : ` · a ${lejos(v.o)}`}</span><button class="boton-oro" data-sacar="${v.id}" ${v.usa ? 'disabled' : ''}>${v.txt}</button></li>`).join('');
@@ -1620,7 +1624,7 @@ let socio = null;
 function cercano() {
   let best = null, bd = 4.2;
   if (TIGRE.g.visible && TIGRE.juega <= 0 && Math.hypot(TIGRE.g.position.x - J.pos.x, TIGRE.g.position.z - J.pos.z) < 1.9) return { tipo: 'tigre' };
-  if (!J.burro && !RAP.montada && RAP.g.visible && enCaja(RAP.col, J.pos.x, J.pos.z, 1.7) && Math.abs(J.pos.y - RAP.y) < 2.5) return { tipo: 'raptor' };
+  if (!J.burro && !RAP.montada && RAP.g.visible && enCaja(RAP.col, J.pos.x, J.pos.z, 1.5) && Math.abs(J.pos.y - RAP.y) < 2.5) return { tipo: 'raptor' };
   if (!J.burro) { let dm = 2.1; for (const m of MOTOS) { if (m.montada || !m.g.visible) continue; const d = Math.hypot(m.g.position.x - J.pos.x, m.g.position.z - J.pos.z); if (d < dm) { dm = d; best = { tipo: 'moto', m }; } } if (best) return best; }
   for (const t of TIENDAS) { const d = Math.hypot(t.pos.x - J.pos.x, t.pos.z - J.pos.z); if (d < bd) { bd = d; best = { tipo: 'tienda', t }; } }
   if (best) return best; // la tienda tiene prioridad si estás en su puerta
@@ -1935,7 +1939,7 @@ function pasoJugador(dt) {
   }
   // indicaciones
   const c = J.burro ? null : cercano(); if (TACTIL) { const t = J.burro ? 'Bajar' : c?.tipo === 'avion' || c?.tipo === 'raptor' ? 'Subir' : c?.tipo === 'burro' || c?.tipo === 'moto' ? 'Montar' : c?.tipo === 'tigre' ? 'Acariciar' : c ? 'Hablar' : 'Usar'; const bu = $('#tactil .a-pie [data-k=usar] span'); if (bu.textContent !== t) bu.textContent = t; }
-  if (c?.tipo === 'raptor') aviso((TACTIL ? 'Toca «Subir»' : 'E') + ' · manejar la Ford Raptor'); else if (c?.tipo === 'tigre') aviso((TACTIL ? 'Toca «Acariciar»' : 'E') + ' · acariciar al tigrecito'); else if (c?.tipo === 'moto') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · subir a la ' + c.m.M.nombre); else if (c?.tipo === 'burro') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · montar el burro'); else if (c?.tipo === 'avion') aviso(TACTIL ? 'Toca «Subir» para entrar a la avioneta' : 'Presiona E para subir a la avioneta'); else if (c) aviso((TACTIL ? 'Toca «Usar»' : 'E') + ' · ' + (c.tipo === 'tienda' ? c.t.nombre : c.n.nombre + (c.n.comercio ? ' · comercia' : ''))); else if (!$('#aviso').dataset.fijo) $('#aviso').hidden = true;
+  if (c?.tipo === 'raptor') aviso((TACTIL ? 'Toca «Subir»' : 'E') + ' · manejar la ' + RAP.M.nombre); else if (c?.tipo === 'tigre') aviso((TACTIL ? 'Toca «Acariciar»' : 'E') + ' · acariciar al tigrecito'); else if (c?.tipo === 'moto') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · subir a la ' + c.m.M.nombre); else if (c?.tipo === 'burro') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · montar el burro'); else if (c?.tipo === 'avion') aviso(TACTIL ? 'Toca «Subir» para entrar a la avioneta' : 'Presiona E para subir a la avioneta'); else if (c) aviso((TACTIL ? 'Toca «Usar»' : 'E') + ' · ' + (c.tipo === 'tienda' ? c.t.nombre : c.n.nombre + (c.n.comercio ? ' · comercia' : ''))); else if (!$('#aviso').dataset.fijo) $('#aviso').hidden = true;
 }
 
 let fundiendo = 0;
@@ -2131,7 +2135,7 @@ function cuadro(ahora) {
   if (jugando && !panelAbierto() && !modoFoto) {
     E.hora = (E.hora + dt / 60) % 24; // 1 día = 24 minutos reales
     if (E.modo === 'pie') pasoJugador(dt); else pasoAvion(dt);
-    npcs(dt); motosLOD(); pasoTigre(dt); pasoAudio();
+    npcs(dt); motosLOD(); pasoTigre(dt); luzEntorno(1 - HALO.U.uNoche.value * .85); pasoAudio();
     tAcum += dt; if (tAcum > .25) { tAcum = 0; actualizarHUD(); dibujarMapa($('#minimapa'), true); cielos(); }
     tGuardar += dt; if (tGuardar > 5) { tGuardar = 0; E.pos = E.modo === 'pie' ? J.pos.toArray() : null; guardar(); }
   } else if (!jugando && $('#inicio').hidden === false) {
@@ -2266,5 +2270,5 @@ btn.addEventListener('click', async () => {
 });
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
-window.__juego = { RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
+window.__juego = { THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
