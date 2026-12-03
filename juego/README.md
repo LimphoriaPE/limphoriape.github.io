@@ -112,3 +112,11 @@ Se juega en https://limphoriape.github.io/juego/
 - **Salas por link**: «Jugar con amigos» crea una sala de 2 a 4 jugadores con un código corto (la dirección pasa a `?sala=K7P2Q`), con botones **Copiar link** y **Compartir por WhatsApp**. Quien abre el link entra directo y aparece junto al anfitrión.
 - Se ven los demás (a pie, en avioneta o nadando) con un modelo simple y su nombre encima, también en el minimapa; chat corto (100 caracteres, tecla T en PC) y avisos «X se unió» / «X salió». Si el anfitrión se va: «El anfitrión cerró la sala» y opción de crear otra.
 - Todo el código de red está en `multiplayer.js` (PeerJS/WebRTC desde unpkg, sin servidor propio). PeerJS no se guarda en la caché: sin internet el botón dice «Necesitas conexión para jugar con amigos» y el juego funciona solo como siempre. Cada jugador guarda su progreso en su propio celular.
+
+## Versión 4.2: economía de los pueblos y transporte
+
+- **Cada pueblo tiene su economía** (`mundo/economia.js`): produce unas cosas (Los Ranchos café y naranjas, La Laguna quesos, Tunal panela y plátano…), consume y necesita otras. Los precios suben cuando algo escasea y bajan cuando sobra. Cada pueblo acumula riqueza y pasa de *Humilde* a *En crecimiento*, *Próspero* y *Rico*.
+- **Comercio entre pueblos**: caravanas de arrieros con burros cargados salen a vender lo que sobra adonde se paga mejor; se ven caminando cerca y como puntos marrones en el mapa. Al llegar, el pueblo que vende gana y el que compra se abastece.
+- **Mercado en cada caserío** (puesto con toldo junto a la plaza): compra barato donde se produce y vende caro donde escasea. Lo que puedes cargar depende de cómo viajas: 25 kg a pie, 45 con tu moto, 70 con un burro, 250 con la avioneta y 700 con la camioneta (estacionada cerca del mercado). Se anotan los precios que viste en cada pueblo y te sugiere dónde pagaban más.
+- **Fletes**: los pueblos buscan quién les lleve carga a otro pueblo por un pago y con plazo (en horas del juego; tarde pagan la mitad). El pueblo de destino brilla en dorado en el mapa. Dos encargos nuevos: entregar un flete a tiempo y ganar S/ 50 comerciando.
+- El mapa grande muestra la riqueza de cada pueblo y lo que se cuenta en los caminos. Todo se guarda en la partida (`E.eco`). Los puestos usan su propia semilla: el resto del mundo queda igual.

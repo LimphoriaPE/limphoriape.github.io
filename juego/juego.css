@@ -161,3 +161,32 @@ body:has(.panel:not([hidden])) #tactil{display:none}
 /* aviso de versión nueva */
 .actualizar{position:fixed;z-index:80;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);min-height:46px;padding:0 22px;border-radius:999px;border:1px solid var(--oro);background:rgba(10,10,10,.9);color:var(--hueso);font:500 14px Jost,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5);white-space:nowrap}
 #jugar-amigos:disabled{opacity:.55;cursor:not-allowed;letter-spacing:.06em;text-transform:none}
+
+/* mercado de los pueblos */
+.panel-mercado{max-width:780px}
+.m-resumen{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:13px;color:var(--gris)}.m-resumen b{color:var(--hueso)}
+.m-resumen .sube{font-style:normal;color:#8fd18a}.m-resumen .baja{font-style:normal;color:#e58a7a}.m-resumen i{font-style:normal}
+.m-carga{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:13px;color:var(--gris)}.m-carga b{color:var(--hueso)}
+.m-carga i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.m-carga i b{display:block;height:100%;background:var(--oro);border-radius:3px}
+.m-cab,.m-lista li{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
+.m-cab{margin-top:14px;padding:0 10px 6px;font:400 10px Jost;letter-spacing:.2em;text-transform:uppercase;color:var(--gris)}
+.m-lista{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.m-lista li{padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
+.m-lista li.prod{box-shadow:inset 3px 0 0 #8fd18a}.m-lista li.nec{box-shadow:inset 3px 0 0 #e5b45a}
+.m-bien{min-width:0}.m-bien b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-bien small{display:block;font-size:11px;letter-spacing:0;text-transform:none;color:var(--gris)}.m-bien small.pista{color:var(--oro)}
+.m-precio{display:flex;align-items:center;gap:4px}.m-precio em{min-width:64px;font-style:normal;color:var(--oro);font-variant-numeric:tabular-nums}
+.m-precio button{min-width:44px;min-height:34px;padding:4px 8px;border-radius:999px;border:1px solid var(--linea);background:none;font-size:12px}
+.m-precio button:disabled{opacity:.35}
+.m-noticias{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px;color:var(--gris)}
+.lista li small{display:block;color:var(--gris);font-size:12px}
+.mapa-eco{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px;font-size:13px}
+.mapa-eco h3{margin:0 0 8px}.mapa-eco ol,.mapa-eco ul{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+.mapa-eco li{display:grid;grid-template-columns:1fr auto;gap:2px 8px}.mapa-eco li small{grid-column:1/-1;color:var(--gris);font-size:11px}
+.mapa-eco li i{grid-column:1/-1;height:4px;border-radius:2px;background:rgba(255,255,255,.08)}.mapa-eco li i b{display:block;height:100%;border-radius:2px;background:var(--oro)}
+.mapa-eco .noticias li{display:block;color:var(--gris)}
+@media (max-width:640px){.m-cab{display:none}.m-lista li{grid-template-columns:1fr 1fr}.m-bien{grid-column:1/-1}.m-precio{flex-wrap:wrap}.m-precio em{width:100%}}
+@media (max-width:640px),(max-height:520px){.mapa-eco{grid-template-columns:1fr}.panel-mercado .m-resumen{font-size:12px}.m-lista li{padding:5px 10px}.m-precio button{min-height:32px}}
+.m-precio small{display:none;width:100%;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--gris)}
+@media (max-width:640px){.m-precio small{display:block}}
+body:has(.panel:not([hidden])) #teclas{display:none}

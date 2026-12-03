@@ -78,6 +78,19 @@
   <footer><span>Reputación en el pueblo: <b id="t-rep">50</b></span><span id="t-hora-mercado"></span></footer>
 </aside>
 
+<!-- mercado de un pueblo: precios que cambian, carga y fletes -->
+<aside id="mercado" class="panel panel-mercado" hidden role="dialog">
+  <header><div><small id="m-nivel"></small><h2 id="m-nombre"></h2></div><button class="cerrar" data-cerrar>×</button></header>
+  <div id="m-resumen" class="m-resumen"></div>
+  <div class="m-carga"><span id="m-carga"></span><i><b id="m-barra"></b></i></div>
+  <div class="m-cab"><span>Producto</span><span>Te vende</span><span>Te paga</span></div>
+  <ul id="m-lista" class="m-lista"></ul>
+  <p id="m-msg" class="t-msg"></p>
+  <section><h3>Fletes · lleva carga de otros y te pagan</h3><ul id="m-fletes" class="lista"></ul></section>
+  <section id="m-noticias-sec"><h3>Lo que se cuenta en los caminos</h3><ul id="m-noticias" class="m-noticias"></ul></section>
+  <footer><span>Tu plata: <b id="m-plata"></b></span><span>Ganado comerciando: <b id="m-ganancia"></b></span></footer>
+</aside>
+
 <!-- inventario -->
 <aside id="garaje" class="panel garaje" hidden role="dialog">
   <header><div><small>Tus vehículos</small><h2>Garaje</h2></div><button class="cerrar" data-cerrar>×</button></header>
@@ -89,6 +102,7 @@
 <aside id="inventario" class="panel" hidden role="dialog">
   <header><div><small>Tu alforja</small><h2>Inventario</h2></div><button class="cerrar" data-cerrar>×</button></header>
   <ul id="inv-lista" class="rejilla"></ul>
+  <section id="inv-fletes-sec" hidden><h3>Fletes que llevas</h3><ul id="inv-fletes" class="lista"></ul></section>
   <footer><span>Peso: <b id="inv-peso">0</b> kg</span><span>Valor: <b id="inv-valor">S/ 0</b></span></footer>
 </aside>
 
@@ -96,6 +110,7 @@
 <aside id="mapa" class="panel panel-mapa" hidden role="dialog">
   <header><div><small>Lalaquiz · Huancabamba</small><h2>Mapa</h2></div><button class="cerrar" data-cerrar>×</button></header>
   <canvas id="mapa-grande" width="600" height="600"></canvas>
+  <div id="mapa-eco" class="mapa-eco"></div>
 </aside>
 
 <!-- ajustes -->

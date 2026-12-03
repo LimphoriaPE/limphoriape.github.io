@@ -7,7 +7,7 @@ const FUENTES = 'limphoria-fuentes'; // Google Fonts: se guardan aparte y sobrev
 const CSS_FUENTES = 'https://fonts.googleapis.com/css2?family=Overlock:wght@400;700;900&family=Jost:wght@300;400;500&family=Bodoni+Moda:ital@1&display=swap';
 const ARCHIVOS = [
   './', 'index.html', 'juego.css', 'juego.js', 'manifest.webmanifest', 'core/app.js', 'core/calidad.js', 'core/guardado.js', 'mundo/agua.js',
-  'mundo/bioma.js', 'mundo/caminos.js', 'mundo/camioneta.js', 'mundo/motos.js', 'mundo/vegetacion.js', 'mundo/vegetacion.worker.js', 'multiplayer.js',
+  'mundo/bioma.js', 'mundo/caminos.js', 'mundo/camioneta.js', 'mundo/economia.js', 'mundo/motos.js', 'mundo/vegetacion.js', 'mundo/vegetacion.worker.js', 'multiplayer.js',
   'fauna/peces.js', 'fauna/tigre.js', 'terreno/caminos.json', 'terreno/heightmap.json', 'terreno/heightmap.png', 'texturas/adobe.jpg',
   'texturas/adobe_n.jpg', 'texturas/cafe.webp', 'texturas/cal.jpg', 'texturas/camino.jpg', 'texturas/corteza.jpg', 'texturas/corteza_eucalipto.jpg',
   'texturas/deck.jpg', 'texturas/empedrado.jpg', 'texturas/eucalipto.webp', 'texturas/follaje.webp', 'texturas/helecho.webp', 'texturas/mango.webp',

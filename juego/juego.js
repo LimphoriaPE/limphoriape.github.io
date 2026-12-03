@@ -21,6 +21,7 @@ import { crearTigre, ronronear } from './fauna/tigre.js';
 import { crearRaptor, motorRaptor } from './mundo/camioneta.js';
 import { cargarPartida, guardarPartida, borrarPartida, leerNombre, guardarNombre } from './core/guardado.js';
 import { dialogo } from './core/app.js';
+import { crearEconomia } from './mundo/economia.js';
 let MP = null; // multijugador (multiplayer.js); null mientras no se cargue
 
 const $ = s => document.querySelector(s);
@@ -773,7 +774,7 @@ const NOMBRES = [['Don Eusebio', 'Arriero', 0], ['Doña Rosa', 'Quesera', 1], ['
 const LINEAS = ['Buenas, buenas. ¿De dónde nos visita?', 'Arriba en la cumbre las nubes se tocan con la mano, dicen.', 'Este año la cosecha ha venido buena, gracias a Dios.', 'En septiembre es la fiesta de la Virgen del Carmen, venga nomás.', 'Cuidado en la bajada al río, que resbala.', 'El café se seca tres días en el tendal, si el sol acompaña.', 'Usted vino en esa avioneta, ¿no? Qué bonito se ha de ver todo de arriba.'];
 const COMERCIA = [['cafe', 'panela'], ['queso_f', 'chirimoya'], ['panela', 'platano'], ['cafe', 'queso_f']];
 
-const estadoInicial = () => ({ dinero: 50, inv: { cafe: 2 }, rep: 50, hora: 7.2, modo: 'avion', pos: null, encargos: {}, logros: {} });
+const estadoInicial = () => ({ dinero: 50, inv: { cafe: 2 }, rep: 50, hora: 7.2, modo: 'avion', pos: null, encargos: {}, logros: {}, ganancia: 0, costo: {} });
 // partida guardada (core/guardado.js): null si es la primera vez que se juega en este celular
 const GUARDADO = cargarPartida(estadoInicial);
 const E = GUARDADO ? GUARDADO.partida : estadoInicial();
@@ -788,6 +789,10 @@ function lugarActual() {
 }
 const agregar = (id, q) => { E.inv[id] = (E.inv[id] || 0) + q; if (E.inv[id] <= 0) delete E.inv[id]; };
 const fmt = n => 'S/ ' + n.toFixed(2);
+// economía de los pueblos (mundo/economia.js): cada pueblo produce, consume, comercia y acumula riqueza
+const ECO = crearEconomia({ ITEMS, lugares: [{ nombre: NOMBRE_PUEBLO, x: PUEBLO.x, z: PUEBLO.z, tipo: 'pueblo' }, ...CASERIOS.map(c => ({ nombre: c.nombre, x: c.x, z: c.z, tipo: c.tipo }))] });
+ECO.usar(E);
+const MERCADOS = []; // puestos de mercado: { nombre, pos }
 const factorPrecio = () => (E.hora >= 6 && E.hora < 10 ? .88 : 1) * (E.rep >= 70 ? .9 : E.rep < 30 ? 1.15 : 1);
 
 const ENCARGOS = [
@@ -797,6 +802,8 @@ const ENCARGOS = [
   { id: 'trueque', t: 'Cambia café por panela con alguien del pueblo' },
   { id: 'cumbre', t: 'Sube a pie hasta la cruz de la cumbre' },
   { id: 'nubes', t: 'Vuela a través de las nubes de las cumbres' },
+  { id: 'flete', t: 'Entrega a tiempo un flete en otro pueblo' },
+  { id: 'mercader', t: 'Gana S/ 50 comprando barato en un pueblo y vendiendo caro en otro' },
 ];
 const cumplir = id => { if (E.encargos[id]) return; E.encargos[id] = true; E.rep = clamp(E.rep + 4, 0, 100); toast('Encargo cumplido', ENCARGOS.find(e => e.id === id).t); pintarEncargos(); guardar(); };
 const logro = (id, t) => { if (E.logros[id]) return; E.logros[id] = true; setTimeout(() => toast('Logro', t), 1200); guardar(); };
@@ -1636,6 +1643,7 @@ function cercano() {
   if (!J.burro && !RAP.montada && RAP.g.visible && enCaja(RAP.col, J.pos.x, J.pos.z, 1.7) && Math.abs(J.pos.y - RAP.y) < 2.5) return { tipo: 'raptor' };
   if (!J.burro) { let dm = 2.1; for (const m of MOTOS) { if (m.montada || !m.g.visible) continue; const d = Math.hypot(m.g.position.x - J.pos.x, m.g.position.z - J.pos.z); if (d < dm) { dm = d; best = { tipo: 'moto', m }; } } if (best) return best; }
   for (const t of TIENDAS) { const d = Math.hypot(t.pos.x - J.pos.x, t.pos.z - J.pos.z); if (d < bd) { bd = d; best = { tipo: 'tienda', t }; } }
+  for (const m of MERCADOS) { const d = Math.hypot(m.pos.x - J.pos.x, m.pos.z - J.pos.z); if (d < bd) { bd = d; best = { tipo: 'mercado', m }; } }
   if (best) return best; // la tienda tiene prioridad si estás en su puerta
   for (const n of NPCS) { const d = Math.hypot(n.o.position.x - J.pos.x, n.o.position.z - J.pos.z); if (d < bd) { bd = d; best = { tipo: 'npc', n }; } }
   if (!best && avion.position.distanceTo(J.pos) < 9.5) best = { tipo: 'avion' };
@@ -1643,6 +1651,7 @@ function cercano() {
   return best;
 }
 function conversar(c) {
+  if (c.tipo === 'mercado') return abrirMercado(c.m);
   if (c.tipo === 'tienda') { const L = LUGAR_TIENDA[c.t.id]; socio = { nombre: c.t.nombre, oficio: L.oficio, vende: L.vende, compra: L.compra, trueque: L.trueque, dialogo: L.dialogo[Math.floor(azar() * L.dialogo.length)], humor: L.humor, id: c.t.id }; }
   else { const n = c.n; n.o.lookAt(J.pos.x, n.o.position.y, J.pos.z);
     socio = n.comercio ? { nombre: n.nombre, oficio: n.oficio + ' · comercia', vende: [n.comercio[1]], compra: [n.comercio[0]], trueque: [[n.comercio[0], 1, n.comercio[1], n.comercio[1] === 'panela' ? 3 : 2]], dialogo: LINEAS[Math.floor(azar() * LINEAS.length)] + ' ¿Hacemos un trato?', humor: n.humor, id: 'npc' }
@@ -1672,10 +1681,85 @@ $('#tienda').addEventListener('click', e => {
     E.rep = clamp(E.rep - 5, 0, 100); guardar(); return pintarTienda('«¡Ay, no, eso ya es abuso!» Se ofendió un poquito (−5 de reputación).');
   }
 });
+/* ───────────── mercados de los pueblos: comprar barato, transportar, vender caro y fletes ───────────── */
+// cuánto puedes cargar: a pie, o con tu vehículo estacionado cerca del mercado
+function capacidad() {
+  const cerca = (p, r) => Math.hypot(p.x - J.pos.x, p.z - J.pos.z) < r; let kg = 25, como = 'a pie';
+  const op = (k, t) => { if (k > kg) { kg = k; como = t; } };
+  if (RAP.g.visible && cerca(RAP.g.position, 35)) op(700, 'con tu camioneta');
+  if (E.modo === 'pie' && cerca(avion.position, 60)) op(250, 'con tu avioneta');
+  for (const m of MIAS()) if (m.g.visible && cerca(m.g.position, 30)) op(45, 'con tu moto');
+  for (const a of FAUNA) if (a.tipo === 'burro' && cerca(a.g.position, 20)) op(70, 'con el burro');
+  return { kg, como };
+}
+const pesoCarga = () => Object.keys(E.inv).reduce((s, id) => s + (ITEMS[id]?.kg || 0) * E.inv[id], 0) + ECO.estado.carga.reduce((s, c) => s + c.kg, 0);
+const UNIDADES = { u: ['unidad', 'unidades'], kg: ['kg', 'kg'], paq: ['paquete', 'paquetes'] };
+const unidad = (id, q) => { const u = ITEMS[id].u, [uno, varios] = UNIDADES[u] || [u, u + 's']; return `${q} ${q === 1 ? uno : varios}`; };
+const nombreBien = (id, q) => `${unidad(id, q)} de ${ITEMS[id].n.toLowerCase().replace(' (6)', '')}`;
+let mercadoAqui = null;
+function abrirMercado(m) { mercadoAqui = m.nombre; ECO.anotar(m.nombre); abrir('#mercado', pintarMercado); }
+function pintarMercado(msg = '') {
+  if (typeof msg !== 'string') msg = '';
+  const nom = mercadoAqui, f = ECO.ficha(nom), S = ECO.estado, cap = capacidad(), peso = pesoCarga();
+  $('#m-nombre').textContent = 'Mercado de ' + nom; $('#m-nivel').textContent = 'Pueblo ' + f.nivel.toLowerCase();
+  const tend = f.tendencia > 1 ? `<i class="sube">▲ ${fmt(f.tendencia)}</i>` : f.tendencia < -1 ? `<i class="baja">▼ ${fmt(-f.tendencia)}</i>` : '<i>estable</i>';
+  $('#m-resumen').innerHTML = `<span>Riqueza del pueblo <b>${fmt(f.riqueza)}</b> ${tend}</span><span>Produce ${f.prod.map(id => ITEMS[id].i + ' ' + ITEMS[id].n.toLowerCase()).join(', ')}</span><span>Necesita ${f.nec.map(id => ITEMS[id].i + ' ' + ITEMS[id].n.toLowerCase()).join(', ')}</span>`;
+  $('#m-carga').innerHTML = `Carga <b>${peso.toFixed(1)} de ${cap.kg} kg</b> · ${cap.como}`; $('#m-barra').style.width = Math.min(100, peso / cap.kg * 100) + '%';
+  const orden = [...f.prod, ...f.nec.filter(id => !f.prod.includes(id)), ...ECO.BIENES.filter(id => !f.prod.includes(id) && !f.nec.includes(id))];
+  $('#m-lista').innerHTML = orden.map(id => {
+    const it = ITEMS[id], c = ECO.cotizar(nom, id, 1, 'compra'), v = ECO.cotizar(nom, id, 1, 'venta'), tienes = E.inv[id] || 0, mejor = ECO.mejorConocido(id, nom);
+    const etiqueta = f.prod.includes(id) ? ' · aquí se produce' : f.nec.includes(id) ? ' · aquí escasea' : '';
+    const pista = mejor && c.q && mejor.precio > c.total * 1.05 ? `<small class="pista">En ${mejor.nombre} pagaban ${fmt(mejor.precio)}${mejor.hace > 0 ? ` (hace ${mejor.hace} h)` : ''}</small>` : '';
+    return `<li class="${f.prod.includes(id) ? 'prod' : f.nec.includes(id) ? 'nec' : ''}"><span class="m-bien"><b>${it.i} ${it.n}</b><small>${unidad(id, Math.floor(f.stock[id]))} en el pueblo${etiqueta}${tienes ? ` · tienes ${tienes}` : ''}</small>${pista}</span>
+      <span class="m-precio"><small>Te vende</small><em>${c.q ? fmt(c.total) : 'agotado'}</em><button data-c="${id}" data-n="1" ${c.q ? '' : 'disabled'}>+1</button><button data-c="${id}" data-n="10" ${c.q ? '' : 'disabled'}>+10</button></span>
+      <span class="m-precio"><small>Te paga</small><em>${v.q ? fmt(v.total) : 'no compra'}</em><button data-v="${id}" data-n="1" ${tienes && v.q ? '' : 'disabled'}>−1</button><button data-v="${id}" data-n="all" ${tienes && v.q ? '' : 'disabled'}>Todo</button></span></li>`;
+  }).join('');
+  const mios = S.carga.map(c => { const queda = c.limite - S.t;
+    return c.a === nom ? `<li><span>📦 Entregar ${nombreBien(c.item, c.q)} de ${c.de}<small>${queda >= 0 ? `A tiempo · te pagan ${fmt(c.pago)}` : `Llegaste tarde · te pagan la mitad: ${fmt(Math.round(c.pago * .5))}`}</small></span><button data-entregar="${c.id}">Entregar</button></li>`
+      : `<li><span>🚚 Llevas ${nombreBien(c.item, c.q)} (${c.kg} kg) a ${c.a}<small>${queda >= 0 ? `Quedan ${queda} h del juego` : 'Se pasó el plazo: solo te pagarán la mitad'} · ${c.km} km</small></span><button data-dejar="${c.id}">Dejar</button></li>`; });
+  const ofertas = f.fletes.map(fl => `<li><span>📦 Llevar ${nombreBien(fl.item, fl.q)} (${fl.kg} kg) a ${fl.a}<small>${fl.km} km · pago ${fmt(fl.pago)} · plazo ${fl.plazo} h del juego</small></span><button data-aceptar="${fl.id}" ${peso + fl.kg <= cap.kg ? '' : 'disabled'}>${peso + fl.kg <= cap.kg ? 'Aceptar' : 'No entra'}</button></li>`);
+  $('#m-fletes').innerHTML = [...mios, ...ofertas].join('') || '<li><span>Hoy nadie busca quién le lleve carga. Vuelve más tarde.</span></li>';
+  $('#m-noticias').innerHTML = S.noticias.slice(0, 4).map(n => `<li>${n.txt}</li>`).join(''); $('#m-noticias-sec').hidden = !S.noticias.length;
+  $('#m-plata').textContent = fmt(E.dinero); $('#m-ganancia').textContent = fmt(E.ganancia || 0); $('#m-msg').textContent = msg;
+}
+$('#mercado').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !mercadoAqui || b.hasAttribute('data-cerrar')) return; const nom = mercadoAqui;
+  const listo = m => { actualizarHUD(); guardar(); pintarMercado(m); };
+  if (b.dataset.c) {
+    const id = b.dataset.c, libre = capacidad().kg - pesoCarga(), n = Math.min(+b.dataset.n, Math.floor((libre + 1e-6) / ITEMS[id].kg));
+    if (n < 1) return pintarMercado('Ya no te entra más carga. Trae un vehículo, vende algo o entrega un flete.');
+    let c = ECO.cotizar(nom, id, n, 'compra'); while (c.q > 0 && c.total > E.dinero) c = ECO.cotizar(nom, id, c.q - 1, 'compra');
+    if (!c.q) return pintarMercado(E.dinero < 1 ? 'No te alcanza la plata.' : 'No te alcanza la plata para eso.');
+    const antes = E.inv[id] || 0, prom = E.costo[id] ?? ITEMS[id].p * .8; E.costo[id] = (prom * antes + c.total) / (antes + c.q);
+    ECO.comprar(nom, id, c.q, c.total); E.dinero -= c.total; agregar(id, c.q);
+    return listo(`Compraste ${nombreBien(id, c.q)} por ${fmt(c.total)}.`);
+  }
+  if (b.dataset.v) {
+    const id = b.dataset.v, tienes = E.inv[id] || 0, c = ECO.cotizar(nom, id, b.dataset.n === 'all' ? tienes : Math.min(1, tienes), 'venta');
+    if (!c.q) return pintarMercado('El pueblo ya no puede comprarte más de eso.');
+    const gan = c.total - (E.costo[id] ?? ITEMS[id].p * .8) * c.q;
+    ECO.vender(nom, id, c.q, c.total); E.dinero += c.total; agregar(id, -c.q); if (!E.inv[id]) delete E.costo[id];
+    E.ganancia = (E.ganancia || 0) + gan; if (E.ganancia >= 50) cumplir('mercader');
+    return listo(`Vendiste ${nombreBien(id, c.q)} por ${fmt(c.total)}${gan > .5 ? ` · ganaste ${fmt(gan)}` : gan < -.5 ? ` · perdiste ${fmt(-gan)}` : ''}.`);
+  }
+  if (b.dataset.aceptar) {
+    const fl = ECO.ficha(nom).fletes.find(x => x.id === +b.dataset.aceptar); if (!fl) return pintarMercado();
+    if (pesoCarga() + fl.kg > capacidad().kg) return pintarMercado('Esa carga no te entra. Trae tu moto, el burro o la camioneta.');
+    ECO.aceptarFlete(nom, fl.id); return listo(`Trato hecho: lleva ${nombreBien(fl.item, fl.q)} a ${fl.a} antes de ${fl.plazo} horas.`);
+  }
+  if (b.dataset.entregar) {
+    const r = ECO.entregarFlete(+b.dataset.entregar); if (!r) return pintarMercado();
+    E.dinero += r.pagado; E.rep = clamp(E.rep + (r.tarde ? -2 : 3), 0, 100); if (!r.tarde) cumplir('flete');
+    return listo(r.tarde ? `Entregaste tarde: te pagaron ${fmt(r.pagado)} (la mitad).` : `¡Flete entregado! Te pagaron ${fmt(r.pagado)}.`);
+  }
+  if (b.dataset.dejar) { ECO.abandonarFlete(+b.dataset.dejar); E.rep = clamp(E.rep - 5, 0, 100); return listo('Dejaste el flete. La gente no lo olvida (−5 de reputación).'); }
+});
 function pintarInventario() {
   const ids = Object.keys(E.inv);
   $('#inv-lista').innerHTML = ids.length ? ids.map(id => `<li><i>${ITEMS[id].i}</i><b>${ITEMS[id].n}</b><span>${E.inv[id]} ${ITEMS[id].u} · ${fmt(ITEMS[id].p * E.inv[id])}</span></li>`).join('') : '<li>Tu alforja está vacía.</li>';
-  $('#inv-peso').textContent = ids.reduce((s, id) => s + ITEMS[id].kg * E.inv[id], 0).toFixed(1); $('#inv-valor').textContent = fmt(ids.reduce((s, id) => s + ITEMS[id].p * E.inv[id], 0));
+  const S = ECO.estado; $('#inv-fletes-sec').hidden = !S.carga.length;
+  $('#inv-fletes').innerHTML = S.carga.map(c => `<li><span>📦 ${nombreBien(c.item, c.q)} (${c.kg} kg) de ${c.de} a ${c.a}<small>${c.limite - S.t >= 0 ? `Quedan ${c.limite - S.t} h · te pagan ${fmt(c.pago)}` : 'Fuera de plazo: te pagarán la mitad'}</small></span></li>`).join('');
+  $('#inv-peso').textContent = `${pesoCarga().toFixed(1)} de ${capacidad().kg}`; $('#inv-valor').textContent = fmt(ids.reduce((s, id) => s + ITEMS[id].p * E.inv[id], 0));
 }
 const panelAbierto = () => [...document.querySelectorAll('.panel')].some(p => !p.hidden);
 function abrir(sel, pintar) { if (!$(sel).hidden) return cerrarPaneles(); cerrarPaneles(); soltarTodo(); pintar(); $(sel).hidden = false; document.exitPointerLock?.(); }
@@ -1702,12 +1786,20 @@ function dibujarMapa(cv, zoom) {
   if (zoom) { const esc = W / (2400 / CELDA); g.translate(W / 2, W / 2); g.scale(esc, esc); g.translate(-(yo.x + MITAD) / CELDA, -(yo.z + MITAD) / CELDA); g.drawImage(relieve, 0, 0); g.restore(); g.save(); }
   else g.drawImage(relieve, 0, 0, W, W);
   const pto = (x, z, c, r, t) => { let [px, py] = aMapa(x, z, W); if (zoom) { px = W / 2 + (x - yo.x) / 2400 * W; py = W / 2 + (z - yo.z) / 2400 * W; } g.fillStyle = c; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); if (t) { g.fillStyle = '#f4f4f2'; g.font = '500 13px Jost'; g.fillText(t, px + r + 3, py + 4); } };
+  const S = ECO.estado; // fletes: el pueblo de destino brilla en dorado; caravanas de arrieros en marrón
+  for (const c of S.carga) { const d = ECO.lugares.find(l => l.nombre === c.a); if (d) pto(d.x, d.z, 'rgba(255,209,102,.55)', zoom ? 6 : 11); }
+  for (const c of S.caravanas) { const p = ECO.posCaravana(c); pto(p.x, p.z, '#c8874a', zoom ? 2.2 : 3.2); }
   pto(PUEBLO.x, PUEBLO.z, '#d9b46a', zoom ? 4 : 6, !zoom && NOMBRE_PUEBLO); for (const c of CASERIOS) pto(c.x, c.z, '#cfe3c0', zoom ? 2.5 : 4, !zoom && c.nombre); pto(CUMBRE.x, CUMBRE.z, '#e8e0d0', zoom ? 3 : 5, !zoom && `Cumbre ${Math.round(CUMBRE.y)} m`);
   MP?.mapa(pto); // amigos de la sala
   let [px, py] = zoom ? [W / 2, W / 2] : aMapa(yo.x, yo.z, W); const dir = E.modo === 'avion' ? fwd : new THREE.Vector3(Math.sin(J.yaw), 0, Math.cos(J.yaw)), a = Math.atan2(dir.x, -dir.z);
   g.translate(px, py); g.rotate(a); g.fillStyle = '#ff5a3c'; g.beginPath(); g.moveTo(0, -8); g.lineTo(5, 6); g.lineTo(-5, 6); g.fill(); g.restore();
 }
-function pintarMapaGrande() { dibujarMapa($('#mapa-grande'), false); }
+function pintarMapaGrande() {
+  dibujarMapa($('#mapa-grande'), false);
+  const S = ECO.estado, rk = ECO.ranking(), max = Math.max(1, rk[0].riqueza);
+  $('#mapa-eco').innerHTML = `<section><h3>Riqueza de los pueblos</h3><ol>${rk.map(p => `<li><span>${p.nombre}</span><b>${fmt(p.riqueza)}</b><i><b style="width:${(p.riqueza / max * 100).toFixed(1)}%"></b></i><small>${p.nivel}${p.tendencia > 1 ? ' · creciendo' : p.tendencia < -1 ? ' · en baja' : ''}</small></li>`).join('')}</ol></section>
+    <section><h3>Caminos y comercio</h3><ul class="noticias"><li>🐴 ${S.caravanas.length ? `${S.caravanas.length} caravana${S.caravanas.length > 1 ? 's' : ''} de arrieros en camino (puntos marrones)` : 'Ninguna caravana en camino ahora'}</li>${S.carga.length ? `<li>📦 Tus fletes van a los pueblos marcados en dorado</li>` : ''}${S.noticias.slice(0, 5).map(n => `<li>${n.txt}</li>`).join('')}</ul></section>`;
+}
 
 /* ───────────── HUD ───────────── */
 let avisoT;
@@ -1951,8 +2043,8 @@ function pasoJugador(dt) {
     camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * (CASA_ACTUAL || camAcerca ? 25 : 12))); camara.lookAt(J.pos.x, J.pos.y + (J.agua === 'buceo' ? .8 : 1.4), J.pos.z);
   }
   // indicaciones
-  const c = J.burro ? null : cercano(); if (TACTIL) { const t = J.burro ? 'Bajar' : c?.tipo === 'avion' || c?.tipo === 'raptor' ? 'Subir' : c?.tipo === 'burro' || c?.tipo === 'moto' ? 'Montar' : c?.tipo === 'tigre' ? 'Acariciar' : c ? 'Hablar' : 'Usar'; const bu = $('#tactil .a-pie [data-k=usar] span'); if (bu.textContent !== t) bu.textContent = t; }
-  if (c?.tipo === 'raptor') aviso((TACTIL ? 'Toca «Subir»' : 'E') + ' · manejar la Ford Raptor'); else if (c?.tipo === 'tigre') aviso((TACTIL ? 'Toca «Acariciar»' : 'E') + ' · acariciar al tigrecito'); else if (c?.tipo === 'moto') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · subir a la ' + c.m.M.nombre); else if (c?.tipo === 'burro') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · montar el burro'); else if (c?.tipo === 'avion') aviso(TACTIL ? 'Toca «Subir» para entrar a la avioneta' : 'Presiona E para subir a la avioneta'); else if (c) aviso((TACTIL ? 'Toca «Usar»' : 'E') + ' · ' + (c.tipo === 'tienda' ? c.t.nombre : c.n.nombre + (c.n.comercio ? ' · comercia' : ''))); else if (!$('#aviso').dataset.fijo) $('#aviso').hidden = true;
+  const c = J.burro ? null : cercano(); if (TACTIL) { const t = J.burro ? 'Bajar' : c?.tipo === 'avion' || c?.tipo === 'raptor' ? 'Subir' : c?.tipo === 'burro' || c?.tipo === 'moto' ? 'Montar' : c?.tipo === 'tigre' ? 'Acariciar' : c?.tipo === 'mercado' ? 'Mercado' : c ? 'Hablar' : 'Usar'; const bu = $('#tactil .a-pie [data-k=usar] span'); if (bu.textContent !== t) bu.textContent = t; }
+  if (c?.tipo === 'raptor') aviso((TACTIL ? 'Toca «Subir»' : 'E') + ' · manejar la Ford Raptor'); else if (c?.tipo === 'tigre') aviso((TACTIL ? 'Toca «Acariciar»' : 'E') + ' · acariciar al tigrecito'); else if (c?.tipo === 'moto') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · subir a la ' + c.m.M.nombre); else if (c?.tipo === 'burro') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · montar el burro'); else if (c?.tipo === 'avion') aviso(TACTIL ? 'Toca «Subir» para entrar a la avioneta' : 'Presiona E para subir a la avioneta'); else if (c) aviso((TACTIL ? 'Toca «Usar»' : 'E') + ' · ' + (c.tipo === 'tienda' ? c.t.nombre : c.tipo === 'mercado' ? 'Mercado de ' + c.m.nombre + ' · comprar, vender y fletes' : c.n.nombre + (c.n.comercio ? ' · comercia' : ''))); else if (!$('#aviso').dataset.fijo) $('#aviso').hidden = true;
 }
 
 let fundiendo = 0;
@@ -2148,7 +2240,7 @@ function cuadro(ahora) {
   if (jugando && !panelAbierto() && !modoFoto) {
     E.hora = (E.hora + dt / 60) % 24; // 1 día = 24 minutos reales
     if (E.modo === 'pie') pasoJugador(dt); else pasoAvion(dt);
-    npcs(dt); motosLOD(); pasoTigre(dt); pasoAudio();
+    npcs(dt); motosLOD(); pasoTigre(dt); pasoAudio(); ECO.paso(dt); caravanas(dt);
     tAcum += dt; if (tAcum > .25) { tAcum = 0; actualizarHUD(); dibujarMapa($('#minimapa'), true); cielos(); }
     tGuardar += dt; if (tGuardar > 30) guardarAhora(); // autoguardado cada 30 s
   } else if (!jugando && $('#inicio').hidden === false) {
@@ -2197,6 +2289,44 @@ addEventListener('pagehide', guardarAhora); addEventListener('limphoria:guardar'
 requestAnimationFrame(cuadro);
 await texturasListas;
 VEG = crearVegetacion({ escena, renderer, H, F, datos: DATOS_MUNDO, nivel: NIVEL, terrenoColor: TERRENO_COL, tabla: n => TABLA[n] });
+/* puestos de mercado: uno junto a la plaza de El Papayo y otro en cada caserío.
+   Usan su propia semilla para no mover nada del mundo que ya existía (casas, árboles, animales). */
+{
+  const s0 = semilla; semilla = 99173;
+  const LONAS = [0xb8432f, 0x2f6a8a, 0xc99a2e, 0x4a7a3a, 0x8a3a6a];
+  const letrero = texto => { const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d');
+    g.fillStyle = '#2c4a2a'; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#f4e7c8'; let fs = 74; do { g.font = `700 ${fs}px Overlock, sans-serif`; fs -= 4; } while (g.measureText(texto).width > 960 && fs > 30);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(texto, 512, 84); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const puesto = (nombre, x, z, rot, i) => {
+    const g = new THREE.Group(), lona = LONAS[i % LONAS.length];
+    const mesa = cajaT(3.6, .12, 1.3, TX.madera, 0xffffff, 1.5); mesa.position.y = .95; g.add(mesa);
+    const frente = cajaT(3.6, .8, .06, TX.madera, 0xd8c8a8, 1.5); frente.position.set(0, .52, .62); g.add(frente);
+    for (const [px, pz] of [[-1.8, -1], [1.8, -1], [-1.8, 1], [1.8, 1]]) { const po = cil(.06, .07, 2.75, 0x6a4a30, 6); po.position.set(px, 1.37, pz); g.add(po); }
+    const toldo = caja(4.3, .07, 2.7, lona); toldo.position.y = 2.78; toldo.rotation.x = .1; g.add(toldo);
+    for (let k = 0; k < 7; k++) { const fr = caja(4.3 / 7 - .02, .3, .03, k % 2 ? lona : 0xf2efe8); fr.position.set(-2.15 + (k + .5) * 4.3 / 7, 2.55, 1.36); g.add(fr); }
+    // mercadería sobre la mesa y sacos en el suelo
+    const bienes = [[0xf0a030, 'esfera'], [0xe8d23a, 'caja'], [0xf2ecd8, 'cil'], [0x7a4a2a, 'caja'], [0x6a9a3a, 'esfera']];
+    for (let k = 0; k < 5; k++) { const [col, f] = bienes[(k + i) % bienes.length], x0 = -1.45 + k * .72;
+      for (let j = 0; j < 3; j++) { const o = f === 'esfera' ? new THREE.Mesh(new THREE.SphereGeometry(.11, 6, 4), mat(col)) : f === 'cil' ? cil(.13, .13, .1, col, 8) : caja(.22, .12, .14, col);
+        o.position.set(x0 + (j % 2) * .16 - .08, 1.07 + Math.floor(j / 2) * .1, (j - 1) * .18); g.add(o); } }
+    for (const [sx, sz] of [[-2.4, .6], [-2.6, -.2], [2.5, .5]]) { const sa = cil(.28, .34, .62, 0xb59a6a, 7); sa.position.set(sx, .31, sz); g.add(sa); }
+    const vendedor = persona({ mujer: i % 2 === 0, poncho: [0x8a2a24, 0x2a4a7a, 0x6a4a2a, 0x3a5a3a][i % 4], falda: [0x3a6aa8, 0x8a2a50, 0x2a6a4a][i % 3] }); vendedor.position.z = -1.05; g.add(vendedor);
+    const cartelM = new THREE.Mesh(new THREE.PlaneGeometry(3.4, .53), new THREE.MeshBasicMaterial({ map: letrero('Mercado de ' + nombre) })); cartelM.position.set(0, 2.2, 1.04); g.add(cartelM);
+    g.traverse(o => o.castShadow = true); g.rotation.y = rot; ponerEn(g, x, z); solido(x, z, 4.2, 2.6, rot);
+    MERCADOS.push({ nombre, pos: new THREE.Vector3(x + Math.sin(rot) * 2.3, 0, z + Math.cos(rot) * 2.3) });
+  };
+  const lugares = [{ nombre: NOMBRE_PUEBLO, x: PUEBLO.x, z: PUEBLO.z, r0: 38, r1: 90 }, ...CASERIOS.map(c => ({ nombre: c.nombre, x: c.x, z: c.z, r0: 12, r1: c.r + 20 }))];
+  lugares.forEach((L, i) => {
+    let sitio = null;
+    for (const estricto of [true, false]) { for (let r = L.r0; r <= L.r1 && !sitio; r += 5) for (let k = 0; k < 16 && !sitio; k++) {
+      const a = k / 16 * 6.283 + i * .7, x = L.x + Math.sin(a) * r, z = L.z + Math.cos(a) * r, rot = Math.atan2(L.x - x, L.z - z);
+      if (pendiente(x, z) > (estricto ? .28 : .45)) continue;
+      if (estricto ? sitioCasa(x, z, 4.6, 3, rot, 6) : (AGUA.aguaEn(x, z).profundidad < .05 && !COLISION.some(q => enCaja(q, x, z, 2.5)))) sitio = { x, z, rot }; }
+      if (sitio) break; }
+    if (sitio) puesto(L.nombre, sitio.x, sitio.z, sitio.rot, i);
+  });
+  semilla = s0;
+}
 /* sin pasto dentro de casas ni bajo construcciones: la máscara de 6 m/píxel es gruesa para un cuarto,
    así que al shader le pasamos los 64 rectángulos más cercanos al jugador, renovados cada medio segundo */
 const EXCL = [...COLISION.filter(c => !c.casa && !c.cerca && c.w * c.d > 1).map(c => ({ x: c.x, z: c.z, w: c.w, d: c.d, c: c.c, s: c.s })), ...CASAS.map(k => ({ x: k.x, z: k.z, w: k.w / 2 + .3, d: k.d / 2 + .3, c: k.c, s: k.s })), { x: PUEBLO.x, z: PUEBLO.z, w: 31, d: 31, c: 1, s: 0 }, ...CESPED_EXCLUIR.map(e => ({ c: 1, s: 0, ...e }))];
@@ -2240,6 +2370,29 @@ function fusionarEstaticos() {
   return piezas;
 }
 const FUSION = fusionarEstaticos();
+/* caravanas de arrieros: un arriero con dos burros cargados camina de un pueblo a otro (se dibujan solo de cerca) */
+const CARAVANAS_G = [];
+{
+  const s0 = semilla; semilla = 31337;
+  for (let i = 0; i < 8; i++) {
+    const g = new THREE.Group(), arriero = persona({ poncho: [0x8a2a24, 0x2a4a7a, 0x6a4a2a, 0x3a5a3a][i % 4], saco: true }); arriero.position.z = 2.2; g.add(arriero);
+    const burros = [-.6, -3.4].map(z => { const b = animal('burro').g; b.rotation.y = -Math.PI / 2; b.position.z = z; // el burro mira hacia +x: lo giramos para que camine hacia adelante
+      const bulto = caja(.5, .32, 1.05, [0x8a6a3a, 0xb59a6a, 0x5a4a32][i % 3]); bulto.position.set(0, 1.9, 0); b.add(bulto); g.add(b); return b; });
+    g.visible = false; escena.add(g); CARAVANAS_G.push({ g, arriero, burros, miembros: [arriero, ...burros] });
+  }
+  semilla = s0;
+}
+function caravanas() {
+  const lista = ECO.estado.caravanas, cp = camara.position;
+  CARAVANAS_G.forEach((v, i) => {
+    const c = lista[i]; if (!c) { v.g.visible = false; return; }
+    const p = ECO.posCaravana(c), d2 = (p.x - cp.x) ** 2 + (p.z - cp.z) ** 2; if (d2 > 450 * 450) { v.g.visible = false; return; }
+    const largo = Math.hypot(p.dx, p.dz) || 1, ux = p.dx / largo, uz = p.dz / largo, y0 = altura(p.x, p.z);
+    v.g.visible = true; v.g.position.set(p.x, y0, p.z); v.g.rotation.y = Math.atan2(ux, uz);
+    for (const m of v.miembros) { const z = m.position.z; m.position.y = altura(p.x + ux * z, p.z + uz * z) - y0; } // cada uno pisa su propio suelo
+    const cerca = d2 < 90 * 90; if (cerca) { animarPasos(v.arriero, tiempo + i * 1.7, 1); v.burros.forEach((b, k) => b.position.y += Math.abs(Math.sin(tiempo * 4.5 + k * 1.3 + i)) * .07); }
+  });
+}
 /* humo de fogones: las casas más grandes del pueblo y la finca echan humo (una sola llamada de dibujo) */
 HUMO = (() => {
   const casas = CASAS.filter(c => Math.hypot(c.x - PUEBLO.x, c.z - PUEBLO.z) < 220).sort((a, b) => b.w * b.d - a.w * a.d).slice(0, 7);
@@ -2285,7 +2438,7 @@ if (GUARDADO) { // al abrir: "Continuar partida" o "Nueva partida"
     botones: [{ txt: 'Sí, empezar de nuevo', clase: 'boton-oro', fn: () => { nuevaPartida(); btn.click(); } }, { txt: 'Cancelar', clase: 'boton-sec' }] }));
 }
 function nuevaPartida() {
-  borrarPartida(); for (const k of Object.keys(E)) delete E[k]; Object.assign(E, estadoInicial(), { mundo: 4 });
+  borrarPartida(); for (const k of Object.keys(E)) delete E[k]; Object.assign(E, estadoInicial(), { mundo: 4 }); ECO.usar(E);
   avionEnPista(); ponerEnFinca(); pintarEncargos(); actualizarHUD(); cielos(); $('#continuar-info').hidden = true; $('#nueva-partida').hidden = true;
 }
 btn.addEventListener('click', async () => {
@@ -2311,4 +2464,4 @@ function irA(x, y, z) { // aparecer junto a un amigo
 import('./multiplayer.js').then(m => { MP = m.iniciarMultijugador({ THREE, escena, estado: estadoRed, irA, aviso, entrar: () => btn.click(), enJuego: () => jugando }); }).catch(e => console.warn('Multijugador no disponible', e));
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
-window.__juego = { THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
+window.__juego = { bajar, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
