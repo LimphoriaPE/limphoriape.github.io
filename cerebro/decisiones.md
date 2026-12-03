@@ -24,3 +24,4 @@ Agrega una línea nueva cada vez que el dueño decida algo importante.
 ## Forma de trabajar
 - Publicar solo cuando el dueño dice «publícalo».
 - El dueño quiere pagar solo la suscripción de Claude: nada de servicios de pago extra sin preguntar.
+- Tienda, escena 2 (cofre con granos): título «Energía que transforma la rutina» (3 dic 2026).
