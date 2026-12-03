@@ -62,3 +62,9 @@ if ('serviceWorker' in navigator) {
   };
   if (document.readyState === 'complete') registrar(); else addEventListener('load', registrar, { once: true });
 }
+
+// inicio: solo el botón principal a la vista; lo demás (nueva partida, amigos, ajustes, instalar) en «Más opciones»
+{
+  const mas = document.getElementById('mas-opciones'), sec = document.getElementById('inicio-sec');
+  mas?.addEventListener('click', () => { const abrir = sec.hidden; sec.hidden = !abrir; mas.setAttribute('aria-expanded', String(abrir)); mas.textContent = abrir ? 'Menos opciones' : 'Más opciones'; });
+}
