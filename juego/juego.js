@@ -1917,7 +1917,7 @@ function pasoCarro(dt) {
 /* ───────────── el tigrecito ───────────── */
 // Socio de paseo: va en tu espalda, en la moto detrás tuyo, en la Raptor de copiloto y en la avioneta asomado a la ventana
 const POSE_TIGRE = { // dónde va según quién lo lleva: [x, y, z, giro, escala]
-  espalda: [0, .93, -.3, 0, .82], moto: [0, .86, -.98, 0, 1.25], carro: [-.5, 1.44, -.22, 0, 1.1], avion: [.5, 1.55, .35, Math.PI / 2, 1] };
+  espalda: [0, .93, -.3, 0, .82], moto: [0, .93, -.86, 0, .8], carro: [-.35, 1.44, -.74, 0, 1.1], avion: [0, 1.4, -.3, 0, 1] };
 function llevarTigre() { const T = TIGRE; T.llevado = true; T.paseo = true; T.juega = 0; T.v = 0; anclarTigre(); navigator.vibrate?.([20, 40, 20]);
   aviso(TACTIL ? 'Socio se subió a tu espalda · súbete a cualquier vehículo y va contigo · «Bajar a Socio» para bajarlo' : 'Socio se subió a tu espalda · va contigo en cualquier vehículo · E para bajarlo', 3600);
   try { audio(); ronronear(AU.ac, AU.maestro, .3); } catch {} }
@@ -1925,7 +1925,7 @@ function soltarTigre() { const T = TIGRE, g = T.g; if (!T.llevado) return; T.lle
   const x = J.pos.x + Math.sin(J.yaw) * 1.2, z = J.pos.z + Math.cos(J.yaw) * 1.2; g.position.set(x, sueloEn(x, z, J.pos.y + .8), z); T.dest.copy(g.position); acariciarTigre(); }
 function anclarTigre() { // se cambia de asiento solo cuando cambias de vehículo
   const T = TIGRE, g = T.g, p = E.modo === 'avion' ? avion : J.carro ? J.carro.cuerpo : J.moto ? J.moto.g : jugador, k = p === avion ? 'avion' : p === jugador ? 'espalda' : J.moto && p === J.moto.g ? 'moto' : 'carro';
-  if (T.ancla === k && g.parent === p) return; T.ancla = k; p.add(g); const [x, y, z, ry, sc] = POSE_TIGRE[k]; g.position.set(x, y, z); g.rotation.set(0, ry, 0); g.scale.setScalar(sc); g.visible = true; T.etiqueta.visible = false; }
+  if (T.ancla === k && g.parent === p) return; T.ancla = k; p.add(g); const [x, y, z, ry, sc] = POSE_TIGRE[k]; g.position.set(x, y, z); g.rotation.set(0, ry, 0); g.scale.setScalar(sc); g.visible = k !== 'avion'; T.etiqueta.visible = false; } // en la avioneta va adentro, sin verse
 function poseLlevado(dt) { // de paseo: patitas colgando, mira el paisaje y mueve la cola feliz
   const T = TIGRE, B = T.cuerpoG, espalda = T.ancla === 'espalda', ventana = T.ancla === 'avion', cerca = !ventana;
   T.sentado = lerp(T.sentado, espalda || ventana ? 0 : 1, 1 - Math.exp(-dt * 6)); B.rotation.z = 0;

@@ -189,8 +189,8 @@ Se juega en https://limphoriape.github.io/juego/
 
 - Junto a Socio, «Llevar» (E) lo sube a tu espalda. Te sigue a todos lados.
 - Si te subes a un vehículo, va contigo:
-  - **Moto**: echadito a lo largo del asiento detrás de ti, con las patitas colgando a los lados.
-  - **Ford Raptor**: de copiloto, se ve por el parabrisas.
-  - **Avioneta**: asomado a la ventana.
+  - **Moto**: echadito a lo largo del asiento detrás de ti, con las patitas colgando a los lados y a su tamaño real.
+  - **Ford Raptor**: en el asiento de atrás, se ve por las ventanas.
+  - **Avioneta**: va adentro (no se ve).
   - **Burro**: en tu espalda.
 - A pie, «Bajar a Socio» (E sin nada cerca) lo baja y se pone a jugar. Si lo dejas lejos de la finca, te sigue cuando estás cerca y, si te alejas mucho, vuelve solito a la casona.
