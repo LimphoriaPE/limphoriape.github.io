@@ -1544,9 +1544,11 @@ document.querySelectorAll('#tactil button').forEach(b => {
   t.addEventListener('pointerup', () => id = null); t.addEventListener('pointercancel', () => id = null); t.addEventListener('lostpointercapture', () => id = null);
 }
 
+let tTeclas = 0;
 function tecla(k) {
   if (!jugando) return;
-  if (k === 'Escape') return cerrarPaneles();
+  if (k === 'Escape') return panelAbierto() ? cerrarPaneles() : abrir('#ajustes', pintarAjustes); // en PC no hay botón de ajustes: Esc lo abre
+  if (k === 'KeyH') { clearTimeout(tTeclas); return $('#teclas').hidden = !$('#teclas').hidden; }
   if (k === 'KeyI') return abrir('#inventario', pintarInventario);
   if (k === 'KeyG') return abrir('#garaje', pintarGaraje);
   if (k === 'KeyM') return abrir('#mapa', pintarMapaGrande);
@@ -2842,7 +2844,8 @@ function nuevaPartida() {
 btn.addEventListener('click', async () => {
   if (TACTIL && OPC.mando === 'inclinar' && !INCL.g) pedirInclinacion();
   audio(); $('#inicio').classList.add('fuera'); setTimeout(() => $('#inicio').hidden = true, 1200);
-  $('#hud').hidden = false; $('#teclas').hidden = TACTIL; if (TACTIL) { $('#tactil').hidden = false; // pantalla completa y horizontal sin bloquear el arranque si el teléfono no responde
+  $('#hud').hidden = false; $('#teclas').hidden = TACTIL; document.body.classList.toggle('pc', !TACTIL);
+  if (!TACTIL) { clearTimeout(tTeclas); tTeclas = setTimeout(() => $('#teclas').hidden = true, 12000); } /* la ayuda de teclas se ve al empezar y luego se esconde (H la muestra) */ if (TACTIL) { $('#tactil').hidden = false; // pantalla completa y horizontal sin bloquear el arranque si el teléfono no responde
     Promise.resolve().then(() => document.documentElement.requestFullscreen?.()).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); }
   if (E.modo === 'avion') subir(); else bajar_sin_mover();
   jugando = true; ultimo = performance.now();

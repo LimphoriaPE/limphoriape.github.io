@@ -157,3 +157,8 @@ Se juega en https://limphoriape.github.io/juego/
 - El protagonista es ahora un **duende del monte de pelaje verde** (diseño propio de Limphoria): cara, manos, piernas y pelo verdes, ojos grandes con brillo, cejas traviesas, sonrisa ancha y orejas puntiagudas. Sigue con su chullo rojo, poncho verde con listas doradas, bufanda dorada y bolsa de café.
 - **Su entorno**: chispitas verdes que flotan a su alrededor (una sola llamada de dibujo).
 - **Se le ve la cara**: si te quedas quieto un momento, voltea hacia la cámara; al caminar vuelve a mirar hacia adelante.
+
+## Versión 4.6: pantalla más limpia
+
+- **En PC no hay botones en pantalla**: los íconos de vehículos y ajustes se esconden (G abre vehículos, **Esc** abre ajustes). La ayuda de teclas se ve los primeros 12 segundos y luego se esconde; **H** la muestra u oculta. El mapa queda igual.
+- **En el celular los botones son más chicos** (joystick 120 px, botones 50 px, «Usar» 68 px, los pequeños 44 px, que es el mínimo cómodo para el dedo) y dejan ver más del juego. El mapa queda igual.

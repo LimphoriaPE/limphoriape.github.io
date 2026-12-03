@@ -103,3 +103,20 @@ body:has(.panel:not([hidden])) .barra-rapida{display:none}
 .barra-rapida i,.rejilla li i,.m-bien b,.lista li span,.m-resumen,.mapa-eco{font-family:var(--pix),"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .barra-rapida i,.rejilla li i{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size-adjust:none}
 .panel h2{font-weight:400}.boton-oro{font-weight:400}
+
+/* PC: sin botones en pantalla (todo va con el teclado: G vehículos, Esc ajustes, H ayuda); el mapa se queda */
+body.pc #hud-garaje,body.pc #hud-ajustes{display:none!important}
+
+/* celular: botones más chicos (siguen de 44 px o más para el dedo) */
+#tactil .joy{width:120px;height:120px}
+#tactil .joy i{width:50px;height:50px;margin:-25px}
+#tactil .botones{width:200px;height:165px}
+#tactil .botones button{width:50px;height:50px;font-size:8px}
+#tactil .botones button svg{width:19px;height:19px}
+#tactil .botones button.grande{width:68px;height:68px;right:4px;bottom:4px;font-size:10px}
+#tactil .botones button.grande svg{width:24px;height:24px}
+#tactil .botones .mini{width:44px;height:44px}
+#tactil .botones .mini svg{width:17px;height:17px}
+#tactil .a-pie .b-salto{right:82px;bottom:6px}#tactil .a-pie .b-agachar{right:62px;bottom:62px}
+#tactil .a-pie .b-vista{right:2px;bottom:116px}#tactil .a-pie .b-inv{right:52px;bottom:116px}#tactil .a-pie .b-mapa{right:118px;bottom:66px}
+#tactil .en-vuelo .b-usar{right:82px;bottom:6px}#tactil .en-vuelo .b-camara{right:62px;bottom:62px}#tactil .en-vuelo .b-mapa{right:4px;bottom:84px}
