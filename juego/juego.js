@@ -15,6 +15,7 @@ import { crearVegetacion, NIEBLA, GLSL_NIEBLA_PARS, GLSL_NIEBLA, LUZ } from './m
 import { crearBioma } from './mundo/bioma.js';
 import { crearAgua } from './mundo/agua.js';
 import { crearCaminos, mascaraCaminos } from './mundo/caminos.js';
+import { crearRiberas } from './mundo/riberas.js';
 import { crearPeces } from './fauna/peces.js';
 import { crearMoto, motorMoto, DATOS_MOTO } from './mundo/motos.js';
 import { ronronear } from './fauna/tigre.js';
@@ -162,6 +163,10 @@ const NIVEL_AGUA = new Float32Array(N * N).fill(-1e4), LAGO = new Float32Array(N
         const a = k < n - 1 ? P[k + 1] : P[k], b = k > 0 ? P[k - 1] : P[k], tx = a[0] - b[0], tz = a[1] - b[1], m = Math.hypot(tx, tz) || 1, nx = -tz / m, nz = tx / m;
         const g = Math.min(altura(x, z), altura(x + nx * half, z + nz * half), altura(x - nx * half, z - nz * half)) - .25;
         prev = Math.min(prev, g); D.set([x, prev, z, half, dep], k * 5); }
+      // pozas: remansos más hondos y anchos para nadar, al pie de cada caída fuerte y cada cierto trecho en los ríos con caudal
+      { let ultima = -1e9; for (let k = 3; k < n - 3; k++) { const recorrido = k * 8, caida = D[(k - 3) * 5 + 1] - D[k * 5 + 1], pie = caida > 2.2, tramo = D[k * 5 + 4] > 1.1 && recorrido - ultima > 260 && hash(k * 1.7, n) < .5;
+        if ((pie || tramo) && recorrido - ultima > 120) { ultima = recorrido; const extra = pie ? 1.6 : 1.3;
+          for (let j = -3; j <= 3; j++) { const w = Math.cos(j / 4 * Math.PI / 2) ** 2, o = (k + j) * 5; D[o + 4] += extra * w; D[o + 3] *= 1 + .45 * w; } } } }
       RIOS.push({ D, n, union: C.union });
     }
     // confluencias: el afluente termina exactamente en el río que lo recibe, a su mismo nivel
@@ -177,7 +182,8 @@ const NIVEL_AGUA = new Float32Array(N * N).fill(-1e4), LAGO = new Float32Array(N
       for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * N + c, x = c * CELDA - MITAD, z = r * CELDA - MITAD, t = clamp(((x - ax) * vx + (z - az) * vz) / L2, 0, 1), d = Math.hypot(x - ax - vx * t, z - az - vz * t);
         if (d < DIST[i]) { DIST[i] = d; NY[i] = lerp(Rv.D[a + 1], Rv.D[b + 1], t); NH[i] = lerp(Rv.D[a + 3], Rv.D[b + 3], t); ND[i] = lerp(Rv.D[a + 4], Rv.D[b + 4], t); } }
     }
-    for (let i = 0; i < N * N; i++) { const d = DIST[i]; if (d > 1e8) continue; const y = NY[i], half = NH[i], dep = ND[i], nucleo = half + CELDA * .7, orilla = CELDA * 1.3 + half * .9 + 10;
+    const ruidoOrilla = (x, z) => .5 + .25 * Math.sin(x * .013 + z * .007) + .25 * Math.sin(z * .019 - x * .011); // orillas más anchas o más cerradas, como en un valle real
+    for (let i = 0; i < N * N; i++) { const d = DIST[i]; if (d > 1e8) continue; const ro = ruidoOrilla((i % N) * CELDA - MITAD, Math.floor(i / N) * CELDA - MITAD), y = NY[i], half = NH[i], dep = ND[i] * (.85 + .3 * ro), nucleo = half + CELDA * .7, orilla = (CELDA * 1.3 + half * .9 + 10) * (.7 + .6 * ro);
       if (d <= nucleo) { const tt = d / Math.max(half, CELDA * .5); ALT[i] = Math.min(ALT[i], y - .35 - dep * Math.max(0, 1 - tt * tt)); LECHO[i] = Math.max(LECHO[i], d < half + CELDA * .35 ? 1 : .55); if (d < half + CELDA * .5) NIVEL_AGUA[i] = Math.max(NIVEL_AGUA[i], y); }
       else if (d < nucleo + orilla) { const s2 = (d - nucleo) / orilla, s = s2 * s2 * (3 - 2 * s2); ALT[i] = Math.min(ALT[i], lerp(y + .1 + (d - nucleo) * .35, ALT[i], s)); LECHO[i] = Math.max(LECHO[i], Math.max(0, .45 - s * 1.5)); } }
     DIST_RIO = DIST;
@@ -417,7 +423,10 @@ var TERRENO_COL;
 
 const AGUA = crearAgua({ escena, datos: { N, CELDA, MITAD, ALT, NIVEL: NIVEL_AGUA, PROF, LAGO, RIOS }, texDetalle });
 const PECES = crearPeces({ escena, aguaEn: AGUA.aguaEn, altura });
-const CAMINOS = crearCaminos({ escena, caminos: CAMINOS_OSM.caminos, alturaMalla: altura, aguaEn: AGUA.aguaEn, tex: F.camino, texMadera: TX.madera, paso: BAJA ? 7 : MOVIL ? 5 : 4, mitad: MITAD });
+const CAMINOS = crearCaminos({ escena, caminos: CAMINOS_OSM.caminos, alturaMalla: altura, aguaEn: AGUA.aguaEn, tex: F.camino, texMadera: TX.madera, texPiedra: F.piedra, paso: BAJA ? 7 : MOVIL ? 5 : 4, mitad: MITAD });
+// riberas y cuencas (mundo/riberas.js): piedras, totora, espuma de las caídas, sonido del río y cuencas con nombre
+const RIBERAS = crearRiberas({ escena, RIOS, LAGUNAS, altura, aguaEn: AGUA.aguaEn, enCamino, sueloPuente: CAMINOS.sueloPuente, texRoca: F.roca, rioOrig: RIO_ORIG, MITAD,
+  lugares: [{ nombre: NOMBRE_PUEBLO, x: PUEBLO.x, z: PUEBLO.z }, ...CASERIOS_OSM.map(c => ({ nombre: c[0], x: c[2], z: c[3] * 1.0068 }))], nivel: NIVEL, movil: MOVIL });
 // distancia exacta al borde del camino más cercano (negativa = encima del camino); rejilla de 40 m con los tramos que la tocan
 const distVia = (() => { const C = 40, R = new Map(), S = [];
   for (const L of CAMINOS.LINEAS) { const h = CAMINOS.ANCHO[L.t] / 2; for (let i = 0; i < L.p.length - 2; i += 2) { const k = S.length; S.push([L.p[i], L.p[i + 1], L.p[i + 2], L.p[i + 3], h]);
@@ -2261,8 +2270,9 @@ const relieve = document.createElement('canvas'); relieve.width = relieve.height
 {
   const g = relieve.getContext('2d'), d = g.createImageData(N, N);
   for (let i = 0; i < N * N; i++) { const h = ALT[i], s = clamp((ALT[i] - (ALT[i + 1] ?? h)) * .06 + .5, 0, 1), t = (h - META.min) / (META.max - META.min);
-    const r = RIO[i] > .35; d.data.set(r ? [70, 130, 170, 255] : [40 + t * 120 * s + 30 * s, 70 + t * 90 * s + 40 * s, 40 + t * 50 * s + 10 * s, 255], i * 4); }
+    d.data.set([40 + t * 120 * s + 30 * s, 70 + t * 90 * s + 40 * s, 40 + t * 50 * s + 10 * s, 255], i * 4); }
   g.putImageData(d, 0, 0);
+  RIBERAS.pintarRelieve(g, N, CELDA); // cuencas, divisorias de aguas, ríos con su ancho real y lagunas
   // caminos reales: carreteras más claras y gruesas, trochas finas
   g.lineCap = g.lineJoin = 'round';
   for (const L of [...CAMINOS.LINEAS].sort((a, b) => b.t - a.t)) { g.strokeStyle = L.t <= 1 ? 'rgba(240,215,160,.95)' : L.t <= 2 ? 'rgba(220,195,150,.85)' : 'rgba(205,185,150,.7)'; g.lineWidth = L.t <= 1 ? 1.6 * N / 400 : N / 400;
@@ -2293,7 +2303,7 @@ function pintarMapaGrande() {
 /* ───────────── HUD ───────────── */
 let avisoT;
 function aviso(t, ms) { const a = $('#aviso'); a.textContent = t; a.hidden = false; clearTimeout(avisoT); if (ms) avisoT = setTimeout(() => a.hidden = true, ms); }
-const nombreZona = (x, z, h) => { if (Math.hypot(x - FINCA.x, z - FINCA.z) < 130) return 'Finca Limphoria'; for (const c of CASERIOS) if (Math.hypot(x - c.x, z - c.z) < c.r + 60) return c.nombre; const sb = SIEMBRAS.find(p => Math.hypot(x - p.x, z - p.z) < Math.max(p.lu, p.lv) / 2); if (sb) return sb.n; const dp = Math.hypot(x - PUEBLO.x, z - PUEBLO.z); if (dp < 260) return NOMBRE_PUEBLO; if (h > 2450) return 'Pajonal de las cumbres'; if (h > 1900) return 'Bosque de neblina'; if (h > 900) return 'Cafetales de Lalaquiz'; return 'Valle del río'; };
+const nombreZona = (x, z, h) => { if (Math.hypot(x - FINCA.x, z - FINCA.z) < 130) return 'Finca Limphoria'; for (const c of CASERIOS) if (Math.hypot(x - c.x, z - c.z) < c.r + 60) return c.nombre; const sb = SIEMBRAS.find(p => Math.hypot(x - p.x, z - p.z) < Math.max(p.lu, p.lv) / 2); if (sb) return sb.n; const dp = Math.hypot(x - PUEBLO.x, z - PUEBLO.z); if (dp < 260) return NOMBRE_PUEBLO; const rc = RIBERAS.rioCercano(x, z, 35); if (rc?.cuenca) return rc.cuenca.nombre; if (h > 2450) return 'Pajonal de las cumbres'; if (h > 1900) return 'Bosque de neblina'; if (h > 900) return 'Cafetales de Lalaquiz'; return 'Valle del río'; };
 // barra rápida: hasta 6 casillas con lo que llevas (se toca para abrir el inventario)
 let firmaBarra = '';
 function pintarBarra() {
@@ -2669,7 +2679,7 @@ function audio() {
   const ruido = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const fuente = ac.createBufferSource(); fuente.buffer = ruido; fuente.loop = true; const fv = ac.createBiquadFilter(); fv.type = 'bandpass'; fv.frequency.value = 600; const gv = ac.createGain(); gv.gain.value = 0; fuente.connect(fv).connect(gv).connect(maestro); fuente.start();
   const fl = ac.createBiquadFilter(); fl.type = 'highpass'; fl.frequency.value = 2500; const gl = ac.createGain(); gl.gain.value = 0; fuente.connect(fl).connect(gl).connect(maestro);
-  AU = { ac, motor, gm, gv, fv, maestro, gl, real: null };
+  AU = { ac, motor, gm, gv, fv, maestro, gl, real: null }; RIBERAS.audio(ac, maestro);
   AU.son = {}; for (const t of ['vaca', 'cerdo']) fetch(new URL(`./sonidos/${t}.mp3`, import.meta.url)).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => AU.son[t] = buf).catch(() => {}); // grabaciones de Mudchute City Farm (CC BY-SA 3.0, Secretlondon / Wikimedia Commons)
   // motor real: grabación de un motor de pistones de avioneta Cessna (CC BY-SA 4.0, Cantons-de-l'Est / Wikimedia Commons), en bucle sin cortes;
   // las revoluciones suben y bajan con la palanca cambiando la velocidad de reproducción
@@ -2774,6 +2784,7 @@ function cuadro(ahora) {
   { LUZ.uSolDir.value.copy(solDir); LUZ.uSolCol.value.copy(sol.color).multiplyScalar(sol.intensity * .42); LUZ.uAmb.value.copy(hemi.color).multiplyScalar(hemi.intensity * .55);
     { const d = .00011 * (1 + CLIMA.ahora.niebla * 9 + CLIMA.ahora.lluvia * 3); if (!AGUA_EST.bajo) escena.fog.density = d; AGUA.restaurarNiebla(escena.fog.color, d); CLIMA.update(dt, camara.position, AGUA_EST.bajo); }
     AGUA_EST = AGUA.update(camara.position, tiempo, dt, { dir: solDir, col: sol.color, cielo: escena.fog.color, dia: clamp(solDir.y * 3 + .3, .15, 1) });
+    RIBERAS.update(camara.position, tiempo, dt, AGUA_EST.bajo);
     PECES.update(E.modo === 'pie' ? J.pos : camara.position, E.modo === 'pie' ? J.vel : tmp.set(0, 0, 0), dt, E.modo === 'pie' && AGUA.aguaEn(J.pos.x, J.pos.z).profundidad > -2 && camara.position.distanceTo(J.pos) < 30); }
   sol.position.copy(cp).addScaledVector(solDir, 400); sol.target.position.copy(cp); sol.target.updateMatrixWorld();
   { const sp = tmp.copy(camara.position).addScaledVector(solDir, 1000).project(camara), fr = camara.getWorldDirection(new THREE.Vector3()).dot(solDir);
@@ -3237,4 +3248,4 @@ function irA(x, y, z) { // aparecer junto a un amigo
 import('./multiplayer.js').then(m => { MP = m.iniciarMultijugador({ THREE, escena, estado: estadoRed, irA, aviso, entrar: () => empezar(), enJuego: () => jugando, guardar: () => { guardarAhora(); return jugando; } }); pintarModoRed(); }).catch(e => console.warn('Multijugador no disponible', e));
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
-window.__juego = { renderer, llevarTigre, soltarTigre, subirAvion: () => subir(), avion, jugador, montar, ponerSilvestre, SILV_INFO, SILVESTRES, FAUNA, AVES, NPCS, persona, animal, bajar, CAMINANTES, CAMIONES, VIAJEROS, cargarViajero, enVia, cercano, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
+window.__juego = { renderer, RIBERAS, llevarTigre, soltarTigre, subirAvion: () => subir(), avion, jugador, montar, ponerSilvestre, SILV_INFO, SILVESTRES, FAUNA, AVES, NPCS, persona, animal, bajar, CAMINANTES, CAMIONES, VIAJEROS, cargarViajero, enVia, cercano, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };

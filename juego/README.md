@@ -228,6 +228,13 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.27: cuencas, riberas y puentes
+
+- **Puentes sin errores**: las rampas bajan suave hasta el suelo (ya no hay escalón ni se cae uno al río al entrar), el tablero siempre queda encima del agua, los arroyos angostos también tienen puente, son iguales en todas las calidades y en multijugador, y tienen estribos de piedra, pilares, vigas y barandas.
+- **Ríos más naturales**: pozas hondas para nadar al pie de las caídas y cada cierto trecho; orillas y lechos que cambian de ancho y hondura a lo largo del valle.
+- **Cuencas hidrográficas** (`mundo/riberas.js`, archivo nuevo): cada red de ríos es una cuenca con nombre (del caserío de su desembocadura), área, largo del cauce y desnivel. El mapa muestra las cuencas en colores suaves, las divisorias de aguas, los ríos con su ancho real y las lagunas. Para poner nombres reales, llenar `NOMBRES_REALES` en ese archivo.
+- Piedras y cantos rodados en cauces y orillas, totora y carrizo en remansos y lagunas, neblina y espuma en las caídas, y sonido del río (sin archivos) que se apaga bajo el agua.
+
 ## Versión 4.26: subir desde cualquier lado y choques desde 150 km/h
 
 - A la avioneta se sube desde cualquier lado: morro, cola, alas o costados (hasta 2,5 m alrededor de su silueta), y tiene prioridad sobre lo que esté cerca.
