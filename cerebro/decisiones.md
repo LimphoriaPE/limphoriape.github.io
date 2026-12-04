@@ -39,3 +39,4 @@ Agrega una línea nueva cada vez que el dueño decida algo importante.
 - Juego: en el inicio se quitó la tacita del logo, solo quedan las letras «Limphoria» (3 dic 2026).
 - Juego: se probó una avioneta negra y luego una avioneta nueva «realista»; al dueño no le gustaron y se quedó la avioneta blanca de siempre (3 dic 2026).
 - Juego: el botón de vehículos se cambió por uno de cámara; los vehículos se abren desde Ajustes (3 dic 2026).
+- Juego: a la avioneta se sube desde cualquier lado; se daña solo si te estrellas a 150 km/h o más (reparación S/ 30 en la finca); más despacio no se rompe (4 dic 2026).

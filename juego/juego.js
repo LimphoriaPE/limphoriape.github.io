@@ -1607,7 +1607,7 @@ const avion = new THREE.Group();
   avion.add(fus, parab, ...lat, ala, puntaR, puntaV, ...tir, deriva, franjaD, estab, capot, helice, ...ruedas); avion.traverse(o => { if (o.isMesh && o !== disco) o.castShadow = true; });
   avion.userData.helice = helice; avion.userData.disco = disco; escena.add(avion);
 }
-const A = { vel: 0, acel: 0, enSuelo: true, caida: 0, cam: 0, oy: 0, op: 0 };
+const A = { vel: 0, acel: 0, enSuelo: true, caida: 0, cam: 0, oy: 0, op: 0, rota: 0 }; // rota: segundos que faltan para que el mecánico la repare
 const EJE_Y = new THREE.Vector3(0, 1, 0);
 const fwd = new THREE.Vector3(), arriba = new THREE.Vector3(), derecha = new THREE.Vector3();
 function avionEnPista() {
@@ -2049,6 +2049,7 @@ function puedeSacar() {
 function sacarVehiculo(id) { if (id === 'raptor') return sacarRaptor(); if (id === 'avion') return sacarAvion(); return sacarMoto(+id); }
 function sacarAvion() {
   if (E.modo === 'avion') return pintarGaraje('Ya estás en la avioneta.');
+  if (A.rota > 0) return pintarGaraje('Tu avioneta está en el taller: el mecánico la deja lista en unos segundos.');
   const no = (J.agua === 'nado' || J.agua === 'buceo') ? 'Sal del agua primero.' : soltarVehiculo(); if (no) return pintarGaraje(no);
   avionEnPista(); cerrarPaneles(); subir();
 }
@@ -2073,8 +2074,34 @@ $('#hud-camara').addEventListener('click', () => tecla('KeyV')); // cambia la vi
 $('#aj-vehiculos').addEventListener('click', () => { cerrarPaneles(); abrir('#garaje', pintarGaraje); }); // los vehículos ahora se abren desde Ajustes
 
 /* ───────────── subir y bajar ───────────── */
-function subir() { E.modo = 'avion'; soltarTodo(); A.oy = A.op = 0; jugador.visible = false; $('#vuelo').hidden = false; $('#tactil').classList.add('en-aire'); $('#teclas').classList.add('en-aire'); document.exitPointerLock?.(); aplicarOpc(); if (INCL.on) calibrar();
+function subir() { if (A.rota > 0) return aviso('La avioneta está dañada: el mecánico ya la está arreglando', 1800); E.modo = 'avion'; soltarTodo(); A.oy = A.op = 0; jugador.visible = false; $('#vuelo').hidden = false; $('#tactil').classList.add('en-aire'); $('#teclas').classList.add('en-aire'); document.exitPointerLock?.(); aplicarOpc(); if (INCL.on) calibrar();
   aviso(OPC.vuelo === 'real' ? (TACTIL ? (INCL.on ? 'Sube la palanca del motor y, pasando 100 km/h, inclina el celular hacia ti para despegar' : 'Sube la palanca del motor y, pasando 100 km/h, joystick arriba para despegar') : 'Shift sube el motor · pasando 100 km/h sube la nariz con ' + (OPC.invertir ? 'S' : 'W') + ' · B frenos') : (TACTIL ? 'Joystick arriba: despegar y subir · a los lados: girar' : 'W o ↑ despega y sube · S baja · A/D gira · Shift turbo · E bajar'), 4800); }
+// ¿estás junto a la avioneta? (dentro de su silueta: alas, morro y cola, más 2,5 m alrededor)
+const qInv = new THREE.Quaternion(), pLocal = new THREE.Vector3();
+function junto_avion() { pLocal.copy(J.pos).sub(avion.position).applyQuaternion(qInv.copy(avion.quaternion).invert());
+  return Math.abs(pLocal.y) < 4 && Math.abs(pLocal.x) < 8.2 && pLocal.z > -8.6 && pLocal.z < 6.9; }
+/* choque: desde 150 km/h la avioneta se rompe (humo, te bajas y el mecánico la repara en la pista de tu finca); más despacio solo rebota */
+const VEL_DANO = 150 / 3.6, COSTO_REPARAR = 30;
+const HUMO_AV = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+  gr.addColorStop(0, 'rgba(60,58,55,.85)'); gr.addColorStop(1, 'rgba(60,58,55,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c), lista = [];
+  for (let i = 0; i < 14; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0 })); sp.visible = false; escena.add(sp); lista.push({ sp, f: i / 14 }); }
+  return lista; })();
+function estrellarAvion(kmh) {
+  navigator.vibrate?.([200, 80, 300]); A.choque = Math.round(kmh); A.vel = 0; A.acel = 0; A.caida = 0; A.rota = 12;
+  const e = new THREE.Euler().setFromQuaternion(avion.quaternion, 'YXZ'); e.x = .18; e.z = .38; avion.quaternion.setFromEuler(e); // queda ladeada, con la nariz clavada
+  avion.position.y = altura(avion.position.x, avion.position.z) - .25;
+  bajar(); aviso(`¡Te estrellaste a ${Math.round(kmh)} km/h! La avioneta quedó dañada: el mecánico la lleva a la pista de tu finca`, 4200);
+}
+function pasoAveria(dt) {
+  const on = A.rota > 0;
+  HUMO_AV.forEach(h => { h.sp.visible = on; if (!on) return; h.f = (h.f + dt * .35) % 1; const k = h.f;
+    h.sp.position.set(avion.position.x + Math.sin(k * 9 + h.f * 30) * .6 * k, avion.position.y + 1.6 + k * 9, avion.position.z + Math.cos(k * 7) * .6 * k);
+    h.sp.scale.setScalar(1.2 + k * 5); h.sp.material.opacity = Math.min(1, A.rota / 2) * (1 - k) * .8; });
+  if (!on) return; A.rota -= dt; if (A.rota > 0) return;
+  A.rota = 0; avionEnPista(); const pago = Math.min(COSTO_REPARAR, Math.max(0, E.dinero)); E.dinero -= pago; actualizarHUD(); guardar();
+  aviso(`El mecánico reparó tu avioneta y la dejó en la pista de tu finca${pago ? ` (te cobró S/ ${pago.toFixed(2)})` : ''}`, 3800);
+}
 function bajar() {
   { // bajas por el costado izquierdo, lejos del ala, y la cámara mira desde afuera
     const lado = new THREE.Vector3(1, 0, 0).applyQuaternion(avion.quaternion).setY(0).normalize(); J.pos.copy(avion.position).addScaledVector(lado, 8.5); J.pos.y = altura(J.pos.x, J.pos.z); J.vel.set(0, 0, 0);
@@ -2093,6 +2120,7 @@ function arrieroComo(v) { // el arriero vende lo que lleva su caravana y compra 
 function cercano() {
   let best = null, bd = 4.2;
   if (TIGRE.g.visible && !TIGRE.llevado && !TIGRE.bajada && TIGRE.juega <= 0 && Math.hypot(TIGRE.g.position.x - J.pos.x, TIGRE.g.position.z - J.pos.z) < 1.9) return { tipo: 'tigre' };
+  if (E.modo === 'pie' && !J.moto && !J.carro && !J.burro && junto_avion()) return { tipo: 'avion' }; // desde cualquier lado de la avioneta
   if (!J.burro && !RAP.montada && RAP.g.visible && enCaja(RAP.col, J.pos.x, J.pos.z, 1.7) && Math.abs(J.pos.y - RAP.y) < 2.5) return { tipo: 'raptor' };
   if (!J.burro) { let dm = 2.1; for (const m of MOTOS) { if (m.montada || !m.g.visible) continue; const d = Math.hypot(m.g.position.x - J.pos.x, m.g.position.z - J.pos.z); if (d < dm) { dm = d; best = { tipo: 'moto', m }; } } if (best) return best; }
   for (const t of TIENDAS) { const d = Math.hypot(t.pos.x - J.pos.x, t.pos.z - J.pos.z); if (d < bd) { bd = d; best = { tipo: 'tienda', t }; } }
@@ -2527,7 +2555,7 @@ function pasoJugador(dt) {
   }
   // indicaciones
   const c = J.burro ? null : cercano(); if (TACTIL) { const t = J.burro ? 'Bajar' : c?.tipo === 'avion' || c?.tipo === 'raptor' ? 'Subir' : c?.tipo === 'burro' || c?.tipo === 'moto' ? 'Montar' : c?.tipo === 'tigre' ? 'Llevar' : c?.tipo === 'mercado' ? 'Mercado' : c?.tipo === 'viajero' ? 'Comerciar' : c ? 'Hablar' : TIGRE.llevado && !J.moto && !J.carro ? 'Bajar a Socio' : 'Usar'; const bu = $('#tactil .a-pie [data-k=usar] span'); if (bu.textContent !== t) bu.textContent = t; }
-  if (c?.tipo === 'raptor') aviso((TACTIL ? 'Toca «Subir»' : 'E') + ' · manejar la Ford Raptor'); else if (c?.tipo === 'viajero') aviso((TACTIL ? 'Toca «Comerciar»' : 'E') + ` · comerciar con ${c.v.nombre} (vende ${ITEMS[c.v.vende].n.toLowerCase()})`); else if (c?.tipo === 'tigre') aviso((TACTIL ? 'Toca «Llevar»' : 'E') + ' · llevar a Socio de paseo'); else if (c?.tipo === 'moto') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · subir a la ' + c.m.M.nombre); else if (c?.tipo === 'burro') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · montar el burro'); else if (c?.tipo === 'avion') aviso(TACTIL ? 'Toca «Subir» para entrar a la avioneta' : 'Presiona E para subir a la avioneta'); else if (c) aviso((TACTIL ? 'Toca «Usar»' : 'E') + ' · ' + (c.tipo === 'tienda' ? c.t.nombre : c.tipo === 'mercado' ? 'Mercado de ' + c.m.nombre + ' · comprar, vender y fletes' : c.tipo === 'caminante' ? 'hablar con ' + c.a.nombre : c.n.nombre + (c.n.comercio ? ' · comercia' : ''))); else if (!$('#aviso').dataset.fijo) $('#aviso').hidden = true;
+  if (c?.tipo === 'raptor') aviso((TACTIL ? 'Toca «Subir»' : 'E') + ' · manejar la Ford Raptor'); else if (c?.tipo === 'viajero') aviso((TACTIL ? 'Toca «Comerciar»' : 'E') + ` · comerciar con ${c.v.nombre} (vende ${ITEMS[c.v.vende].n.toLowerCase()})`); else if (c?.tipo === 'tigre') aviso((TACTIL ? 'Toca «Llevar»' : 'E') + ' · llevar a Socio de paseo'); else if (c?.tipo === 'moto') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · subir a la ' + c.m.M.nombre); else if (c?.tipo === 'burro') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · montar el burro'); else if (c?.tipo === 'avion') aviso(A.rota > 0 ? `${A.choque ? `¡Te estrellaste a ${A.choque} km/h! ` : ''}La avioneta está dañada: el mecánico la lleva a la pista de tu finca en ${Math.ceil(A.rota)} s` : TACTIL ? 'Toca «Subir» para entrar a la avioneta' : 'Presiona E para subir a la avioneta'); else if (c) aviso((TACTIL ? 'Toca «Usar»' : 'E') + ' · ' + (c.tipo === 'tienda' ? c.t.nombre : c.tipo === 'mercado' ? 'Mercado de ' + c.m.nombre + ' · comprar, vender y fletes' : c.tipo === 'caminante' ? 'hablar con ' + c.a.nombre : c.n.nombre + (c.n.comercio ? ' · comercia' : ''))); else if (!$('#aviso').dataset.fijo) $('#aviso').hidden = true;
 }
 
 let fundiendo = 0;
@@ -2607,8 +2635,9 @@ function pasoAvion(dt) {
   const x = avion.position.x, z = avion.position.z, suelo = altura(x, z);
   if (avion.position.y <= suelo) {
     const vVert = -(fwd.y * A.vel - A.caida), alab = Math.abs(Math.asin(clamp(derecha.y, -1, 1))), plano = pendiente(x, z) < .15;
-    // la avioneta no se daña: cualquier toque es un aterrizaje; si es brusco rebota, pierde velocidad y se endereza sola
+    // un toque brusco por debajo de 150 km/h no la daña: rebota, pierde velocidad y se endereza sola (desde 150 km/h se rompe)
     const brusco = !A.enSuelo && (vVert > 6 || alab > .4 || fwd.y < -.22 || !plano || A.vel > 58);
+    if (brusco && A.vel >= VEL_DANO) { estrellarAvion(A.vel * 3.6); return; }
     if (brusco) { navigator.vibrate?.([60, 40, 60]); A.vel *= vVert > 14 || fwd.y < -.4 ? .45 : .7; A.caida = 0;
       const e = new THREE.Euler().setFromQuaternion(avion.quaternion, 'YXZ'); e.z = 0; e.x = Math.min(0, Math.max(e.x, -.15)); avion.quaternion.setFromEuler(e); fwd.set(0, 0, 1).applyQuaternion(avion.quaternion);
       aviso('¡Aterrizaje brusco! La avioneta resiste: sigue explorando', 2000); }
@@ -2724,7 +2753,7 @@ function cuadro(ahora) {
   if (jugando && !panelAbierto() && !modoFoto) {
     E.hora = (E.hora + dt / 60) % 24; // 1 día = 24 minutos reales
     if (E.modo === 'pie') pasoJugador(dt); else pasoAvion(dt);
-    npcs(dt); motosLOD(); pasoTigre(dt); pasoAudio(); ECO.paso(dt); caravanas(dt); trafico(dt); silvestres(dt);
+    npcs(dt); motosLOD(); pasoTigre(dt); pasoAveria(dt); pasoAudio(); ECO.paso(dt); caravanas(dt); trafico(dt); silvestres(dt);
     tAcum += dt; if (tAcum > .25) { tAcum = 0; actualizarHUD(); dibujarMapa($('#minimapa'), true); cielos(); }
     tGuardar += dt; if (tGuardar > 30) guardarAhora(); // autoguardado cada 30 s
   } else if (!jugando && $('#inicio').hidden === false) {
