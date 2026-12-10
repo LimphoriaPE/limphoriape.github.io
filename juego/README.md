@@ -228,6 +228,15 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.28: Tycoon de haciendas (fase 1)
+- **18 haciendas escondidas** en el campo (`mundo/tycoon.js`), con su propia semilla: no mueven el mundo y son iguales para todos.
+  Se ubican por **aptitud del terreno** (altura, pendiente, agua, temperatura, humedad y suelo), lejos de pueblos, caseríos, finca, pista, ríos y caminos.
+  Tipos según el piso: cafetalera (el café de más altura paga más), cañera con trapiche, frutales, mixta, panllevar (papa), ganadera, ovejera y cabrera.
+- **No salen en el mapa** hasta descubrirlas: a pie (120 m), volando bajo encima (menos de 300 m) o por **rumores** en los mercados («Lo que se cuenta en los caminos»; en el mapa queda un círculo aproximado).
+- **Catastro**: nueva pestaña en el inventario (tecla **K** en PC) con las haciendas que conoces.
+- **Panel de la hacienda** en la puerta de la casona: comprar (abandonada barata, en venta, o con dueño 30 % más cara), crédito, peones con jornal, rehabilitar, ampliar, fumigar la roya, ganado (nace, envejece, se enferma sin pasto, agua o cuidado), y vender: acopiador (al toque, 70 %), arriero con mulas (barato y lento), avioneta (rápida y cara) o cargarlo tú.
+- Niveles de hacendado por patrimonio, producción mientras no juegas (máx. 4 h reales a la mitad), logros nuevos. Diseño completo en `docs/tycoon/GDD.md`.
+
 ## Versión 4.27: cuencas, riberas y puentes
 
 - **Puentes sin errores**: las rampas bajan suave hasta el suelo (ya no hay escalón ni se cae uno al río al entrar), el tablero siempre queda encima del agua, los arroyos angostos también tienen puente, son iguales en todas las calidades y en multijugador, y tienen estribos de piedra, pilares, vigas y barandas.

@@ -19,13 +19,13 @@ button,input,select{font-family:var(--pix)!important}
 .panel small,.panel h3,.encargos .t,.vuelo small,.m-cab,.inicio-topo,.dialogo-caja small,.dialogo-caja p,.moto-hud em,.moto-hud small,.m-precio small{font-family:var(--pix)!important;letter-spacing:.08em}
 
 /* ── botones: bloques de piedra; el principal, de oro ── */
-.boton-oro,.boton-sec,.inicio-botones .boton-sec,.lista button,.m-precio button,.garaje-lista button,.actualizar,.cerrar{
+.boton-oro,.boton-sec,.inicio-botones .boton-sec,.lista button,.h-acciones button,.m-precio button,.garaje-lista button,.actualizar,.cerrar{
   border-radius:0!important;border:2px solid #000!important;background:var(--piedra)!important;color:#f3f1ea!important;
   box-shadow:var(--bisel)!important;text-shadow:var(--sombra-pix);font-weight:500;letter-spacing:.06em!important;text-transform:none!important;transition:none}
 .boton-oro{background:var(--oro-bloque)!important;box-shadow:var(--bisel-oro)!important;font-size:17px!important;font-weight:700}
-.boton-oro:hover,.boton-sec:hover,.lista button:hover,.m-precio button:hover,.cerrar:hover{border-color:#fff3cf!important;filter:brightness(1.12);color:#fff!important}
-.boton-oro:active,.boton-sec:active,.lista button:active,.m-precio button:active,.cerrar:active{box-shadow:var(--hundido)!important;transform:none}
-.boton-oro:disabled,.boton-sec:disabled,.lista button:disabled,.m-precio button:disabled{filter:grayscale(.6) brightness(.75);opacity:.7}
+.boton-oro:hover,.boton-sec:hover,.lista button:hover,.h-acciones button:hover,.m-precio button:hover,.cerrar:hover{border-color:#fff3cf!important;filter:brightness(1.12);color:#fff!important}
+.boton-oro:active,.boton-sec:active,.lista button:active,.h-acciones button:active,.m-precio button:active,.cerrar:active{box-shadow:var(--hundido)!important;transform:none}
+.boton-oro:disabled,.boton-sec:disabled,.lista button:disabled,.h-acciones button:disabled,.m-precio button:disabled{filter:grayscale(.6) brightness(.75);opacity:.7}
 .inicio-botones .boton-sec,.inicio-botones .inicio-sec button{font-size:15px}
 .cerrar{width:40px;height:40px;font-size:22px;line-height:1;display:grid;place-items:center;padding:0}
 .inicio-mas{font-family:var(--pix);letter-spacing:.1em;text-shadow:var(--sombra-pix)}
@@ -165,3 +165,34 @@ body.editando-hud #teclas,body.editando-hud #aviso,body.editando-hud #toast{disp
 #inicio #despegar:hover{background:var(--oro,#d9b46a)!important;color:var(--negro,#0a0a0a)!important}
 #inicio #despegar:active{transform:scale(.97);box-shadow:none!important}
 #inicio #despegar:disabled{opacity:.5;filter:none}
+
+/* ── Tycoon: pestañas, hacienda y catastro ── */
+.pestanas{display:flex;gap:2px;margin:10px 0 0;border-bottom:3px solid #000;overflow-x:auto;scrollbar-width:none}
+.pestanas button{min-height:44px;min-width:44px;padding:0 12px;border:0;background:none;color:#a8a8a8;box-shadow:none;
+  font:400 16px var(--pix);letter-spacing:.06em;text-shadow:var(--sombra-pix);white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-3px}
+.pestanas button[aria-selected="true"]{color:var(--oro-alto);border-bottom-color:var(--oro-alto)}
+.pestanas button[hidden]{display:none}
+.pestanas button:focus-visible,.panel-hacienda button:focus-visible,.cat-lista button:focus-visible{outline:2px solid #fff3cf;outline-offset:2px}
+.panel header .pestanas{margin:0 8px 0 auto;border:0;align-self:flex-end}
+.panel-hacienda .cerrar,#inventario .cerrar{width:44px;height:44px}
+.panel-hacienda{width:min(680px,calc(100vw - 24px));display:flex;flex-direction:column;overflow:hidden}
+.h-cuerpo{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-top:10px}
+.h-cuerpo .lista li{display:flex;justify-content:space-between;gap:12px}.h-cuerpo .lista li b{text-align:right}
+.h-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.h-acciones button,.cat-lista button{min-height:44px;padding:0 14px;font-size:15px}
+.h-acciones button:disabled{opacity:.45}
+.h-nota{margin:10px 0 0;color:#a8a8a8;font-size:13px;line-height:1.35}
+.cat-cuenta{margin:10px 0 8px;color:#a8a8a8;font-size:13px}
+.cat-lista li{display:flex;align-items:center;gap:12px}.cat-lista li span{flex:1}.cat-lista li span small{display:block;color:#a8a8a8;font-size:12px}
+.cat-lista li.tuya{box-shadow:inset 3px 0 0 var(--oro-alto)}.cat-lista li.tuya em:nth-last-of-type(1){color:var(--oro-alto)}
+.aviso.hallazgo{white-space:normal;text-align:center;max-width:min(92vw,520px);font-size:18px;line-height:1.25}
+.aviso.hallazgo small{display:block;font-size:14px;color:var(--oro-alto);letter-spacing:.06em}
+@media (pointer:coarse) and (orientation:landscape),(max-height:520px){
+  .panel-hacienda,#inventario{left:auto;top:0;bottom:0;right:0;transform:none;width:min(540px,64vw);max-height:none;
+    padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) 14px}
+  .panel-hacienda h2,#inventario h2{font-size:20px}.panel-hacienda small{font-size:10px}
+  .panel-hacienda .t-msg{min-height:18px;margin:6px 0 0;font-size:13px}
+  .panel-hacienda footer{margin-top:6px;padding-top:6px;font-size:12px}
+  #inventario{display:flex;flex-direction:column;overflow:hidden}#inv-alforja,#inv-catastro{flex:1;min-height:0;overflow:auto}
+}
+@media (max-width:600px){.cat-rinde{display:none}}

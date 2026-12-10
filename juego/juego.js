@@ -24,6 +24,8 @@ import { crearRaptor, motorRaptor } from './mundo/camioneta.js';
 import { cargarPartida, guardarPartida, borrarPartida, leerNombre, guardarNombre } from './core/guardado.js';
 import { dialogo } from './core/app.js';
 import { crearEconomia } from './mundo/economia.js';
+import { crearTycoon } from './mundo/tycoon.js';
+import { crearHaciendas3d } from './mundo/haciendas3d.js';
 import { crearHud } from './core/hud.js';
 let MP = null, HUD = null; // multijugador (multiplayer.js); null mientras no se cargue
 
@@ -858,7 +860,7 @@ const NOMBRES = [['Don Eusebio', 'Arriero', 0], ['Doña Rosa', 'Quesera', 1], ['
 const LINEAS = ['Buenas, buenas. ¿De dónde nos visita?', 'Arriba en la cumbre las nubes se tocan con la mano, dicen.', 'Este año la cosecha ha venido buena, gracias a Dios.', 'En septiembre es la fiesta de la Virgen del Carmen, venga nomás.', 'Cuidado en la bajada al río, que resbala.', 'El café se seca tres días en el tendal, si el sol acompaña.', 'Usted vino en esa avioneta, ¿no? Qué bonito se ha de ver todo de arriba.'];
 const COMERCIA = [['cafe', 'panela'], ['queso_f', 'chirimoya'], ['panela', 'platano'], ['cafe', 'queso_f']];
 
-const estadoInicial = () => ({ dinero: 50, inv: { cafe: 2 }, rep: 50, hora: 7.2, modo: 'avion', pos: null, encargos: {}, logros: {}, ganancia: 0, costo: {} });
+const estadoInicial = () => ({ dinero: 50, inv: { cafe: 2 }, rep: 50, hora: 7.2, modo: 'avion', pos: null, encargos: {}, logros: {}, ganancia: 0, costo: {}, tycoon: null });
 // partida guardada (core/guardado.js): null si es la primera vez que se juega en este celular
 const GUARDADO = cargarPartida(estadoInicial);
 const E = GUARDADO ? GUARDADO.partida : estadoInicial();
@@ -876,6 +878,10 @@ const fmt = n => 'S/ ' + n.toFixed(2);
 // economía de los pueblos (mundo/economia.js): cada pueblo produce, consume, comercia y acumula riqueza
 const ECO = crearEconomia({ ITEMS, lugares: [{ nombre: NOMBRE_PUEBLO, x: PUEBLO.x, z: PUEBLO.z, tipo: 'pueblo' }, ...CASERIOS.map(c => ({ nombre: c.nombre, x: c.x, z: c.z, tipo: c.tipo }))] });
 ECO.usar(E);
+// tycoon de haciendas (mundo/tycoon.js): semilla propia, nunca azar(); las haciendas no salen en el mapa hasta descubrirlas
+const distAgua = (x, z) => DIST_RIO ? DIST_RIO[clamp(Math.round((z + MITAD) / CELDA), 0, N - 1) * N + clamp(Math.round((x + MITAD) / CELDA), 0, N - 1)] : 1e9;
+const TY = crearTycoon({ altura, pendiente, distAgua, enCamino, lugares: ECO.lugares, FINCA, PISTA, PUEBLO, ITEMS, MITAD });
+let H3D = null, TY_OFF = TY.usar(E, { fechaGuardado: GUARDADO?.fecha });
 const MERCADOS = []; // puestos de mercado: { nombre, pos }
 const factorPrecio = () => (E.hora >= 6 && E.hora < 10 ? .88 : 1) * (E.rep >= 70 ? .9 : E.rep < 30 ? 1.15 : 1);
 
@@ -1737,6 +1743,7 @@ function tecla(k) {
   if (k === 'Escape') return panelAbierto() ? cerrarPaneles() : abrir('#ajustes', pintarAjustes); // en PC no hay botón de ajustes: Esc lo abre
   if (k === 'KeyH') { clearTimeout(tTeclas); return $('#teclas').hidden = !$('#teclas').hidden; }
   if (k === 'KeyI') return abrir('#inventario', pintarInventario);
+  if (k === 'KeyK') return abrir('#inventario', () => { pintarInventario(); pestanaInv('catastro'); });
   if (k === 'KeyG') return abrir('#garaje', pintarGaraje);
   if (k === 'KeyM') return abrir('#mapa', pintarMapaGrande);
   if (panelAbierto()) return;
@@ -2134,6 +2141,7 @@ function cercano() {
   if (!J.burro) { let dm = 2.1; for (const m of MOTOS) { if (m.montada || !m.g.visible) continue; const d = Math.hypot(m.g.position.x - J.pos.x, m.g.position.z - J.pos.z); if (d < dm) { dm = d; best = { tipo: 'moto', m }; } } if (best) return best; }
   for (const t of TIENDAS) { const d = Math.hypot(t.pos.x - J.pos.x, t.pos.z - J.pos.z); if (d < bd) { bd = d; best = { tipo: 'tienda', t }; } }
   for (const m of MERCADOS) { const d = Math.hypot(m.pos.x - J.pos.x, m.pos.z - J.pos.z); if (d < bd) { bd = d; best = { tipo: 'mercado', m }; } }
+  for (const h of H3D?.puertas || []) { const d = Math.hypot(h.pos.x - J.pos.x, h.pos.z - J.pos.z); if (d < Math.max(bd, 6)) { bd = d; best = { tipo: 'hacienda', h }; } }
   if (best) return best; // la tienda tiene prioridad si estás en su puerta
   for (const n of NPCS) { const d = Math.hypot(n.o.position.x - J.pos.x, n.o.position.z - J.pos.z); if (d < bd) { bd = d; best = { tipo: 'npc', n }; } }
   if (!best) { let dc = 2.6; for (const a of CAMINANTES) { if (!a.activo || a.pausa > 0) continue; const d = Math.hypot(a.o.position.x - J.pos.x, a.o.position.z - J.pos.z); if (d < dc) { dc = d; best = { tipo: 'caminante', a }; } } }
@@ -2150,6 +2158,7 @@ function conversar(c) {
       dialogo: [`Llevo ${ITEMS[v.vende].n.toLowerCase()} para ${v.a}. Si me compra aquí, le dejo a buen precio.`, `En ${v.a} me piden ${ITEMS[v.compra].n.toLowerCase()}: si tiene, se lo compro.`, '¿Hacemos trueque, caserito? Es pa no viajar con la carga vacía.'][Math.floor(Math.random() * 3)] };
     return abrir('#tienda', pintarTienda); }
   if (c.tipo === 'mercado') return abrirMercado(c.m);
+  if (c.tipo === 'hacienda') return abrirHacienda(c.h.id);
   if (c.tipo === 'tienda') { const L = LUGAR_TIENDA[c.t.id]; socio = { nombre: c.t.nombre, oficio: L.oficio, vende: L.vende, compra: L.compra, trueque: L.trueque, dialogo: L.dialogo[Math.floor(azar() * L.dialogo.length)], humor: L.humor, id: c.t.id }; }
   else { const n = c.n; n.o.lookAt(J.pos.x, n.o.position.y, J.pos.z);
     socio = n.comercio ? { nombre: n.nombre, oficio: n.oficio + ' · comercia', vende: [n.comercio[1]], compra: [n.comercio[0]], trueque: [[n.comercio[0], 1, n.comercio[1], n.comercio[1] === 'panela' ? 3 : 2]], dialogo: LINEAS[Math.floor(azar() * LINEAS.length)] + ' ¿Hacemos un trato?', humor: n.humor, id: 'npc' }
@@ -2217,7 +2226,7 @@ function pintarMercado(msg = '') {
       : `<li><span>🚚 Llevas ${nombreBien(c.item, c.q)} (${c.kg} kg) a ${c.a}<small>${queda >= 0 ? `Quedan ${queda} h del juego` : 'Se pasó el plazo: solo te pagarán la mitad'} · ${c.km} km</small></span><button data-dejar="${c.id}">Dejar</button></li>`; });
   const ofertas = f.fletes.map(fl => `<li><span>📦 Llevar ${nombreBien(fl.item, fl.q)} (${fl.kg} kg) a ${fl.a}<small>${fl.km} km · pago ${fmt(fl.pago)} · plazo ${fl.plazo} h del juego</small></span><button data-aceptar="${fl.id}" ${peso + fl.kg <= cap.kg ? '' : 'disabled'}>${peso + fl.kg <= cap.kg ? 'Aceptar' : 'No entra'}</button></li>`);
   $('#m-fletes').innerHTML = [...mios, ...ofertas].join('') || '<li><span>Hoy nadie busca quién le lleve carga. Vuelve más tarde.</span></li>';
-  $('#m-noticias').innerHTML = S.noticias.slice(0, 4).map(n => `<li>${n.txt}</li>`).join(''); $('#m-noticias-sec').hidden = !S.noticias.length;
+  const rum = TY.rumores(nom).map(txt => ({ txt: '🏚️ ' + txt })); $('#m-noticias').innerHTML = [...rum, ...S.noticias].slice(0, 4).map(n => `<li>${n.txt}</li>`).join(''); $('#m-noticias-sec').hidden = !S.noticias.length && !rum.length;
   $('#m-plata').textContent = fmt(E.dinero); $('#m-ganancia').textContent = fmt(E.ganancia || 0); $('#m-msg').textContent = msg;
 }
 $('#mercado').addEventListener('click', e => {
@@ -2259,6 +2268,87 @@ function pintarInventario() {
   $('#inv-fletes').innerHTML = S.carga.map(c => `<li><span>📦 ${nombreBien(c.item, c.q)} (${c.kg} kg) de ${c.de} a ${c.a}<small>${c.limite - S.t >= 0 ? `Quedan ${c.limite - S.t} h · te pagan ${fmt(c.pago)}` : 'Fuera de plazo: te pagarán la mitad'}</small></span></li>`).join('');
   $('#inv-peso').textContent = `${pesoCarga().toFixed(1)} de ${capacidad().kg}`; $('#inv-valor').textContent = fmt(ids.reduce((s, id) => s + ITEMS[id].p * E.inv[id], 0));
 }
+/* ───────────── tycoon: hacienda, catastro y descubrimientos (lógica en mundo/tycoon.js) ───────────── */
+let haciendaAqui = null, pestanaH = 'resumen';
+const $$ = q => document.querySelectorAll(q);
+const BIEN_TY = id => ITEMS[id] || TY.EXTRA[id];
+const pueblos = () => ECO.lugares;
+const masCercano = h => pueblos().reduce((a, l) => Math.hypot(l.x - h.x, l.z - h.z) < Math.hypot(a.x - h.x, a.z - h.z) ? l : a);
+const ESTADO_TXT = { abandonada: 'Abandonada', venta: 'En venta', npc: 'Tiene dueño', tuya: 'Tuya' };
+function abrirHacienda(id) { haciendaAqui = id; pestanaH = 'resumen'; abrir('#hacienda', () => pintarHacienda()); }
+function pintarHacienda(msg = '') {
+  const f = TY.ficha(haciendaAqui); if (!f) return; const m = f.m, T = TY.TIPOS[f.tipo], prod = BIEN_TY(T.prod), niv = TY.nivel(), cr = TY.credito();
+  $('#h-zona').textContent = `${f.zona} · ${Math.round(f.y)} m · ${m ? m.ha : f.ha} ha · ${ESTADO_TXT[f.estado]}`; $('#h-nombre').textContent = `Hacienda ${f.nombre}`;
+  for (const b of $$('#hacienda [role=tab]')) { const k = b.id.slice(3), oculto = !m && k !== 'resumen' || k === 'ganado' && !T.animal || k === 'cosecha' && !!T.animal; b.hidden = oculto; b.setAttribute('aria-selected', k === pestanaH); b.tabIndex = k === pestanaH ? 0 : -1; $('#h-' + k).hidden = k !== pestanaH; }
+  const fila = (a, b) => `<li><span>${a}</span><b>${b}</b></li>`, btn = (acc, t, ok = true, extra = '') => `<button data-h="${acc}" ${extra} ${ok ? '' : 'disabled'}>${t}</button>`;
+  const cal = f.calidad !== 1 ? ` · calidad ×${f.calidad.toFixed(2)}${f.calidad > 1.15 ? ' (café de altura)' : ''}` : '';
+  const sitio = `${f.temp} °C · humedad ${Math.round(f.hum * 100)} % · suelo ${f.suelo} · pendiente ${f.pend}° · agua a ${f.aguaM > 2000 ? 'más de 2 km' : f.aguaM + ' m'}`;
+  if (pestanaH === 'resumen') {
+    if (!m) { const puede = E.dinero >= f.precio, falta = Math.max(0, f.precio - E.dinero), prestamo = Math.min(cr.tope - cr.deuda, Math.ceil(falta));
+      $('#h-resumen').innerHTML = `<ul class="lista">${fila('Tipo', `Hacienda ${f.tipoN}`)}${fila('Dueño', f.estado === 'npc' ? f.dueno : f.estado === 'abandonada' ? 'Nadie (abandonada)' : 'Se vende')}${fila('Produce', `${prod.i} ${prod.n}${cal}`)}${fila('Rinde bien llevada', `≈ S/ ${f.solesDia} por día`)}${fila('El sitio', sitio)}</ul>
+        <div class="h-acciones">${btn('comprar', `Comprar · S/ ${f.precio.toLocaleString('es-PE')}`, puede)}${!puede && prestamo > 0 && prestamo >= falta ? btn('credito', `Pedir crédito · S/ ${prestamo}`, true, `data-monto="${prestamo}"`) : ''}${btn('salir', 'Salir')}</div>
+        ${f.estado === 'abandonada' ? '<p class="h-nota">Abandonada: sale barata, pero hay que rehabilitarla con peones antes de que produzca.</p>' : f.estado === 'npc' ? '<p class="h-nota">Tiene dueño: te la vende, pero 30 % más cara.</p>' : ''}`;
+    } else { const ph = Object.entries(f.prodHora || {}).map(([id, q]) => `${BIEN_TY(id).i} ${(q * 24).toFixed(1)} ${BIEN_TY(id).u}/día`).join(' · ') || '—';
+      $('#h-resumen').innerHTML = `<ul class="lista">${fila('Estado', m.rehab > 0 ? `Rehabilitándose · faltan ${Math.ceil(m.rehab)} h` : m.plaga ? '⚠️ Roya en el cafetal' : 'Produciendo')}${fila('Produce', ph)}${fila('Ayer ganó', `S/ ${m.ayer}`)}${fila('Bodega', `${f.bodegaUsada} de ${f.bodegaMax} kg`)}${fila('Tu nivel', `${niv.k} · ${niv.nombre}${niv.sig ? ` (siguiente con S/ ${niv.sig.toLocaleString('es-PE')})` : ''}`)}${cr.deuda ? fila('Crédito', `Debes S/ ${cr.deuda.toFixed(2)} · ${cr.diasQuedan >= 0 ? `quedan ${cr.diasQuedan} días` : 'vencido'}`) : ''}</ul>
+        <div class="h-acciones">${m.rehab > 0 ? btn('rehab', `Minga para terminar · S/ ${f.rehabCosto}`, E.dinero >= f.rehabCosto) : btn('ampliar', `Ampliar +1 ha · S/ ${f.ampliar}`, E.dinero >= f.ampliar)}${m.plaga ? btn('fumigar', `Fumigar · S/ ${f.fumigar}`, E.dinero >= f.fumigar) : ''}${cr.deuda ? btn('pagar', `Pagar crédito · S/ ${Math.min(cr.deuda, E.dinero).toFixed(0)}`, E.dinero >= 1) : ''}${btn('catastro', 'Ver catastro')}</div>`; }
+  }
+  if (m && pestanaH === 'cosecha') $('#h-cosecha').innerHTML = `<ul class="lista">${fila('Cultivo', `${prod.i} ${prod.n}${T.prod2 ? ' y ' + BIEN_TY(T.prod2).n.toLowerCase() : ''} en ${m.ha} ha${cal}`)}${fila('En bodega', Object.entries(m.bodega).map(([id, q]) => `${BIEN_TY(id).i} ${q.toFixed(1)} ${BIEN_TY(id).u}`).join(' · ') || 'Nada todavía')}${fila('El sitio', sitio)}</ul>
+    <p class="h-nota">${f.mayordomo}: «${m.plaga ? 'Apareció la roya en la parte baja del cafetal. Hay que fumigar, patrón.' : m.rehab > 0 ? 'La casa necesita tejas nuevas, pero la tierra todavía tiene fuerza.' : m.peones < f.necesarios ? `Nos faltan manos: para ${m.ha} ha necesitamos ${f.necesarios} peones.` : 'Este año la cosecha viene buena, patrón.'}»</p>`;
+  if (m && pestanaH === 'ganado') { const A = f.animal, sanos = m.animales - m.enfermos;
+    $('#h-ganado').innerHTML = `<ul class="lista">${fila(A.n[0].toUpperCase() + A.n.slice(1), `${m.animales} (${sanos} sanas${m.enfermos ? `, ${m.enfermos} enfermas` : ''})`)}${fila('Pasto', `alcanza para ${Math.round(m.ha * T.carga)} ${A.n}`)}${fila('Edad del hato', `${Math.round(m.edad)} días${m.edad > A.vida * .7 ? ' · ya está viejo: renueva' : ''}`)}${fila('Da', `${prod.i} ${prod.n} · ${((f.prodHora?.[T.prod] || 0) * 24).toFixed(1)} ${prod.u}/día`)}</ul>
+      <div class="h-acciones">${btn('animal+', `Comprar ${A.uno} · S/ ${A.precio}`, E.dinero >= A.precio)}${btn('animal-', `Vender ${A.uno}`, sanos > 0)}${m.enfermos ? btn('curar', `Llamar al curador · S/ ${m.enfermos * TY.CFG.curarAnimal}`, E.dinero >= m.enfermos * TY.CFG.curarAnimal) : ''}</div>
+      <p class="h-nota">Sin pasto, sin agua o sin quien las cuide, se enferman. Nacen crías si hay pasto de sobra.</p>`; }
+  if (m && pestanaH === 'peones') $('#h-peones').innerHTML = `<ul class="lista">${fila('Peones', `${m.peones} de ${f.necesarios} que hacen falta`)}${fila('Jornal', `S/ ${TY.CFG.jornal} por peón al día · hoy S/ ${m.peones * TY.CFG.jornal}`)}${fila('Rinde', `${Math.round(Math.max(TY.CFG.cuidadoSolo, Math.min(1, m.peones / f.necesarios)) * 100)} %`)}</ul>
+    <div class="h-acciones">${btn('peon+', `Contratar peón · S/ ${TY.CFG.jornal}/día`)}${btn('peon-', 'Despedir uno', m.peones > 0)}</div><p class="h-nota">El jornal se paga a medianoche de tu plata. Dos días sin pago y la gente se va.</p>`;
+  if (m && pestanaH === 'vender') { const dest = masCercano(f), ops = TY.opcionesVenta(f.id, dest), cap = capacidad(), libre = Math.max(0, cap.kg - pesoCarga());
+    $('#h-vender').innerHTML = `<ul class="lista">${fila('En bodega', `${f.bodegaUsada} kg · valen S/ ${ops[0]?.valor.toFixed(2) || 0}${cal}`)}${fila('Pueblo más cercano', `${dest.nombre} · ${ops[0]?.km.toFixed(1)} km`)}</ul>
+      <div class="h-acciones">${ops.map(o => btn('vender', `${o.n} · S/ ${o.pago.toFixed(0)}${o.horas ? ` · ${o.horas} h` : ''}`, o.kg > 0 && o.pago > 0, `data-como="${o.como}"`)).join('')}${btn('cargar', `Cargar ${cap.como} (${Math.floor(libre)} kg libres)`, f.bodegaUsada > 0)}</div>
+      <p class="h-nota">Acopiador: paga al toque pero menos. Arriero con mulas: barato y lento. Avioneta: rápida y cara. O cárgalo tú y véndelo en un mercado.</p>`; }
+  $('#h-msg').textContent = msg; $('#h-plata').textContent = fmt(E.dinero);
+}
+$('#hacienda').addEventListener('click', e => {
+  const tab = e.target.closest('[role=tab]'); if (tab) { pestanaH = tab.id.slice(3); return pintarHacienda(); }
+  const b = e.target.closest('[data-h]'); if (!b || b.disabled) return; const id = haciendaAqui, a = b.dataset.h; let r = { msg: '' };
+  if (a === 'salir') return cerrarPaneles();
+  if (a === 'catastro') { cerrarPaneles(); return abrir('#inventario', () => { pintarInventario(); pestanaInv('catastro'); }); }
+  if (a === 'comprar') { r = TY.comprar(id); if (r.ok) { H3D?.actualizar(); logro('hacienda1', 'Primer surco: tu primera hacienda'); } }
+  else if (a === 'credito') r = TY.pedirCredito(+b.dataset.monto);
+  else if (a === 'pagar') { r = TY.pagar(Math.min(TY.credito().deuda, E.dinero)); if (r.saldado) logro('sindeudas', 'Sin deudas: pagaste tu crédito'); }
+  else if (a === 'rehab') { r = TY.rehabilitar(id); H3D?.actualizar(); }
+  else if (a === 'ampliar') r = TY.ampliar(id);
+  else if (a === 'fumigar') { r = TY.fumigar(id); if (r.ok) logro('roya', 'Contra la roya: salvaste tu cafetal'); }
+  else if (a === 'curar') r = TY.curar(id);
+  else if (a === 'animal+') r = TY.comprarAnimal(id);
+  else if (a === 'animal-') r = TY.venderAnimal(id);
+  else if (a === 'peon+') r = TY.contratar(id, 1);
+  else if (a === 'peon-') r = TY.contratar(id, -1);
+  else if (a === 'vender') r = TY.vender(id, b.dataset.como, masCercano(TY.get(id)));
+  else if (a === 'cargar') r = TY.cargar(id, Math.max(0, capacidad().kg - pesoCarga()));
+  actualizarHUD(); guardar(); pintarHacienda(r.msg || '');
+});
+$('#hacienda').addEventListener('keydown', e => { const tabs = [...$$('#hacienda [role=tab]')].filter(t => !t.hidden), i = tabs.findIndex(t => t.id.slice(3) === pestanaH);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const t = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; pestanaH = t.id.slice(3); pintarHacienda(); $('#' + t.id).focus(); }
+  else if (/^[1-5]$/.test(e.key) && tabs[+e.key - 1]) { pestanaH = tabs[+e.key - 1].id.slice(3); pintarHacienda(); } });
+// catastro: pestaña dentro del inventario
+function pestanaInv(k) { for (const [t, p] of [['ip-alforja', 'inv-alforja'], ['ip-catastro', 'inv-catastro']]) { const on = t === 'ip-' + k; $('#' + t).setAttribute('aria-selected', on); $('#' + t).tabIndex = on ? 0 : -1; $('#' + p).hidden = !on; } if (k === 'catastro') pintarCatastro(); }
+$('#inventario').addEventListener('click', e => { const t = e.target.closest('[role=tab]'); if (t) return pestanaInv(t.id.slice(3));
+  const b = e.target.closest('[data-marcar]'); if (b) { const h = TY.get(b.dataset.marcar); DESTINO_TY = { x: h.x, z: h.z, nombre: h.nombre }; b.textContent = 'Marcada'; aviso(`Hacienda ${h.nombre} marcada en tu mapa`, 2500); } });
+let DESTINO_TY = null;
+function pintarCatastro() {
+  const yo = E.modo === 'avion' ? avion.position : J.pos, ids = TY.conocidas(), mias = TY.mias().length, total = TY.HACIENDAS.length;
+  const lista = ids.map(id => TY.ficha(id)).map(f => ({ ...f, d: Math.hypot(f.x - yo.x, f.z - yo.z) })).sort((a, b) => (b.mia - a.mia) || a.d - b.d);
+  $('#cat-cuenta').textContent = `Descubiertas ${ids.filter(id => TY.ficha(id).conocida === 'vista').length} de ${total} · De oídas ${ids.filter(id => TY.ficha(id).conocida === 'oida').length} · Tuyas ${mias}`;
+  $('#cat-lista').innerHTML = lista.length ? lista.map(f => f.conocida === 'oida' ? `<li><span><b>Hacienda ${f.nombre}</b><small>de oídas · búscala en el círculo del mapa</small></span><em>¿${(f.d / 1000).toFixed(1)} km?</em></li>`
+    : `<li class="${f.mia ? 'tuya' : ''}"><span><b>Hacienda ${f.nombre}</b><small>${f.tipoN} · ${Math.round(f.y)} m</small></span><em>${f.m ? f.m.ha : f.ha} ha</em><em>${(f.d / 1000).toFixed(1)} km</em><em class="cat-rinde">${f.mia ? `S/ ${f.m.ayer}/día` : '—'}</em><em>${f.mia ? 'Tuya' : f.estado === 'npc' ? 'Tiene dueño' : `${ESTADO_TXT[f.estado]} S/ ${f.precio.toLocaleString('es-PE')}`}</em><button data-marcar="${f.id}" aria-label="Marcar Hacienda ${f.nombre} en el mapa">Marcar</button></li>`).join('')
+    : '<li><span>Aún no conoces ninguna hacienda. Explora a pie, vuela bajo sobre el campo o escucha lo que se cuenta en los mercados.</span></li>';
+}
+// cada medio segundo: ¿descubriste una hacienda? ¿pasó algo en las tuyas?
+function pasoTycoon() {
+  const yo = E.modo === 'avion' ? avion.position : J.pos, f = TY.revisar(yo.x, yo.z, E.modo === 'avion' ? yo.y : null);
+  if (f) { const a = $('#aviso'); a.classList.add('hallazgo'); a.innerHTML = `Descubriste la Hacienda ${f.nombre}<small>${f.ha} ha · ${f.tipoN} · ${f.estado === 'npc' ? 'tiene dueño' : f.estado === 'abandonada' ? `abandonada · S/ ${f.precio.toLocaleString('es-PE')}` : `en venta S/ ${f.precio.toLocaleString('es-PE')}`}</small>`; a.hidden = false;
+    clearTimeout(avisoT); avisoT = setTimeout(() => { a.hidden = true; a.classList.remove('hallazgo'); }, 4500); if (TY.estado.stats.descubiertas >= 5) logro('desdeaire', 'Explorador: descubriste 5 haciendas'); guardar(); }
+  for (const [a, b] of TY.eventos()) toast(a, b);
+}
 const panelAbierto = () => document.body.classList.contains('editando-hud') || [...document.querySelectorAll('.panel')].some(p => !p.hidden);
 function abrir(sel, pintar) { if (!$(sel).hidden) return cerrarPaneles(); cerrarPaneles(); soltarTodo(); pintar(); $(sel).hidden = false; document.exitPointerLock?.(); }
 function cerrarPaneles() { document.querySelectorAll('.panel').forEach(p => p.hidden = true); }
@@ -2289,6 +2379,9 @@ function dibujarMapa(cv, zoom) {
   for (const c of S.carga) { const d = ECO.lugares.find(l => l.nombre === c.a); if (d) pto(d.x, d.z, 'rgba(255,209,102,.55)', zoom ? 6 : 11); }
   for (const c of S.caravanas) { const p = ECO.posCaravana(c); pto(p.x, p.z, c.v ? '#4aa3d8' : '#c8874a', zoom ? (c.v ? 2.8 : 2.2) : (c.v ? 3.8 : 3.2)); }
   pto(PUEBLO.x, PUEBLO.z, '#d9b46a', zoom ? 4 : 6, !zoom && NOMBRE_PUEBLO); for (const c of CASERIOS) pto(c.x, c.z, '#cfe3c0', zoom ? 2.5 : 4, !zoom && c.nombre); pto(CUMBRE.x, CUMBRE.z, '#e8e0d0', zoom ? 3 : 5, !zoom && `Cumbre ${Math.round(CUMBRE.y)} m`);
+  for (const id of TY.conocidas()) { const h = TY.ficha(id); if (h.conocida === 'oida') { if (!zoom) { const [cx, cy] = aMapa(h.x, h.z, W); g.strokeStyle = 'rgba(232,200,140,.7)'; g.setLineDash([4, 4]); g.beginPath(); g.arc(cx + 9, cy - 6, 400 / META.tamano_m * W, 0, 7); g.stroke(); g.setLineDash([]); } continue; }
+    if (zoom && !h.mia) continue; pto(h.x, h.z, h.mia ? '#ffd166' : '#b98a5a', zoom ? 2.5 : 4, !zoom && h.nombre); } // haciendas: solo las que ya descubriste
+  if (DESTINO_TY) pto(DESTINO_TY.x, DESTINO_TY.z, '#ff8a5c', zoom ? 3.5 : 6); // la hacienda que marcaste en el catastro
   MP?.mapa(pto); // amigos de la sala
   let [px, py] = zoom ? [W / 2, W / 2] : aMapa(yo.x, yo.z, W); const dir = E.modo === 'avion' ? fwd : new THREE.Vector3(Math.sin(J.yaw), 0, Math.cos(J.yaw)), a = Math.atan2(dir.x, -dir.z);
   g.translate(px, py); g.rotate(a); g.fillStyle = '#ff5a3c'; g.beginPath(); g.moveTo(0, -8); g.lineTo(5, 6); g.lineTo(-5, 6); g.fill(); g.restore();
@@ -2302,7 +2395,7 @@ function pintarMapaGrande() {
 
 /* ───────────── HUD ───────────── */
 let avisoT;
-function aviso(t, ms) { const a = $('#aviso'); a.textContent = t; a.hidden = false; clearTimeout(avisoT); if (ms) avisoT = setTimeout(() => a.hidden = true, ms); }
+function aviso(t, ms) { const a = $('#aviso'); a.classList.remove('hallazgo'); a.textContent = t; a.hidden = false; clearTimeout(avisoT); if (ms) avisoT = setTimeout(() => a.hidden = true, ms); }
 const nombreZona = (x, z, h) => { if (Math.hypot(x - FINCA.x, z - FINCA.z) < 130) return 'Finca Limphoria'; for (const c of CASERIOS) if (Math.hypot(x - c.x, z - c.z) < c.r + 60) return c.nombre; const sb = SIEMBRAS.find(p => Math.hypot(x - p.x, z - p.z) < Math.max(p.lu, p.lv) / 2); if (sb) return sb.n; const dp = Math.hypot(x - PUEBLO.x, z - PUEBLO.z); if (dp < 260) return NOMBRE_PUEBLO; const rc = RIBERAS.rioCercano(x, z, 35); if (rc?.cuenca) return rc.cuenca.nombre; if (h > 2450) return 'Pajonal de las cumbres'; if (h > 1900) return 'Bosque de neblina'; if (h > 900) return 'Cafetales de Lalaquiz'; return 'Valle del río'; };
 // barra rápida: hasta 6 casillas con lo que llevas (se toca para abrir el inventario)
 let firmaBarra = '';
@@ -2564,8 +2657,8 @@ function pasoJugador(dt) {
     camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * (CASA_ACTUAL || camAcerca ? 25 : 12))); camara.lookAt(J.pos.x, J.pos.y + (J.agua === 'buceo' ? .8 : 1.4), J.pos.z);
   }
   // indicaciones
-  const c = J.burro ? null : cercano(); if (TACTIL) { const t = J.burro ? 'Bajar' : c?.tipo === 'avion' || c?.tipo === 'raptor' ? 'Subir' : c?.tipo === 'burro' || c?.tipo === 'moto' ? 'Montar' : c?.tipo === 'tigre' ? 'Llevar' : c?.tipo === 'mercado' ? 'Mercado' : c?.tipo === 'viajero' ? 'Comerciar' : c ? 'Hablar' : TIGRE.llevado && !J.moto && !J.carro ? 'Bajar a Socio' : 'Usar'; const bu = $('#tactil .a-pie [data-k=usar] span'); if (bu.textContent !== t) bu.textContent = t; }
-  if (c?.tipo === 'raptor') aviso((TACTIL ? 'Toca «Subir»' : 'E') + ' · manejar la Ford Raptor'); else if (c?.tipo === 'viajero') aviso((TACTIL ? 'Toca «Comerciar»' : 'E') + ` · comerciar con ${c.v.nombre} (vende ${ITEMS[c.v.vende].n.toLowerCase()})`); else if (c?.tipo === 'tigre') aviso((TACTIL ? 'Toca «Llevar»' : 'E') + ' · llevar a Socio de paseo'); else if (c?.tipo === 'moto') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · subir a la ' + c.m.M.nombre); else if (c?.tipo === 'burro') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · montar el burro'); else if (c?.tipo === 'avion') aviso(A.rota > 0 ? `${A.choque ? `¡Te estrellaste a ${A.choque} km/h! ` : ''}La avioneta está dañada: el mecánico la lleva a la pista de tu finca en ${Math.ceil(A.rota)} s` : TACTIL ? 'Toca «Subir» para entrar a la avioneta' : 'Presiona E para subir a la avioneta'); else if (c) aviso((TACTIL ? 'Toca «Usar»' : 'E') + ' · ' + (c.tipo === 'tienda' ? c.t.nombre : c.tipo === 'mercado' ? 'Mercado de ' + c.m.nombre + ' · comprar, vender y fletes' : c.tipo === 'caminante' ? 'hablar con ' + c.a.nombre : c.n.nombre + (c.n.comercio ? ' · comercia' : ''))); else if (!$('#aviso').dataset.fijo) $('#aviso').hidden = true;
+  const c = J.burro ? null : cercano(); if (TACTIL) { const t = J.burro ? 'Bajar' : c?.tipo === 'avion' || c?.tipo === 'raptor' ? 'Subir' : c?.tipo === 'burro' || c?.tipo === 'moto' ? 'Montar' : c?.tipo === 'tigre' ? 'Llevar' : c?.tipo === 'mercado' ? 'Mercado' : c?.tipo === 'hacienda' ? 'Hacienda' : c?.tipo === 'viajero' ? 'Comerciar' : c ? 'Hablar' : TIGRE.llevado && !J.moto && !J.carro ? 'Bajar a Socio' : 'Usar'; const bu = $('#tactil .a-pie [data-k=usar] span'); if (bu.textContent !== t) bu.textContent = t; }
+  if (c?.tipo === 'raptor') aviso((TACTIL ? 'Toca «Subir»' : 'E') + ' · manejar la Ford Raptor'); else if (c?.tipo === 'viajero') aviso((TACTIL ? 'Toca «Comerciar»' : 'E') + ` · comerciar con ${c.v.nombre} (vende ${ITEMS[c.v.vende].n.toLowerCase()})`); else if (c?.tipo === 'tigre') aviso((TACTIL ? 'Toca «Llevar»' : 'E') + ' · llevar a Socio de paseo'); else if (c?.tipo === 'hacienda') { const f = TY.ficha(c.h.id); if ($('#aviso').classList.contains('hallazgo') && !$('#aviso').hidden) return; aviso((TACTIL ? 'Toca «Hacienda»' : 'E') + ` · Hacienda ${f.nombre} (${f.mia ? 'tuya' : f.estado === 'npc' ? 'tiene dueño' : f.estado === 'abandonada' ? 'abandonada' : 'en venta'})`); } else if (c?.tipo === 'moto') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · subir a la ' + c.m.M.nombre); else if (c?.tipo === 'burro') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · montar el burro'); else if (c?.tipo === 'avion') aviso(A.rota > 0 ? `${A.choque ? `¡Te estrellaste a ${A.choque} km/h! ` : ''}La avioneta está dañada: el mecánico la lleva a la pista de tu finca en ${Math.ceil(A.rota)} s` : TACTIL ? 'Toca «Subir» para entrar a la avioneta' : 'Presiona E para subir a la avioneta'); else if (c) aviso((TACTIL ? 'Toca «Usar»' : 'E') + ' · ' + (c.tipo === 'tienda' ? c.t.nombre : c.tipo === 'mercado' ? 'Mercado de ' + c.m.nombre + ' · comprar, vender y fletes' : c.tipo === 'caminante' ? 'hablar con ' + c.a.nombre : c.n.nombre + (c.n.comercio ? ' · comercia' : ''))); else if (!$('#aviso').dataset.fijo) $('#aviso').hidden = true;
 }
 
 let fundiendo = 0;
@@ -2763,7 +2856,7 @@ function cuadro(ahora) {
   if (jugando && !panelAbierto() && !modoFoto) {
     E.hora = (E.hora + dt / 60) % 24; // 1 día = 24 minutos reales
     if (E.modo === 'pie') pasoJugador(dt); else pasoAvion(dt);
-    npcs(dt); motosLOD(); pasoTigre(dt); pasoAveria(dt); pasoAudio(); ECO.paso(dt); caravanas(dt); trafico(dt); silvestres(dt);
+    npcs(dt); motosLOD(); pasoTigre(dt); pasoAveria(dt); pasoAudio(); ECO.paso(dt); TY.paso(dt); caravanas(dt); trafico(dt); silvestres(dt);
     tAcum += dt; if (tAcum > .25) { tAcum = 0; actualizarHUD(); dibujarMapa($('#minimapa'), true); cielos(); }
     tGuardar += dt; if (tGuardar > 30) guardarAhora(); // autoguardado cada 30 s
   } else if (!jugando && $('#inicio').hidden === false) {
@@ -2793,6 +2886,7 @@ function cuadro(ahora) {
   blobs.update(); if (!window.__sinDinamica) resolucionDinamica(dt);
   if ((tAcum2 += dt) > .5) { tAcum2 = 0; const cp2 = camara.position; // LOD por distancia (también fuera del juego, p. ej. en la pantalla de inicio)
     for (const o of LEJANOS) o.visible = o.getWorldPosition(tmp).distanceTo(cp2) < 350;
+    H3D?.lod(cp2); if (jugando) pasoTycoon();
     { const lim = BAJA ? 2600 : NIVEL === 'media' ? 3800 : 6000; for (const m of FUSIONADAS) m.visible = m.geometry.boundingSphere.center.distanceTo(cp2) - m.geometry.boundingSphere.radius < lim; }
     for (const n of NPCS) { const d = n.o.position.distanceTo(cp2), full = d < 60; n.o.visible = d < 150; if (n.o.userData.full !== full) { n.o.userData.full = full; for (const c of n.o.children) if (c !== n.etiqueta) c.visible = c === n.o.userData.simple ? !full : full; } } for (const a of FAUNA) a.g.visible = a.g.position.distanceTo(cp2) < (a.alto < .6 ? 45 : a.alto < 1 ? 110 : 180); for (const b of AVES) b.g.visible = b.g.position.distanceTo(cp2) < 1800; $('#fps').textContent = Math.round(fpsProm) + ' FPS · ' + Math.round(CAL.escala * 100) + '%'; if (!$('#ajustes').hidden) pintarAjustes(); }
   POST.comp.render();
@@ -2808,10 +2902,12 @@ function ponerEnFinca() { // empiezas a pie en tu finca, donde el camino de pied
   E.modo = 'pie'; const [x, z] = enFinca(0, -FINCA_V + 9); J.pos.set(x, altura(x, z), z); J.vel.set(0, 0, 0); jugador.visible = true; camAng.yaw = Math.atan2(Math.sin(PISTA.ang), -Math.cos(PISTA.ang)); J.yaw = camAng.yaw + Math.PI; }
 // guardar ya: cada 30 s, al minimizar o cerrar la app y antes de actualizar
 function guardarAhora() { if (!jugando) return; tGuardar = 0; E.pos = E.modo === 'pie' ? J.pos.toArray() : null; guardar(); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) guardarAhora(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) guardarAhora(); else { const r = TY.ponerAlDia(Date.now()); if (r.res?.length) toast('Mientras no estabas', r.res.map(q => `+${q.kg} kg en ${q.nombre}`).join(' · ')); } });
 addEventListener('pagehide', guardarAhora); addEventListener('limphoria:guardar', guardarAhora);
 requestAnimationFrame(cuadro);
 await texturasListas;
+// haciendas en 3D antes de la vegetación (así no crece pasto ni monte dentro de la casona); los animales con semilla guardada y restaurada
+try { H3D = crearHaciendas3d({ THREE, escena, TY, altura, marcarMascara, solido, lejos: BAJA ? 600 : 900, crearAnimal: t => { const s0 = semilla, n0 = animalN; try { return animal(t).g; } finally { semilla = s0; animalN = n0; } } }); } catch (e) { console.warn('haciendas 3D', e); }
 VEG = crearVegetacion({ escena, renderer, H, F, datos: DATOS_MUNDO, nivel: NIVEL, terrenoColor: TERRENO_COL, tabla: n => TABLA[n] });
 /* puestos de mercado: uno junto a la plaza de El Papayo y otro en cada caserío.
    Usan su propia semilla para no mover nada del mundo que ya existía (casas, árboles, animales). */
@@ -2853,7 +2949,7 @@ VEG = crearVegetacion({ escena, renderer, H, F, datos: DATOS_MUNDO, nivel: NIVEL
 }
 /* sin pasto dentro de casas ni bajo construcciones: la máscara de 6 m/píxel es gruesa para un cuarto,
    así que al shader le pasamos los 64 rectángulos más cercanos al jugador, renovados cada medio segundo */
-const EXCL = [...COLISION.filter(c => !c.casa && !c.cerca && c.w * c.d > 1).map(c => ({ x: c.x, z: c.z, w: c.w, d: c.d, c: c.c, s: c.s })), ...CASAS.map(k => ({ x: k.x, z: k.z, w: k.w / 2 + .3, d: k.d / 2 + .3, c: k.c, s: k.s })), { x: PUEBLO.x, z: PUEBLO.z, w: 31, d: 31, c: 1, s: 0 }, ...CESPED_EXCLUIR.map(e => ({ c: 1, s: 0, ...e }))];
+const EXCL = [...(H3D?.exclusiones || []), ...COLISION.filter(c => !c.casa && !c.cerca && c.w * c.d > 1).map(c => ({ x: c.x, z: c.z, w: c.w, d: c.d, c: c.c, s: c.s })), ...CASAS.map(k => ({ x: k.x, z: k.z, w: k.w / 2 + .3, d: k.d / 2 + .3, c: k.c, s: k.s })), { x: PUEBLO.x, z: PUEBLO.z, w: 31, d: 31, c: 1, s: 0 }, ...CESPED_EXCLUIR.map(e => ({ c: 1, s: 0, ...e }))];
 let exclT = 1e9, exclX = 1e9, exclZ = 1e9;
 const renovarExclusiones = (p, dt) => { exclT += dt; if (exclT < .5 && Math.abs(p.x - exclX) + Math.abs(p.z - exclZ) < 25) return; exclT = 0; exclX = p.x; exclZ = p.z;
   const d2 = e => (e.x - p.x) ** 2 + (e.z - p.z) ** 2 - (e.w + e.d) ** 2; VEG.exclusiones(EXCL.length <= 64 ? EXCL : [...EXCL].sort((a, b) => d2(a) - d2(b))); };
@@ -3201,7 +3297,7 @@ if (GUARDADO) { // al abrir: "Continuar partida" o "Nueva partida"
     botones: [{ txt: 'Sí, empezar de nuevo', clase: 'boton-oro', fn: () => { nuevaPartida(); mostrarModo(); } }, { txt: 'Cancelar', clase: 'boton-sec' }] }));
 }
 function nuevaPartida() {
-  borrarPartida(); for (const k of Object.keys(E)) delete E[k]; Object.assign(E, estadoInicial(), { mundo: 4 }); ECO.usar(E);
+  borrarPartida(); for (const k of Object.keys(E)) delete E[k]; Object.assign(E, estadoInicial(), { mundo: 4 }); ECO.usar(E); TY.usar(E, {}); H3D?.actualizar();
   avionEnPista(); ponerEnFinca(); pintarEncargos(); actualizarHUD(); cielos(); $('#continuar-info').hidden = true; $('#nueva-partida').hidden = true;
 }
 /* pantalla «¿Cómo quieres jugar?»: va después de la portada (solo o con amigos) */
@@ -3233,6 +3329,7 @@ async function empezar() {
   if (E.modo === 'avion') subir(); else bajar_sin_mover();
   jugando = true; ultimo = performance.now();
   if (!Object.keys(E.encargos).length) setTimeout(() => toast('Bienvenido a Lalaquiz', 'Despega, vuela y aterriza en El Papayo'), 900);
+  else if (TY_OFF?.res?.length) { setTimeout(() => toast('Mientras no estabas', TY_OFF.res.map(q => `+${q.kg} kg en ${q.nombre}`).join(' · ')), 1500); TY_OFF = null; }
 }
 /* ───────────── multijugador (todo el código de red está en multiplayer.js) ───────────── */
 const eRed = new THREE.Euler();
@@ -3248,4 +3345,4 @@ function irA(x, y, z) { // aparecer junto a un amigo
 import('./multiplayer.js').then(m => { MP = m.iniciarMultijugador({ THREE, escena, estado: estadoRed, irA, aviso, entrar: () => empezar(), enJuego: () => jugando, guardar: () => { guardarAhora(); return jugando; } }); pintarModoRed(); }).catch(e => console.warn('Multijugador no disponible', e));
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
-window.__juego = { renderer, RIBERAS, llevarTigre, soltarTigre, subirAvion: () => subir(), avion, jugador, montar, ponerSilvestre, SILV_INFO, SILVESTRES, FAUNA, AVES, NPCS, persona, animal, bajar, CAMINANTES, CAMIONES, VIAJEROS, cargarViajero, enVia, cercano, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
+window.__juego = { TY, get H3D() { return H3D; }, abrirHacienda, pintarHacienda, pintarCatastro, renderer, RIBERAS, llevarTigre, soltarTigre, subirAvion: () => subir(), avion, jugador, montar, ponerSilvestre, SILV_INFO, SILVESTRES, FAUNA, AVES, NPCS, persona, animal, bajar, CAMINANTES, CAMIONES, VIAJEROS, cargarViajero, enVia, cercano, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };

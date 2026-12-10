@@ -41,3 +41,6 @@ Agrega una línea nueva cada vez que el dueño decida algo importante.
 - Juego: el botón de vehículos se cambió por uno de cámara; los vehículos se abren desde Ajustes (3 dic 2026).
 - Juego: a la avioneta se sube desde cualquier lado; se daña solo si te estrellas a 150 km/h o más (reparación S/ 30 en la finca); más despacio no se rompe (4 dic 2026).
 - Juego: se aplicó el paquete del dueño de ríos, cuencas y puentes (rampas sin escalón, tablero sobre el agua, cuencas con nombre en el mapa, piedras, totora y sonido del río) (4 dic 2026).
+- Juego: se convierte en tycoon de haciendas por fases; fase 1 con 18 haciendas escondidas (sin marcar en mapa) que se descubren explorando, volando o por rumores; nombres inventados con toponimia regional, nunca nombres reales (10 dic 2026).
+- Juego: el mapa llega solo a 2 772 m, así que la jalca es la franja más alta (2 300–2 772 m); no se inventan montañas (10 dic 2026).
+- Juego: los documentos del tycoon van en `juego/docs/tycoon/` (la raíz solo lleva lo que piden GitHub y Google) (10 dic 2026).

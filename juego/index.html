@@ -106,6 +106,19 @@
   <footer><span>Tu plata: <b id="m-plata"></b></span><span>Ganado comerciando: <b id="m-ganancia"></b></span></footer>
 </aside>
 
+<!-- hacienda (tycoon): se abre en la puerta de la casona -->
+<aside id="hacienda" class="panel panel-hacienda" hidden role="dialog" aria-modal="true" aria-labelledby="h-nombre">
+  <header><div><small id="h-zona"></small><h2 id="h-nombre"></h2></div><button class="cerrar" data-cerrar aria-label="Cerrar">×</button></header>
+  <nav class="pestanas" role="tablist" aria-label="Secciones de la hacienda">
+    <button role="tab" id="hp-resumen" aria-controls="h-resumen">Resumen</button><button role="tab" id="hp-cosecha" aria-controls="h-cosecha">Cosecha</button><button role="tab" id="hp-ganado" aria-controls="h-ganado">Ganado</button><button role="tab" id="hp-peones" aria-controls="h-peones">Peones</button><button role="tab" id="hp-vender" aria-controls="h-vender">Vender</button>
+  </nav>
+  <div class="h-cuerpo">
+    <section id="h-resumen" role="tabpanel" aria-labelledby="hp-resumen"></section><section id="h-cosecha" role="tabpanel" aria-labelledby="hp-cosecha" hidden></section><section id="h-ganado" role="tabpanel" aria-labelledby="hp-ganado" hidden></section><section id="h-peones" role="tabpanel" aria-labelledby="hp-peones" hidden></section><section id="h-vender" role="tabpanel" aria-labelledby="hp-vender" hidden></section>
+  </div>
+  <p id="h-msg" class="t-msg" role="status" aria-live="polite"></p>
+  <footer><span>Tu plata: <b id="h-plata">S/ 0</b></span></footer>
+</aside>
+
 <!-- inventario -->
 <aside id="garaje" class="panel garaje" hidden role="dialog">
   <header><div><small>Tus vehículos</small><h2>Garaje</h2></div><button class="cerrar" data-cerrar>×</button></header>
@@ -115,9 +128,14 @@
 </aside>
 
 <aside id="inventario" class="panel" hidden role="dialog">
-  <header><div><small>Tu alforja</small><h2>Inventario</h2></div><button class="cerrar" data-cerrar>×</button></header>
+  <header><div><small>Tu alforja</small><h2>Inventario</h2></div>
+    <nav class="pestanas" role="tablist" aria-label="Alforja y catastro"><button role="tab" id="ip-alforja" aria-controls="inv-alforja" aria-selected="true">Alforja</button><button role="tab" id="ip-catastro" aria-controls="inv-catastro" aria-selected="false" tabindex="-1">Catastro</button></nav>
+    <button class="cerrar" data-cerrar aria-label="Cerrar">×</button></header>
+  <div id="inv-alforja" role="tabpanel" aria-labelledby="ip-alforja">
   <ul id="inv-lista" class="rejilla"></ul>
   <section id="inv-fletes-sec" hidden><h3>Fletes que llevas</h3><ul id="inv-fletes" class="lista"></ul></section>
+  </div>
+  <section id="inv-catastro" role="tabpanel" aria-labelledby="ip-catastro" hidden><p class="cat-cuenta" id="cat-cuenta"></p><ul id="cat-lista" class="lista cat-lista"></ul></section>
   <footer><span>Peso: <b id="inv-peso">0</b> kg</span><span>Valor: <b id="inv-valor">S/ 0</b></span></footer>
 </aside>
 
@@ -152,7 +170,7 @@
 <div id="fps" class="fps" hidden></div>
 <!-- ayuda de teclas en PC -->
 <div id="teclas" class="teclas" hidden>
-  <div class="t-pie"><span><kbd>W A S D</kbd>Moverse</span><span><kbd>E</kbd>Usar</span><span><kbd>Espacio</kbd>Saltar · subir</span><span><kbd>Shift</kbd>Correr</span><span><kbd>C</kbd>Agachar · bucear</span><span><kbd>V</kbd>Cámara 1.ª/3.ª</span><span><kbd>M</kbd>Mapa</span><span><kbd>G</kbd>Vehículos</span><span><kbd>Clic</kbd>Mover la vista</span><span><kbd>I</kbd>Inventario</span><span><kbd>Esc</kbd>Ajustes</span><span><kbd>H</kbd>Mostrar / ocultar esta ayuda</span></div>
+  <div class="t-pie"><span><kbd>W A S D</kbd>Moverse</span><span><kbd>E</kbd>Usar</span><span><kbd>Espacio</kbd>Saltar · subir</span><span><kbd>Shift</kbd>Correr</span><span><kbd>C</kbd>Agachar · bucear</span><span><kbd>V</kbd>Cámara 1.ª/3.ª</span><span><kbd>M</kbd>Mapa</span><span><kbd>G</kbd>Vehículos</span><span><kbd>Clic</kbd>Mover la vista</span><span><kbd>I</kbd>Inventario</span><span><kbd>K</kbd>Catastro</span><span><kbd>Esc</kbd>Ajustes</span><span><kbd>H</kbd>Mostrar / ocultar esta ayuda</span></div>
   <div class="t-aire t-real"><span><kbd>Shift</kbd><kbd>Ctrl</kbd>Motor + / −</span><span><kbd>W S</kbd>Nariz</span><span><kbd>A D</kbd>Alabeo</span><span><kbd>Q E</kbd>Timón</span><span><kbd>B</kbd>Frenos</span><span><kbd>F</kbd>Bajar</span><span><kbd>V</kbd>Cámara</span></div>
   <div class="t-aire t-sencillo"><span><kbd>W</kbd>Subir</span><span><kbd>S</kbd>Bajar</span><span><kbd>A D</kbd>Girar</span><span><kbd>Shift</kbd>Turbo</span><span><kbd>E</kbd>Bajar</span><span><kbd>V</kbd>Cámara</span></div>
 </div>
