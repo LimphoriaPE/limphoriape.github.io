@@ -229,6 +229,11 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.29.3: ventanas que respondían mal
+- **Viajeros, tiendas y vecinos**: la frase del vendedor usaba la misma clase que la capa de avisos (`.dialogo`), así que se extendía sobre toda la ventana y tapaba «Comprar», «Vender», «Regatear», «Cambiar» y la ×. Ahora tiene su propia clase, `.t-dialogo`.
+- La × es más grande y se queda a la vista aunque bajes por la ventana.
+- Lo regateado con un vendedor ya no vale con otro.
+
 ## Versión 4.29.2: tiendas corregidas
 
 - Las tiendas y comerciantes respetan lo que puedes cargar: si no entra, el botón lo dice.

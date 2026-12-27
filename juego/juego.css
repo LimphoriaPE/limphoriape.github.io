@@ -37,7 +37,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .panel h2{margin:0;font:900 30px/1.05 Overlock,sans-serif}.panel small{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--oro)}
 .panel h3{margin:16px 0 8px;font:400 11px Jost;letter-spacing:.22em;text-transform:uppercase;color:var(--gris)}
 .cerrar{width:40px;height:40px;border-radius:50%;border:1px solid var(--linea);background:none;font-size:22px;line-height:1}
-.dialogo{margin:12px 0 0;font:italic 400 18px/1.45 "Bodoni Moda",serif;color:var(--hueso)}
+/* frase del vendedor: no puede llamarse .dialogo, que es la capa de avisos a pantalla completa y taparía los botones */
+.t-dialogo{margin:12px 0 0;font:italic 400 18px/1.45 "Bodoni Moda",serif;color:var(--hueso)}
 .t-cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 .lista{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .lista li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
