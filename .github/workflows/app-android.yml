@@ -5,7 +5,7 @@ on:
     branches: [play-store]
     paths: ['android/**', '.github/workflows/app-android.yml']
   workflow_dispatch:
-permissions: { contents: read }
+permissions: { contents: write } # solo para dejar la app sin firmar en la rama app-sin-firmar
 jobs:
   armar:
     runs-on: ubuntu-latest
@@ -21,11 +21,10 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $BT/aapt2 dump badging android/app/build/outputs/apk/release/app-release-unsigned.apk | head -20
           cp $BT/lib/apksigner.jar android/app/build/outputs/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: app-sin-firmar
-          path: |
-            android/app/build/outputs/**/*.aab
-            android/app/build/outputs/**/*.apk
-            android/app/build/outputs/apksigner.jar
-            android/app/build/reports/lint-results-release.txt
+      - name: Dejar la app sin firmar en su propia rama
+        run: |
+          mkdir salida && cp $(find android/app/build/outputs -name '*.aab' -o -name '*.apk') android/app/build/outputs/apksigner.jar salida/
+          cp android/app/build/reports/lint-results-release.txt salida/ || true
+          cd salida && sha256sum * && git init -q -b app-sin-firmar && git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "App sin firmar de ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" app-sin-firmar
