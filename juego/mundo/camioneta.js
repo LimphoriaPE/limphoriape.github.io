@@ -14,7 +14,7 @@ function pieza(geo, color, [x, y, z], [rx = 0, ry = 0, rz = 0] = []) {
 }
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), C = (r1, r2, h, s = 10) => new THREE.CylinderGeometry(r1, r2, h, s);
 const mats = {};
-const matV = () => mats.v ??= matPBR({ vertexColors: true, flatShading: true, shininess: 90, specular: 0x6a7078 }, { roughness: .22, metalness: .35, envMapIntensity: 1.2 }, { simple: 'MeshPhongMaterial' }); // negro brillante
+const matV = () => mats.v ??= matPBR({ vertexColors: true, flatShading: true, shininess: 90, specular: 0x6a7078 }, { roughness: .22, metalness: .35, envMapIntensity: 1.2 }, { simple: 'MeshPhongMaterial', borde: true }); // negro brillante
 const matInt = () => mats.i ??= new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, emissive: 0x15161a });
 const fundir = (partes, m = matV()) => { const g = mergeGeometries(partes); g.computeVertexNormals(); const me = new THREE.Mesh(g, m); me.castShadow = true; me.receiveShadow = true; return me; };
 // placa con texto (canvas)

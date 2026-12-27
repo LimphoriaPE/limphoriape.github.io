@@ -240,6 +240,14 @@ Todo está en la carpeta `graficos/`, sin descargas nuevas ni servicios de pago,
 - **Partículas en GPU** (`graficos/particulas.js`): polvo de llantas y pasos, salpicaduras, estelas de vapor, hojas, polen y luciérnagas. De 384 (Baja) a 9 216 (Ultra).
 - **Desenfoque de movimiento** (`graficos/movimiento.js`): según la velocidad de la cámara; tu personaje o vehículo se queda nítido. En Baja es un barrido leve hacia los bordes, solo a velocidad. Se apaga en **Ajustes → Desenfoque de movimiento**; empieza apagado si el equipo pide menos movimiento.
 
+- **Malla esculpida y esqueleto** (`graficos/escultura.js`): tu personaje, la gente y los 13 tipos de animales son una sola piel continua. Cada cuerpo se describe con volúmenes (como arcilla), un campo de distancias los funde y la malla sale de su superficie. Cada vértice va atado a huesos: cadera, rodilla, hombro, codo, pecho, cabeza y cuello. Rodillas y codos se doblan solos. Se talla una vez por tipo al cargar y se comparte. Ponchos y polleras son telas con pliegues que siguen al cuerpo.
+- **Ruido procedural** (`graficos/borde.js`): pelaje, tejido y manchas de los animales, desgaste de muros y tejas (Media o más) y el temblor del trazo de tinta. No usa imágenes.
+- **Oclusión ambiental**: la de los personajes va pintada en la malla (gratis, en todas las calidades). En pantalla (N8AO): Alta y Ultra, y también Media en computadora.
+- **Sombras suaves** (`graficos/acabado.js`): nítidas junto al objeto y difusas mientras más lejos caen. En Baja no hay sombras en tiempo real: discos suaves bajo la gente.
+- **Contorno de tinta**: segunda piel alrededor de personajes y animales cercanos. En **Ajustes → Contorno de tinta**: Apagado, **Suave** (el de por defecto, para no pelear con el aspecto realista) o Marcado, estilo cómic, que en Media o más también entinta casas, árboles y cerros.
+- **Reflejo plano**: lagunas, ríos y piscina reflejan el paisaje, los árboles y las nubes. Solo trabaja con agua cerca y a la vista. En Baja el agua refleja el color del cielo.
+- **Luz de borde**: el cielo y el sol a contraluz dibujan la silueta de personajes, animales y vehículos.
+
 | | Baja | Media | Alta | Ultra |
 |---|---|---|---|---|
 | Materiales PBR | no | sí | sí | sí |
@@ -247,6 +255,10 @@ Todo está en la carpeta `graficos/`, sin descargas nuevas ni servicios de pago,
 | Desenfoque | leve, a los bordes | 5 muestras | 8 | 12 |
 | Partículas sueltas | 384 | 1 024 | 4 096 | 9 216 |
 | Peñascos y cabuyas hasta | 90 m | 130 m | 200 m | 260 m |
+| Sombras del sol | discos | suaves, 9 lecturas | 16 | 24 |
+| Oclusión en pantalla | no (pintada en personajes) | solo PC | sí | sí |
+| Reflejo del agua | color del cielo | 30 %, un cuadro sí y uno no | 50 % | 70 % |
+| Triángulos de tu personaje | 10 mil | 17 mil | 24 mil | 24 mil |
 
 ## Versión 4.28: Tycoon de haciendas (fase 1)
 - **18 haciendas escondidas** en el campo (`mundo/tycoon.js`), con su propia semilla: no mueven el mundo y son iguales para todos.

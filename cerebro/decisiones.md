@@ -45,3 +45,4 @@ Agrega una línea nueva cada vez que el dueño decida algo importante.
 - Juego: el mapa llega solo a 2 772 m, así que la jalca es la franja más alta (2 300–2 772 m); no se inventan montañas (10 dic 2026).
 - Juego: los documentos del tycoon van en `juego/docs/tycoon/` (la raíz solo lleva lo que piden GitHub y Google) (10 dic 2026).
 - Juego: el dueño pidió geometría procedural, texturas PBR, dispersión atmosférica, nubes volumétricas detalladas, partículas en GPU y desenfoque de movimiento; se hizo todo en `juego/graficos/`, sin descargas ni pagos, con versión liviana para celular (26 dic 2026).
+- Juego: el dueño pidió malla esculpida, esqueleto, ruido procedural, oclusión ambiental, sombras suaves, contorno de tinta, reflejo plano y luz de borde; van en la 4.29. El contorno de tinta viene en «Suave» por defecto y se cambia en Ajustes (26 dic 2026).

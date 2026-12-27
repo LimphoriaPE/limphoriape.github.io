@@ -113,10 +113,10 @@ export function crearNubes({ renderer, FINCA, dom, puntos, off, texNiebla }) {
   const escT = cuadroCompleto(new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: UT, depthTest: false, depthWrite: false, vertexShader: VERT.replace('varying', 'out'),
     fragmentShader: `precision highp float; in vec2 vUv; out vec4 col; uniform sampler2D tAct, tHis; uniform mat4 uPrev, uCamW; uniform vec3 uCam; uniform vec2 uTan, uTx; uniform float uMez, uAltN;
       void main(){ vec4 c = texture(tAct, vUv), mn = c, mx = c, s = c;
-        for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -1. : 1., i % 2 == 0 ? -1. : 1.) * uTx; vec4 q = texture(tAct, vUv + o); mn = min(mn, q); mx = max(mx, q); s += q; } s /= 5.;
+        s *= 4.; for (int i = 0; i < 8; i++) { int k = i < 4 ? i : i + 1; vec2 o = vec2(k % 3 - 1, k / 3 - 1); vec4 q = texture(tAct, vUv + o * uTx); mn = min(mn, q); mx = max(mx, q); s += q * (o.x * o.y == 0. ? 2. : 1.); } s /= 16.; // campana 3×3
         vec3 v = vec3((vUv * 2. - 1.) * uTan, -1.), rd = normalize(mat3(uCamW) * v); float D = clamp(abs(uAltN - uCam.y) / max(abs(rd.y), .02), 500., 9000.);
         vec4 p = uPrev * vec4(uCam + rd * D, 1.); vec2 u = p.xy / p.w * .5 + .5; bool ok = p.w > 0. && all(greaterThan(u, vec2(0.))) && all(lessThan(u, vec2(1.)));
-        vec4 h = clamp(texture(tHis, u), mn - .02, mx + .02); col = mix(mix(c, s, .5), h, ok ? uMez : 0.); }` }));
+        vec4 h = clamp(texture(tHis, u), mn - .02, mx + .02); col = mix(mix(c, s, .85), h, ok ? uMez : 0.); }` }));
   const PV = new THREE.Matrix4(), ant = new THREE.Matrix4(); let escM = null, clave = '';
   function preparar(q) { // q = tabla de calidad: { escala, pasos, luz, ruido, cantidad }
     conf = q; hist = false; if (!q) return;

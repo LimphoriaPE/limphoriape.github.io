@@ -240,7 +240,7 @@ export function crearVegetacion(ctx) {
         const malla = new THREE.Mesh(g, m); malla.frustumCulled = false; escena.add(malla); anillos.push({ malla });
       }
     };
-    return { crear, U, EX, EXR, mostrar: v => anillos.forEach(a => a.malla.visible = v) };
+    return { crear, U, EX, EXR, get mallas() { return anillos.map(a => a.malla); }, mostrar: v => anillos.forEach(a => a.malla.visible = v) };
   })();
 
   /* worker: listas de plantas cercanas y lejanas */
@@ -283,7 +283,7 @@ export function crearVegetacion(ctx) {
   aplicarNivel();
   return {
     tAlt: pasto.U.uAlt.value, bioma, modelos: MOD, materialPlanta, fadeMalla, BB, LOD0, dosel,
-    exclusiones(lista) { lista.slice(0, 64).forEach((e, i) => { pasto.EX[i].set(e.x, e.z, e.w, e.d); pasto.EXR[i].set(e.c, e.s); }); pasto.U.uExN.value = Math.min(64, lista.length); },
+    get pastos() { return pasto.mallas; }, exclusiones(lista) { lista.slice(0, 64).forEach((e, i) => { pasto.EX[i].set(e.x, e.z, e.w, e.d); pasto.EXR[i].set(e.c, e.s); }); pasto.U.uExN.value = Math.min(64, lista.length); },
     setNivel(n) { nivel = n; aplicarNivel(); },
     update(cam, alturaSobreSuelo, t) {
       VIENTO.value.x = t;

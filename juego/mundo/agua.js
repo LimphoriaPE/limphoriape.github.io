@@ -2,6 +2,7 @@
 // bajo el agua: niebla verde azulada, partículas en suspensión, burbujas y línea de agua.
 import * as THREE from 'three';
 import { NIEBLA, GLSL_NIEBLA_PARS, GLSL_NIEBLA } from './vegetacion.js';
+import { ESPEJO, GLSL_ESPEJO, GLSL_ESPEJO_PARS } from '../graficos/acabado.js';
 
 export function crearAgua(ctx) {
   const { escena, datos, texDetalle, nivelAgua } = ctx;
@@ -50,7 +51,7 @@ export function crearAgua(ctx) {
   const U = { uDet: { value: texDetalle }, uT: { value: 0 }, uCielo: { value: new THREE.Color(.55, .7, .85) }, uSolDir: { value: new THREE.Vector3(0, 1, 0) }, uSolCol: { value: new THREE.Color(1, 1, 1) }, uCalidad: { value: 1 } };
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
-    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...U, ...NIEBLA },
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...U, ...NIEBLA, ...ESPEJO },
     vertexShader: `attribute float aProf, aLago, aRapido; attribute vec2 aFlujo; varying float vProf, vLago, vRapido; varying vec2 vFlujo; varying vec3 vWp;
       #include <fog_pars_vertex>
       void main(){ vProf = aProf; vLago = aLago; vRapido = aRapido; vFlujo = aFlujo; vWp = position; vec4 mvPosition = viewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mvPosition;
@@ -58,19 +59,21 @@ export function crearAgua(ctx) {
       }`,
     fragmentShader: `uniform sampler2D uDet; uniform float uT, uCalidad; uniform vec3 uCielo, uSolDir, uSolCol; varying float vProf, vLago, vRapido; varying vec2 vFlujo; varying vec3 vWp;
       ${GLSL_NIEBLA_PARS}
+      ${GLSL_ESPEJO_PARS}
+      ${GLSL_ESPEJO}
       #include <fog_pars_fragment>
       float hOla(vec2 p){ vec2 f = mix(-vFlujo * .09, vec2(.02, .013), vLago), f2 = mix(-vFlujo * .15, -vec2(.013, .02) * 1.7, vLago); return texture2D(uDet, p / 7. + uT * f).r * .6 + texture2D(uDet, p / 3.1 + uT * f2).g * .4; }
       void main(){
         if (vProf < 0.) discard;
         float e = .25, h0 = hOla(vWp.xz); vec3 n = normalize(vec3((h0 - hOla(vWp.xz + vec2(e, 0.))) * 2.2, 1., (h0 - hOla(vWp.xz + vec2(0., e))) * 2.2));
-        vec3 v = normalize(cameraPosition - vWp); float fres = pow(1. - max(dot(v, n), 0.), 3.);
+        vec3 v = normalize(cameraPosition - vWp); float nv = max(dot(v, n), 0.), fres = pow(1. - nv, 3.), esp = .03 + .97 * pow(1. - nv, 4.2);
         vec3 bajo = mix(vec3(.17, .36, .33), vec3(.03, .13, .16), clamp(vProf / 4., 0., 1.));
         vec3 c = bajo;
-        if (uCalidad > .5) c = mix(c, uCielo * vec3(.7, .8, .88), fres * .6);                                  // reflejo del cielo (Media+)
+        c = mix(c, espejo(vWp, n, uCielo * vec3(.72, .8, .88)), esp * mix(.62, .9, uEspF)); // reflejo plano del paisaje (Media+); en Baja, el color del cielo
         float spec = pow(max(dot(reflect(-uSolDir, n), v), 0.), 90.); c += uSolCol * spec * .9;
         float espuma = smoothstep(.45, .05, vProf) * (.55 + .45 * texture2D(uDet, vWp.xz / 2. + uT * .05).b) + (1. - vLago) * smoothstep(.62, .9, h0) * .25 + vRapido * smoothstep(.35, .75, h0) * 1.1; // rápidos: agua blanca
         c = mix(c, vec3(.92, .95, .95), clamp(espuma, 0., 1.) * .8);
-        float a = mix(.5, .9, clamp(vProf / 3., 0., 1.)) + fres * .3;
+        float a = mix(.5, .9, clamp(vProf / 3., 0., 1.)) + fres * .3 + esp * uEspF * .35;
         if (!gl_FrontFacing) { c = vec3(.18, .4, .42) + uCielo * pow(max(-v.y, 0.), 6.) * .8; a = .82; } // desde abajo: ventana de Snell
         gl_FragColor = vec4(c, clamp(a, 0., .97));
         #include <fog_fragment>
@@ -89,8 +92,26 @@ export function crearAgua(ctx) {
   const salpicar = (x, y, z, n = 10) => { for (let k = 0; k < n; k++) { bp[bi * 3] = x + (Math.random() - .5) * .6; bp[bi * 3 + 1] = y; bp[bi * 3 + 2] = z + (Math.random() - .5) * .6; bv[bi] = .6 + Math.random() * .8; bi = (bi + 1) % NB; } };
   const nieblaArriba = { color: escena.fog.color.clone(), densidad: escena.fog.density }, VERDEAGUA = new THREE.Color(.07, .2, .21);
   let bajoAnt = false;
+  /** agua quieta y clara (piscina): mismas olas chicas, mismo reflejo */
+  const quieta = (color, hondo) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...U, ...ESPEJO, uC: { value: new THREE.Color(color) }, uH: { value: new THREE.Color(hondo) } },
+    vertexShader: `varying vec3 vWp;
+      #include <fog_pars_vertex>
+      void main(){ vec4 w = modelMatrix * vec4(position, 1.); vWp = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+      }`,
+    fragmentShader: `uniform sampler2D uDet; uniform float uT; uniform vec3 uCielo, uSolDir, uSolCol, uC, uH; varying vec3 vWp;
+      ${GLSL_ESPEJO_PARS}
+      ${GLSL_ESPEJO}
+      #include <fog_pars_fragment>
+      float hO(vec2 p){ return texture2D(uDet, p / 3.7 + uT * vec2(.012, .009)).r * .55 + texture2D(uDet, p / 1.6 - uT * vec2(.017, .011)).g * .45; }
+      void main(){ float e = .12, h = hO(vWp.xz); vec3 n = normalize(vec3((h - hO(vWp.xz + vec2(e, 0.))) * .55, 1., (h - hO(vWp.xz + vec2(0., e))) * .55)), v = normalize(cameraPosition - vWp); float nv = max(dot(v, n), 0.), esp = .03 + .97 * pow(1. - nv, 4.);
+        float luz = max(uSolDir.y, 0.) * .75 + .3, red = smoothstep(.06, .0, abs(h - .5)) * .35; vec3 c = mix(uC, uH, .35 + .3 * nv) * luz * (uSolCol * .55 + .45) + uC * red * max(uSolDir.y, 0.); // red de luz en el fondo
+        c = mix(c, espejo(vWp, n, uCielo * vec3(.72, .8, .88)), esp * .9); c += uSolCol * pow(max(dot(reflect(-uSolDir, n), v), 0.), 260.) * 2.;
+        gl_FragColor = vec4(c, clamp(mix(.62, .97, esp * 1.6), 0., 1.));
+        #include <fog_fragment>
+      }` });
   return {
-    aguaEn, malla, salpicar,
+    aguaEn, malla, salpicar, quieta,
     setCalidad(c) { U.uCalidad.value = c === 'color' ? 0 : 1; },
     update(cam, t, dt, luz) {
       U.uT.value = t; U.uSolDir.value.copy(luz.dir); U.uSolCol.value.copy(luz.col); U.uCielo.value.copy(luz.cielo);

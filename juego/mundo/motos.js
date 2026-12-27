@@ -14,7 +14,7 @@ export const DATOS_MOTO = MODELOS;
 export const ESCALA = 1.22;
 
 const mats = {};
-const matV = () => mats.v ??= matPBR({ vertexColors: true, flatShading: true, shininess: 60, specular: 0x444444 }, { roughness: .32, metalness: .15, envMapIntensity: 1 }, { simple: 'MeshPhongMaterial' }); // plásticos con brillo
+const matV = () => mats.v ??= matPBR({ vertexColors: true, flatShading: true, shininess: 60, specular: 0x444444 }, { roughness: .32, metalness: .15, envMapIntensity: 1 }, { simple: 'MeshPhongMaterial', borde: true }); // plásticos con brillo
 const col = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v3 = new THREE.Vector3(), uno = new THREE.Vector3(1, 1, 1);
 
 // pieza con color por vértice y transformación ya aplicada

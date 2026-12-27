@@ -6,7 +6,7 @@ export const FORMATO = 1;
 const CLAVE = 'limphoria-partida';
 const VIEJA = 'limphoria-juego';            // partida sin formato (hasta la versión 3.7 del juego)
 const CLAVE_NOMBRE = 'limphoria-nombre';    // también la usa el multijugador
-const AJUSTES = ['limphoria-calidad', 'limphoria-opc', 'limphoria-fps', 'limphoria-desenfoque']; // configuración gráfica y de controles
+const AJUSTES = ['limphoria-calidad', 'limphoria-opc', 'limphoria-fps', 'limphoria-desenfoque', 'limphoria-tinta']; // configuración gráfica y de controles
 
 const leer = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const escribir = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };

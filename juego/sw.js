@@ -8,7 +8,7 @@ const CSS_FUENTES = 'https://fonts.googleapis.com/css2?family=Overlock:wght@400;
 const ARCHIVOS = [
   './', 'index.html', 'juego.css', 'estilo-bloques.css', 'juego.js', 'manifest.webmanifest', 'core/app.js', 'core/calidad.js', 'core/hud.js', 'core/guardado.js', 'mundo/agua.js',
   'mundo/bioma.js', 'mundo/caminos.js', 'mundo/riberas.js', 'mundo/camioneta.js', 'mundo/economia.js', 'mundo/tycoon.js', 'mundo/haciendas3d.js', 'mundo/motos.js', 'mundo/vegetacion.js', 'mundo/vegetacion.worker.js', 'multiplayer.js',
-  'graficos/atmosfera.js', 'graficos/geometria.js', 'graficos/movimiento.js', 'graficos/nubes.js', 'graficos/particulas.js', 'graficos/pbr.js',
+  'graficos/acabado.js', 'graficos/atmosfera.js', 'graficos/borde.js', 'graficos/escultura.js', 'graficos/geometria.js', 'graficos/movimiento.js', 'graficos/nubes.js', 'graficos/particulas.js', 'graficos/pbr.js',
   'fauna/peces.js', 'fauna/tigre.js', 'fauna/tigreCachorro.js', 'terreno/caminos.json', 'terreno/heightmap.json', 'terreno/heightmap.png', 'texturas/adobe.jpg',
   'texturas/adobe_n.jpg', 'texturas/cafe.webp', 'texturas/cal.jpg', 'texturas/camino.jpg', 'texturas/corteza.jpg', 'texturas/corteza_eucalipto.jpg',
   'texturas/deck.jpg', 'texturas/empedrado.jpg', 'texturas/eucalipto.webp', 'texturas/follaje.webp', 'texturas/helecho.webp', 'texturas/mango.webp',

@@ -12,6 +12,9 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { crearPBR, MOJADO } from './graficos/pbr.js';
 import { crearNubes, hornearImpostores } from './graficos/nubes.js';
+import { esculpir, pano, hueso, articular, matTela, PIELES, nivelar } from './graficos/escultura.js';
+import { BORDE } from './graficos/borde.js';
+import { sombrasSuaves, abrirSombra, crearTinta, crearReflejo } from './graficos/acabado.js';
 import { crearMonte } from './graficos/geometria.js';
 import { crearParticulas, TIPO } from './graficos/particulas.js';
 import { PaseMovimiento } from './graficos/movimiento.js';
@@ -251,7 +254,7 @@ const renderer = new THREE.WebGLRenderer({ canvas: $('#lienzo'), antialias: fals
 let ratio = Math.min(devicePixelRatio, Q.pixelMax); renderer.setPixelRatio(ratio);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .55;
-renderer.shadowMap.enabled = NIVEL !== 'baja'; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = NIVEL !== 'baja'; renderer.shadowMap.type = THREE.PCFSoftShadowMap; sombrasSuaves(NIVEL);
 const escena = new THREE.Scene();
 const camara = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .3, 16000);
 escena.fog = new THREE.FogExp2(0xa9c3d6, .00011);
@@ -287,21 +290,22 @@ let POST = null;
         float v = smoothstep(1.05, .38, length((vUv - .5) * vec2(uAsp * .8, 1.))); c *= mix(.74, 1., v);
         gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }` });
   let ao = null, aoCargando = false;
-  const mov = new PaseMovimiento(camara, null); mov.profundidad = () => TABLA[NIVEL].post.ao && ao ? ao.beautyRenderTarget.depthTexture : null;
+  const mov = new PaseMovimiento(camara, null); const conAO = q => q.post.ao === true || (q.post.ao === 'pc' && !TACTIL);
+  mov.profundidad = () => conAO(TABLA[NIVEL]) && ao ? ao.beautyRenderTarget.depthTexture : null;
   const conProfundidad = si => { for (const rt of [comp.renderTarget1, comp.renderTarget2]) if (!!rt.depthTexture !== si) { rt.dispose(); rt.depthTexture = si ? new THREE.DepthTexture(rt.width, rt.height) : null; } }; // solo si el nivel usa nubes volumétricas o desenfoque
   // orden: escena (con AO en Alta/Ultra) → bloom → tono → antialiasing → gradación y nitidez
   function armar(q) {
     while (comp.passes.length) comp.removePass(comp.passes[0]);
     const usa = !!q.graf.nubes || q.graf.desenfoque > 0; conProfundidad(usa);
-    comp.addPass(q.post.ao && ao ? ao : render);
+    comp.addPass(conAO(q) && ao ? ao : render);
     if (usa) { mov.muestras = OPC_DESENFOQUE() ? q.graf.desenfoque : 0; comp.addPass(mov); } // nubes volumétricas y desenfoque de movimiento
     if (q.post.bloom) comp.addPass(bloom);
     comp.addPass(salida);
     if (q.post.aa === 'smaa') { if (!smaa) smaa = new SMAAPass(innerWidth * ratio, innerHeight * ratio); comp.addPass(smaa); } else comp.addPass(fxaa);
     comp.addPass(grado); grado.uniforms.uRayos.value = q.post.rayos ? 1 : 0; grado.uniforms.uNitidez.value = q.post.aa === 'fxaa' ? .35 : .22;
     tamPost();
-    if (q.post.ao && !ao && !aoCargando) { aoCargando = true; // N8AO solo se descarga si el nivel lo usa
-      import('n8ao').then(({ N8AOPass }) => { ao = new N8AOPass(escena, camara, innerWidth, innerHeight); Object.assign(ao.configuration, { aoRadius: 2.5, distanceFalloff: 1, intensity: 2.2, halfRes: true, gammaCorrection: false }); ao.setQualityMode(NIVEL === 'ultra' ? 'Medium' : 'Performance'); if (TABLA[NIVEL].post.ao) armar(TABLA[NIVEL]); }).catch(() => {});
+    if (conAO(q) && !ao && !aoCargando) { aoCargando = true; // N8AO solo se descarga si el nivel lo usa
+      import('n8ao').then(({ N8AOPass }) => { ao = new N8AOPass(escena, camara, innerWidth, innerHeight); ao.setQualityMode({ media: 'Performance', alta: 'Low', ultra: 'Medium' }[NIVEL] || 'Low'); Object.assign(ao.configuration, { aoRadius: 1.8, distanceFalloff: .8, intensity: 2.8, halfRes: true, depthAwareUpsampling: true, denoiseRadius: 10, denoiseSamples: NIVEL === 'media' ? 6 : 8, gammaCorrection: false }); ao.configuration.color.setRGB(.045, .04, .06); if (conAO(TABLA[NIVEL])) armar(TABLA[NIVEL]); }).catch(() => {});
     }
   }
   function tamPost() { const w = innerWidth * renderer.getPixelRatio(), h = innerHeight * renderer.getPixelRatio(); comp.setPixelRatio(renderer.getPixelRatio()); comp.setSize(innerWidth, innerHeight); fxaa.material.uniforms.resolution.value.set(1 / w, 1 / h); smaa?.setSize(w, h); grado.uniforms.uTexel.value.set(1 / w, 1 / h); }
@@ -311,7 +315,7 @@ let POST = null;
 // cielo y perspectiva aérea con dispersión atmosférica (graficos/atmosfera.js)
 const ATMOS = crearAtmosfera({ renderer, escena, nivel: NIVEL });
 const sol = new THREE.DirectionalLight(0xfff1dc, 2.4); sol.castShadow = NIVEL !== 'baja';
-sol.shadow.mapSize.set(Q.sombra.mapa, Q.sombra.mapa); { const e = Q.sombra.extension; Object.assign(sol.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 10, far: 800 }); } sol.shadow.bias = -.0005;
+sol.shadow.mapSize.set(Q.sombra.mapa, Q.sombra.mapa); { const e = Q.sombra.extension; Object.assign(sol.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 10, far: 800 }); } sol.shadow.bias = -.0004; abrirSombra(sol, Q.sombra.extension);
 escena.add(sol, sol.target);
 const hemi = new THREE.HemisphereLight(0xcfe3ff, 0x4a5a2c, .9); escena.add(hemi);
 const luzCasa = new THREE.PointLight(0xffc68a, 0, 11, 2); luzCasa.position.set(0, -1e4, 0); escena.add(luzCasa); // foco cálido dentro de la casa donde estás
@@ -829,63 +833,71 @@ function tela(tipo, base, adorno = 0xd9b46a) { // textura de tejido andino (dibu
       g.fillStyle = 'rgba(0,0,0,.08)'; for (let y = 0; y < h; y += 8) for (let x = (y / 8 % 2) * 4; x < w; x += 8) { g.beginPath(); g.arc(x, y, 3.5, 0, 6.3); g.fill(); }
     }
   });
-  const m = new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }); m.userData.tinte = new THREE.Color(base); return TELAS[k] = m;
+  const m = matTela({ map: t, side: THREE.DoubleSide }); m.userData.tinte = new THREE.Color(base); if (m.userData.par) m.userData.par.userData.tinte = m.userData.tinte; return TELAS[k] = m;
 }
-// une las piezas quietas de un muñeco en una malla por material (muchas menos llamadas de dibujo en el celular)
-function fundirPartes(g) {
-  const grupos = new Map();
-  for (const o of [...g.children]) if (o.isMesh) (grupos.get(o.material) || grupos.set(o.material, []).get(o.material)).push(o);
-  for (const [m, lista] of grupos) { if (lista.length < 2) continue;
-    const geos = lista.map(o => { o.updateMatrix(); const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.applyMatrix4(o.matrix); for (const n of Object.keys(q.attributes)) if (n !== 'position' && n !== 'normal' && n !== 'uv') q.deleteAttribute(n); return q; });
-    const u = new THREE.Mesh(mergeGeometries(geos), m); lista.forEach(o => { g.remove(o); o.geometry.dispose(); }); geos.forEach(q => q.dispose()); g.add(u); }
-}
+// Escultura: `esculpir` funde estas piezas de arcilla en una sola piel con huesos (graficos/escultura.js).
+const DET = Q.graf.detalle; // detalle de los modelos según la calidad con que se cargó
+const en = (o, x, y, z, sx = 1, sy = sx, sz = sx, u) => { o.position.set(x, y, z); o.scale.set(sx, sy, sz); if (u) Object.assign(o.userData, u); return o; };
 let personaN = 0;
-function persona({ mujer = false, poncho = 0x8a2a24, falda = 0x3a6aa8, saco = false, sombrero = true, adorno, pielFija, pantalon, mangaFija, peloFijo } = {}) {
+function persona({ mujer = false, poncho = 0x8a2a24, falda = 0x3a6aa8, saco = false, sombrero = true, adorno, pielFija, pantalon, mangaFija, peloFijo, crudo = false } = {}) {
   const g = new THREE.Group(), pielAzar = PIEL[Math.floor(azar() * PIEL.length)], piel = pielFija ?? pielAzar, n = personaN++; // azar() se llama siempre: el mundo no se mueve
-  const pelo = peloFijo ?? 0x17110d, cad = mujer ? .76 : .82, hom = mujer ? 1.3 : 1.38, cab = mujer ? 1.46 : 1.55;
-  const orn = adorno ?? [0xd9b46a, 0xf2efe8, 0xe8a52a, 0x2a7a4a, 0xd84a7a][n % 5];
-  // piernas: giran desde la cadera
-  const piernas = [-1, 1].map(s => { const p = new THREE.Group(), L = cad - .05, r = mujer ? .055 : .068;
-    const m = capsula(r, L - 2 * r, pantalon ?? (mujer ? 0x2a2522 : [0x2b2b33, 0x3a3328, 0x24262e][n % 3])); m.position.y = -L / 2;
-    const pie = bola(.055, 0x3a2a1e, 10); pie.scale.set(.9, .55, 1.8); pie.position.set(0, -cad + .03, .045); // ojotas de cuero
-    p.add(m, pie); p.position.set(s * (mujer ? .075 : .095), cad, 0); p.userData.base = p.position.clone(); fundirPartes(p); return p; });
-  // brazos: giran desde el hombro
-  const manga = mangaFija ?? mujer ? [0xf2efe8, 0xd84a7a, 0x4a9ad8, 0xe8c23a, 0x7ac25a][n % 5] : 0xefe9dc;
-  const brazos = [-1, 1].map(s => { const b = new THREE.Group(), r = mujer ? .042 : .048;
-    const m = capsula(r, .5, manga); m.position.y = -.28; const mano = bola(.043, piel, 10); mano.scale.set(.8, 1.1, .9); mano.position.y = -.58;
-    b.add(m, mano); b.position.set(s * (mujer ? .18 : .21), hom - .04, 0); fundirPartes(b); return b; });
+  const pelo = peloFijo ?? 0x17110d, cad = mujer ? .76 : .82, hom = mujer ? 1.3 : 1.38, cab = mujer ? 1.46 : 1.55, a = mujer ? .9 : 1; // a: grosor del cuerpo
+  const orn = adorno ?? [0xd9b46a, 0xf2efe8, 0xe8a52a, 0x2a7a4a, 0xd84a7a][n % 5], colP = pantalon ?? (mujer ? 0x2a2522 : [0x2b2b33, 0x3a3328, 0x24262e][n % 3]), cuero = 0x3a2a1e, P = { pelo: .5 };
+  const pecho = hueso('pecho', 0, cad + .12, 0), cabeza = hueso('cabeza', 0, hom + .05 - cad - .12, 0); pecho.add(cabeza); g.add(pecho); cabeza.userData.k = .03; pecho.userData.k = .12; pecho.userData.alcance = .4;
+  // piernas: giran desde la cadera y se doblan en la rodilla
+  const piernas = [-1, 1].map(s => { const L = cad - .05, p = hueso(s < 0 ? 'piernaI' : 'piernaD', s * (mujer ? .075 : .09), cad, 0), ro = hueso('rodilla', 0, -L * .5, 0); p.add(ro);
+    p.add(en(tubo(.078 * a, .056 * a, L * .5, colP), 0, -L * .25, 0), en(bola(.056 * a, colP), 0, -L * .5, .008)); // muslo y rodilla
+    ro.add(en(tubo(.054 * a, .038 * a, L * .42, colP), 0, -L * .22, 0), en(bola(.05 * a, colP), 0, -L * .15, -.018, .9, 1.7, .9), // canilla y pantorrilla
+      en(bola(.045, cuero), 0, -L * .5 + .035, .05, .92, .62, 2.1, P), en(bola(.036, cuero), 0, -L * .5 + .05, -.012, 1, 1, 1, P), en(tubo(.036 * a, .034, .05, piel), 0, -L * .5 + .08, 0, 1, 1, 1, P));
+    if (DET) for (let k = 0; k < 4; k++) ro.add(en(bola(.013, piel, 6), (k - 1.5) * .019, -L * .5 + .036, .132 - Math.abs(k - 1.2) * .007, 1, .8, 1.2, { dura: true, fino: true }));
+    p.userData.base = p.position.clone(); p.userData.k = .07; p.userData.alcance = .2; articular(p, ro, 'x', { sentado: 1.3 }); g.add(p); return p; });
+  // brazos: giran desde el hombro y se doblan en el codo
+  const manga = mangaFija ?? mujer ? [0xf2efe8, 0xd84a7a, 0x4a9ad8, 0xe8c23a, 0x7ac25a][n % 5] : 0xefe9dc, colM = mangaFija ?? manga;
+  const brazos = [-1, 1].map(s => { const b = hueso(s < 0 ? 'brazoI' : 'brazoD', s * (mujer ? .145 : .165), hom - .05 - cad - .12, 0), co = hueso('codo', 0, -.28, 0); b.add(co);
+    b.add(en(bola(.062 * a, colM), 0, -.02, 0), en(tubo(.052 * a, .042 * a, .28, colM), 0, -.14, 0), en(bola(.043 * a, colM), 0, -.27, 0));
+    co.add(en(tubo(.044 * a, .032 * a, .24, colM), 0, -.12, 0), en(tubo(.028, .026, .05, piel), 0, -.25, 0, 1, 1, 1, P), en(bola(.034, piel), 0, -.295, .004, .62, 1.15, 1.05, P));
+    if (DET) { for (let k = 0; k < 4; k++) { const d = en(capsula(.0088, .036, piel, 5), -s * .002, -.345 + Math.abs(k - 1.4) * .006, (k - 1.5) * .0185, 1, 1, 1, { dura: true, fino: true }); d.rotation.z = -s * .22; co.add(d); } const pu = en(capsula(.0098, .03, piel, 5), -s * .012, -.3, .042, 1, 1, 1, { dura: true, fino: true }); pu.rotation.set(-.6, 0, 0); co.add(pu); }
+    else co.add(en(bola(.026, piel), 0, -.335, .004, .5, 1.1, 1.1, P));
+    pecho.add(b); b.userData.k = .05; b.userData.alcance = .17; articular(b, co, 'x', { reposo: -.16, sigue: .55, umbral: .7 }); return b; });
+  const enP = (o, x, y, z, ...e) => { pecho.add(en(o, x, y - cad - .12, z, ...e)); return o; }, enC = (o, x, y, z, ...e) => { cabeza.add(en(o, x, y + cab - hom - .05, z, ...e)); return o; };
+  // cadera y torso
+  g.add(en(bola(.135 * a, colP), 0, cad + .02, 0, mujer ? 1.12 : 1, .8, .78)); enP(en(capsula(.12 * a, .14, colM), 0, 0, 0), 0, cad + .24, 0, 1, 1, .74); enP(bola(.155 * a, colM), 0, hom - .13, .004, 1.08, 1, .74); for (const s of [-1, 1]) enP(bola(.07 * a, colM), s * .1, hom - .05, 0, 1.2, .9, .9);
   // cuello, cabeza y cara
-  const cuello = capsula(.042, .07, piel); cuello.position.y = hom + .07;
-  const cara = bola(.105, piel, 16); cara.scale.set(1, 1.18, 1.08); cara.position.y = cab;
-  const nariz = bola(.022, piel, 8); nariz.scale.set(1, 1.3, 1.3); nariz.position.set(0, cab - .01, .11);
-  const ojos = [-1, 1].map(s => { const o = bola(.013, 0x120d0a, 6); o.position.set(s * .038, cab + .018, .098); return o; });
-  const orejas = [-1, 1].map(s => { const o = bola(.026, piel, 8); o.scale.set(.5, 1, .8); o.position.set(s * .104, cab, 0); return o; });
-  const cabello = new THREE.Mesh(new THREE.SphereGeometry(.112, 16, 8, 0, Math.PI * 2, 0, Math.PI * .55), matS(pelo)); cabello.scale.set(1, 1.15, 1.1); cabello.position.y = cab + .005; cabello.rotation.x = -.35;
-  g.add(...piernas, ...brazos, cuello, cara, nariz, ...ojos, ...orejas, cabello);
+  { const cu = en(tubo(.044 * a, .054 * a, .14, piel), 0, hom + .045 - cad - .12, -.006, 1, 1, 1, P); cu.rotation.x = .08; pecho.add(cu); }
+  if (!crudo) {
+    enC(bola(.1, piel, 16), 0, .022, 0, .98, 1.06, 1.1, P); enC(bola(.074, piel), 0, -.045, .026, .98, 1, 1, P); enC(bola(.03, piel), 0, -.1, .068, 1.15, .85, 1, P); // cráneo, mandíbula y mentón
+    for (const s of [-1, 1]) { enC(bola(.034, piel), s * .05, -.018, .068, 1, .85, .9, P); enC(bola(.02, piel), s * .04, .021, .118, 1.25, .85, .7, { ...P, resta: true }); // pómulos y cuencas de los ojos
+      enC(bola(.026, piel, 8), s * .1, .0, -.004, .42, 1.15, .8, { ...P, k: .4 }); const ce = enC(capsula(.0062, .036, pelo, 6), s * .04, .05, .104, 1, 1, .8, { pelo: 1, k: .3 }); ce.rotation.set(0, s * .35, Math.PI / 2 - s * .12);
+      enC(bola(.0185, 0xf3efe6, 12), s * .038, .02, .0915, 1.05, .8, .8, { dura: true, brillo: true }); enC(bola(.0092, 0x1c0f08, 10), s * .0365, .0195, .1025, 1, 1, .6, { dura: true, brillo: true }); enC(bola(.0022, 0xffffff, 5), s * .034 + .003, .0235, .1085, 1, 1, 1, { dura: true, brillo: true });
+      const pa = enC(new THREE.Mesh(new THREE.SphereGeometry(.0192, 12, 5, 0, Math.PI * 2, 0, Math.PI * .5), matS(piel)), s * .038, .021, .0905, 1.05, .86, .84, { dura: true }); pa.rotation.x = -.28; } // párpado
+    { const pu = enC(capsula(.0115, .03, piel, 8), 0, .012, .108, .9, 1, 1, { ...P, k: 1.2 }); pu.rotation.x = -.42; } enC(bola(.0165, piel), 0, -.018, .124, 1.05, .8, .95, { ...P, k: .9 }); for (const s of [-1, 1]) enC(bola(.0095, piel), s * .0125, -.021, .114, 1, .85, 1.1, { ...P, k: .9 });
+    const labio = new THREE.Color(piel).multiply(new THREE.Color(.74, .4, .38)).getHex(); for (const [y, r] of [[-.05, .0072], [-.0605, .0085]]) { const l = enC(capsula(r, .034, labio, 6), 0, y, DET ? .1035 : .098, 1, 1, .9, { ...P, k: .3 }); l.rotation.z = Math.PI / 2; }
+    enC(bola(.112, pelo, 16), 0, .04, -.024, 1.02, 1.08, 1.08, { pelo: 1, k: .1 }); enC(bola(.05, pelo), 0, .092, .066, 1.75, .56, .72, { pelo: 1, k: .2 }); for (const s of [-1, 1]) enC(bola(.024, pelo), s * .093, mujer ? .02 : .008, .022, .5, 1.7, .9, { pelo: 1, k: .3 }); // cabello, flequillo y patillas
+  }
   if (mujer) { // blusa, pollera con cintas, manta prendida con tupu y dos trenzas con cintas
-    const blusa = capsula(.13, .3, manga); blusa.scale.z = .72; blusa.position.y = cad + .36;
-    const pollera = torno([[.4, 0], [.39, .05], [.33, .24], [.25, .44], [.17, .58], [.135, .63]], tela('pollera', falda, orn)); pollera.scale.z = .86; pollera.position.y = cad - .5;
-    const manta = torno([[.27, -.33], [.265, -.27], [.23, -.1], [.17, .01], [.1, .07], [.075, .085]], tela('manta', poncho, orn)); manta.scale.z = .78; manta.position.y = hom;
-    const tupu = bola(.022, 0xd9b46a, 8); tupu.position.set(0, hom - .07, .17);
-    const trenzas = [-1, 1].map(s => { const t = capsula(.022, .36, pelo, 6); t.position.set(s * .07, cab - .27, -.06); t.rotation.x = .12; return t; });
-    const lazos = [-1, 1].map(s => { const l = bola(.028, orn, 8); l.position.set(s * .07, cab - .48, -.035); return l; });
-    g.add(blusa, pollera, manta, tupu, ...trenzas, ...lazos);
-    if (saco) { const q = bola(.2, tela('manta', [0x8a2a24, 0x2a4a7a, 0x6a1a3a][n % 3], 0xe8a52a)); q.scale.set(1.05, .9, .6); q.position.set(0, hom - .2, -.22); g.add(q); } // q'epi a la espalda
-  } else { // camisa y poncho de lana con listas
-    const camisa = capsula(.15, .32, 0xefe9dc); camisa.scale.z = .68; camisa.position.y = cad + .3;
-    const pon = torno([[.36, -.5], [.355, -.44], [.31, -.27], [.25, -.1], [.19, .01], [.1, .06], [.075, .08]], tela('poncho', poncho, orn)); pon.scale.z = .74; pon.position.y = hom;
-    g.add(camisa, pon);
-    if (saco) { const c = bola(.17, 0xb59a6a); c.scale.set(1, 1.35, .7); c.position.set(0, hom - .27, -.28); const am = tubo(.012, .012, .5, 0x6a5030, 5); am.position.set(.1, hom - .05, -.1); am.rotation.x = .5; g.add(c, am); } // costal de café
-    else if (n % 3 === 1) { const al = bola(.12, tela('manta', 0x8a2a24, orn)); al.scale.set(.9, 1.1, .45); al.position.set(.27, cad + .12, .05); g.add(al); } // alforja tejida al costado
+    const pollera = pano([[.41, 0], [.395, .06], [.34, .24], [.26, .44], [.175, .58], [.14, .63]], tela('pollera', falda, orn), { pliegues: 13, hondo: .085, detalle: DET, pesos: (x, y, z, h) => { const l = suave01(h) * .5, d = clamp(x * 5 + .5, 0, 1); return { raiz: 1 - l, piernaI: l * (1 - d), piernaD: l * d }; } }); pollera.scale.z = .88; pollera.position.y = cad - .5;
+    const manta = pano([[.275, -.33], [.268, -.27], [.24, -.1], [.2, -.005], [.12, .062], [.066, .094]], tela('manta', poncho, orn), { pliegues: 7, hondo: .07, detalle: DET, picos: .05, pesos: pesosHombro }); manta.scale.z = .8; manta.position.y = hom; g.add(pollera, manta);
+    enP(bola(.02, 0xd9b46a, 8), 0, hom - .07, .19, 1, 1, .5, { dura: true, brillo: true });
+    for (const s of [-1, 1]) { for (let k = 0; k < 6; k++) enC(bola(.024 - k * .0016, pelo, 8), s * (.068 + k * .003), -.07 - k * .062, -.055 + k * .012 + k * k * .0016, 1, 1.5, 1, { pelo: 1, k: .3 }); enC(bola(.024, orn, 8), s * .084, -.455, .048, 1, 1, 1, { pelo: 1, k: 0 }); }
+    if (saco) { const q = bola(.2, tela('manta', [0x8a2a24, 0x2a4a7a, 0x6a1a3a][n % 3], 0xe8a52a), 18); enP(q, 0, hom - .2, -.22, 1.05, .9, .6); } // q'epi a la espalda
+  } else { // poncho de lana con listas
+    const pon = pano([[.365, -.5], [.358, -.44], [.315, -.27], [.262, -.1], [.222, -.005], [.13, .064], [.066, .096]], tela('poncho', poncho, orn), { pliegues: 8, hondo: .095, detalle: DET, picos: .07, pesos: pesosHombro }); pon.scale.z = .76; pon.position.y = hom; g.add(pon);
+    if (saco) { enP(bola(.17, 0xb59a6a), 0, hom - .27, -.28, 1, 1.35, .7, { suelta: true }); const am = enP(tubo(.012, .012, .5, 0x6a5030, 5), .1, hom - .05, -.1, 1, 1, 1, { suelta: true }); am.rotation.x = .5; } // costal de café
+    else if (n % 3 === 1 && !crudo) enP(bola(.12, tela('manta', 0x8a2a24, orn), 16), .29, cad + .12, .05, .9, 1.1, .45); // alforja tejida al costado
   }
   if (sombrero) { // sombrero de paja de ala ancha (el de las mujeres, de copa más alta y con cinta de color)
-    const s = torno([[.3, -.016], [.29, -.004], [.2, .01], [.11, .02], [.106, .06], [.1, .11], [.085, .13], [0, .135]], tela('paja', mujer ? 0xece2c4 : 0xd8c08a)); s.position.y = cab + .08; s.rotation.x = -.06; if (mujer) s.scale.set(.85, 1.35, .85);
-    const cinta = tubo(.108, .11, .03, mujer ? orn : 0x1a1a1a, 16); cinta.position.y = cab + .08 + (mujer ? .05 : .035); g.add(s, cinta);
+    const s = enC(torno([[.3, -.016], [.292, .002], [.25, -.004], [.2, .004], [.13, .016], [.112, .03], [.106, .06], [.102, .1], [.094, .124], [.07, .13], [.03, .118], [0, .115]], tela('paja', mujer ? 0xece2c4 : 0xd8c08a), 28), 0, .085, 0, mujer ? .88 : 1, mujer ? 1.3 : 1, mujer ? .88 : 1); s.rotation.x = -.06;
+    enC(tubo(.111, .115, .03, mujer ? orn : 0x1a1a1a, 20), 0, .085 + (mujer ? .058 : .042), 0, mujer ? .88 : 1, 1, mujer ? .88 : 1, { suelta: true }).material = mat(mujer ? orn : 0x1a1a1a, { flatShading: false });
   }
-  fundirPartes(g); const paja = TELAS['paja_' + (mujer ? 0xece2c4 : 0xd8c08a) + '_' + 0xd9b46a]; g.traverse(o => o.castShadow = o.material !== paja); // el ala no oscurece la cara
-  g.userData.piernas = piernas; g.userData.brazos = brazos; g.userData.cab = cab; return g;
+  g.userData.piernas = piernas; g.userData.brazos = brazos; g.userData.cab = cab; g.userData.cabeza = cabeza; g.userData.pecho = pecho;
+  const terminar = (clave, op = {}) => { esculpir(g, { clave, celda: [.034, .027, .023][DET], zonas: [['y', hom + .05, 1, [.5, .46, .44][DET]]], pelo: 1, contra: .04, vetas: .07, ...op }); const paja = TELAS['paja_' + (mujer ? 0xece2c4 : 0xd8c08a) + '_' + 0xd9b46a]; g.traverse(o => { if (o.isMesh) o.castShadow = o.material !== paja && o.material !== paja?.userData.par; }); return g; }; // el ala no oscurece la cara
+  if (crudo) { g.userData.terminar = terminar; g.userData.enC = enC; g.userData.enP = enP; return g; }
+  return terminar('persona' + (mujer ? 'M' : 'H'), { lejos: .058 });
 }
-const animarPasos = (o, t, vel) => { const [a, b] = o.userData.piernas, [c, d] = o.userData.brazos, s = Math.sin(t * 9) * Math.min(vel, 1) * .5; a.rotation.x = s; b.rotation.x = -s; c.rotation.x = -s * .8; d.rotation.x = s * .8; };
+function suave01(t) { return t * t * (3 - 2 * t); }
+function pesosHombro(x, y, z, h) { const b = .42 * clamp((Math.abs(x) - .1) * 6, 0, 1) * suave01(h); return { pecho: 1 - b, [x < 0 ? 'brazoI' : 'brazoD']: b }; }
+const animarPasos = (o, t, vel) => { const [a, b] = o.userData.piernas, [c, d] = o.userData.brazos, s = Math.sin(t * 9) * Math.min(vel, 1) * .5; a.rotation.x = s; b.rotation.x = -s; c.rotation.x = -s * .8; d.rotation.x = s * .8;
+  const p = o.userData.pecho, q = o.userData.cabeza, re = Math.sin(t * 1.7 + o.id) * .012; if (p) { p.rotation.set(re + Math.min(vel, 1) * .05, s * .22, Math.sin(t * 9) * Math.min(vel, 1) * .02); q.rotation.set(-re - Math.min(vel, 1) * .04, -s * .2 + Math.sin(t * .37 + o.id) * .16 * (1 - Math.min(vel, 1)), 0); } }; // el pecho gira contra las piernas, respira y la cabeza mira alrededor
 
 /* ───────────── economía ───────────── */
 const ITEMS = {
@@ -952,8 +964,9 @@ let toastT; function toast(a, b) { const t = $('#toast'); t.innerHTML = `<small>
 const MAT_SIMPLE = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 function simplificar(g) {
   g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), geos = [];
-  g.traverse(o => { if (!o.isMesh) return; const q = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()); q.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
-    for (const n of Object.keys(q.attributes)) if (n !== 'position' && n !== 'normal') q.deleteAttribute(n);
+  g.traverse(o => { if (!o.isMesh) return; const G = o.userData.lejos || o.geometry, q = (G.index ? G.toNonIndexed() : G.clone()); q.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    for (const n of Object.keys(q.attributes)) if (n !== 'position' && n !== 'normal' && !(o.userData.lejos && n === 'color')) q.deleteAttribute(n);
+    if (o.userData.lejos) { const a = q.attributes.color, k = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { k[i * 3] = a.getX(i); k[i * 3 + 1] = a.getY(i); k[i * 3 + 2] = a.getZ(i); } q.setAttribute('color', new THREE.BufferAttribute(k, 3)); geos.push(q); return; }
     const c = o.material.userData?.tinte || o.material.color || new THREE.Color(1, 1, 1), col = new Float32Array(q.attributes.position.count * 3); for (let i = 0; i < col.length; i += 3) { col[i] = c.r; col[i + 1] = c.g; col[i + 2] = c.b; } q.setAttribute('color', new THREE.BufferAttribute(col, 3)); geos.push(q); });
   const m = new THREE.Mesh(mergeGeometries(geos), MAT_SIMPLE); geos.forEach(q => q.dispose()); m.visible = false; m.castShadow = true; g.add(m); g.userData.simple = m;
 }
@@ -968,24 +981,25 @@ const NPCS = NOMBRES.map(([nombre, oficio, mujer], i) => {
 // arriero con burro hacia la pista y niños en la plaza ya están en la lista; fauna:
 const FAUNA = [];
 let animalN = 0;
-function animal(tipo) { // los animales miran hacia +x; las patas giran desde la cadera (rotation.z); el cuello baja para pastar
+const TAM_PIEL = { vaca: .056, caballo: .056, burro: .046, oveja: .036, cerdo: .036, perro: .027, gallina: .019, garza: .021, cuy: .014, venado: .042, oso: .05, tapir: .048, zorro: .026 };
+function animal(tipo) { let xCue = null, var2 = ''; // los animales miran hacia +x; las patas giran desde la cadera (rotation.z); el cuello baja para pastar
   const g = new THREE.Group(); let alto = 1; const v = animalN++;
   const PEZ = 0x1e1915;
-  const pata = (x, z, largo, g1, g2, color, pezuna = PEZ) => { const p = new THREE.Group();
-    const mu = tubo(g1, g1 * .62, largo * .5, color, 8); mu.position.y = -largo * .25;
-    const ca = tubo(g1 * .6, g2, largo * .5, color, 8); ca.position.y = -largo * .72;
-    const pz = tubo(g2 * 1.05, g2 * 1.25, largo * .07, pezuna, 8); pz.position.y = -largo * .965;
-    p.add(mu, ca, pz); p.position.set(x, largo, z); fundirPartes(p); g.add(p); return p; };
+  const pata = (x, z, largo, g1, g2, color, pezuna = PEZ) => { const tr = x < 0, dx = (tr ? -.075 : .012) * largo, p = hueso('pata', x, largo, z), ro = hueso('rodilla', dx, -largo * .5, 0); p.add(ro); // atrás el corvejón apunta hacia atrás
+    p.add(en(bola(g1 * 1.55, color), tr ? -g1 * .2 : 0, largo * .05, -Math.sign(z) * g1 * .45, tr ? 1.25 : 1, tr ? 1.75 : 1.5, .7)); // músculo del hombro o del muslo
+    const mu = en(tubo(g1 * 1.02, g1 * .62, largo * .5, color, 8), dx * .5, -largo * .25, 0); mu.rotation.z = Math.atan2(dx, largo * .5); p.add(mu);
+    const ca = en(tubo(g1 * .58, g2, largo * .44, color, 8), -dx * .5, -largo * .22, 0); ca.rotation.z = Math.atan2(-dx, largo * .44); ro.add(en(bola(g1 * .66, color), 0, 0, 0, 1, 1.15, .95), ca, en(bola(g2 * 1.2, color), -dx, -largo * .42, 0));
+    ro.add(en(tubo(g2 * 1.05, g2 * 1.4, largo * .075, pezuna, 9), -dx + g2 * .15, -largo * .4625, 0, 1.15, 1, 1, { dura: true }));
+    p.userData.k = g1 * 1.1; p.userData.alcance = g1 * 4.6; articular(p, ro, 'z', { doblez: -1 }); g.add(p); return p; };
   const tronco = (r, l, color, sy = 1, sz = 1) => { const m = capsula(r, l, color, 14); m.rotation.z = Math.PI / 2; m.scale.set(sy, 1, sz); return m; }; // cápsula acostada a lo largo de x
   const eje = (m, ang) => { m.rotation.z = ang; return m; }; // inclina una cápsula (0 = vertical, + = punta hacia atrás)
-  const ojos = (cu, x, y, z, r = .018) => { for (const s of [-1, 1]) { const o = bola(r, 0x0d0a08, 6); o.position.set(x, y, s * z); cu.add(o); } };
-  const cuelloDe = (x, y, baja) => { const c = new THREE.Group(); c.position.set(x, y, 0); c.userData.baja = baja; g.add(c); g.userData.cuello = c; return c; };
-  g.userData.cabeza = [];
+  const ojos = (cu, x, y, z, r = .018) => { for (const s of [-1, 1]) { cu.add(en(bola(r, 0x0d0a08, 10), x, y, s * z, 1, 1, 1, { dura: true, brillo: true }), en(bola(r * .3, 0xffffff, 5), x + r * .45, y + r * .5, s * (z + r * .7), 1, 1, 1, { dura: true, brillo: true }), en(bola(r * 1.7, cu.children[0]?.material.color.getHex() ?? 0x3a2a22, 8), x - r * .5, y + r * .5, s * (z - r * .55))); } }; // ojo con brillo y arco de la ceja
+  const cuelloDe = (x, y, baja) => { const c = hueso('cuello', x, y, 0); c.userData.baja = baja; xCue = x; g.add(c); g.userData.cuello = c; return c; };
   if (tipo === 'vaca') { // vaca criolla de la sierra: marrón, overa (blanca y negra), bayo o negra, con cachos
     const pel = [[0x7a4a2a, 0x5a341c], [0xf2efe8, 0x1e1e1e], [0xc8a878, 0x9a7a52], [0x3a2a22, 0x2a1e18]][Math.floor(azar() * 4)], R = Array.from({ length: 12 }, () => azar()), c0 = pel[0];
     const cu = tronco(.34, .95, c0, 1.12, .84); cu.position.y = 1.0; const anca = bola(.33, c0, 14); anca.scale.set(1, 1.02, .86); anca.position.set(-.55, 1.04, 0);
     const pecho = bola(.31, c0, 14); pecho.scale.set(1, 1.05, .82); pecho.position.set(.55, .98, 0); g.add(cu, anca, pecho);
-    if (pel[0] !== pel[1]) for (let k = 0; k < 3; k++) for (const s of [-1, 1]) { const mn = bola(.2 + R[4 * k] * .12, pel[1], 10); mn.scale.set(1.2, .55 + R[4 * k + 3] * .45, .32); mn.position.set(-.6 + k * .55 + R[4 * k + 1] * .1, 1.02 + (R[4 * k + 2] - .5) * .2, s * .245); g.add(mn); }
+    if (pel[0] !== pel[1]) for (let k = 0; k < 3; k++) for (const s of [-1, 1]) { const mn = bola(.2 + R[4 * k] * .12, pel[1], 10); mn.scale.set(1.2, .55 + R[4 * k + 3] * .45, .32); mn.position.set(-.6 + k * .55 + R[4 * k + 1] * .1, 1.02 + (R[4 * k + 2] - .5) * .2, s * .245); mn.userData.mancha = true; g.add(mn); }
     const ubre = bola(.12, 0xe8b0a8, 10); ubre.scale.set(1.2, .8, 1); ubre.position.set(-.42, .68, 0);
     const cola = tubo(.022, .018, .72, c0, 5); cola.position.set(-1.0, .86, 0); cola.rotation.z = -.12; const borla = capsula(.045, .1, pel[1] === 0x1e1e1e ? 0x1e1e1e : 0x2a1e18, 6); borla.position.set(-1.05, .46, 0);
     g.add(ubre, cola, borla);
@@ -994,7 +1008,7 @@ function animal(tipo) { // los animales miran hacia +x; las patas giran desde la
     const cab = eje(capsula(.125, .3, c0), .9); cab.position.set(.42, -.04, 0); const hocico = bola(.1, 0x6a4a44, 10); hocico.scale.set(.9, .8, 1.1); hocico.position.set(.58, -.2, 0);
     const cachos = [-1, 1].map(s => { const c = new THREE.Mesh(new THREE.TorusGeometry(.1, .022, 5, 10, 2), matS(0xe8e0c8)); c.position.set(.33, .14, s * .11); c.rotation.set(s * 1.4, 0, .5); return c; });
     const or = [-1, 1].map(s => { const o = bola(.07, c0, 8); o.scale.set(.5, .35, 1.3); o.position.set(.3, .06, s * .18); return o; });
-    cv.add(cab, hocico, ...cachos, ...or); ojos(cv, .46, .03, .1, .02); fundirPartes(cv);
+    cv.add(cab, hocico, ...cachos, ...or); ojos(cv, .46, .03, .1, .02);
     g.userData.patas = [pata(.55, .17, .74, .075, .042, c0), pata(.55, -.17, .74, .075, .042, c0), pata(-.6, .17, .74, .08, .042, c0), pata(-.6, -.17, .74, .08, .042, c0)]; alto = 1.5; }
   if (tipo === 'cerdo') { // chancho criollo: rosado, negro o manchado
     const col = [0xe9b0a6, 0x2a2424, 0xd89a88][Math.floor(azar() * 3)];
@@ -1003,7 +1017,7 @@ function animal(tipo) { // los animales miran hacia +x; las patas giran desde la
     const cv = cuelloDe(.4, .58, -.35); const cab = bola(.19, col, 12); cab.scale.set(1.1, .95, .92); cab.position.set(.1, 0, 0);
     const jeta = tubo(.075, .085, .12, col === 0x2a2424 ? 0x4a3a3a : 0xd88a80, 12); jeta.rotation.z = Math.PI / 2; jeta.position.set(.3, -.05, 0);
     const or = [-1, 1].map(s => { const o = new THREE.Mesh(new THREE.ConeGeometry(.08, .16, 6), matS(col)); o.position.set(.12, .16, s * .11); o.rotation.set(s * .5, 0, -.9); return o; });
-    cv.add(cab, jeta, ...or); ojos(cv, .2, .06, .09, .016); fundirPartes(cv);
+    cv.add(cab, jeta, ...or); ojos(cv, .2, .06, .09, .016);
     g.userData.patas = [pata(.27, .14, .32, .07, .045, col), pata(.27, -.14, .32, .07, .045, col), pata(-.3, .14, .32, .07, .045, col), pata(-.3, -.14, .32, .07, .045, col)]; alto = .9; }
   if (tipo === 'caballo') { // caballo de la sierra: castaño, alazán, tordillo o moro
     const col = [[0x6a3a1e, 0x1e1410], [0xa0522d, 0x6a3418], [0xb8b4ac, 0x5a5650], [0x2a2420, 0x141010]][Math.floor(azar() * 4)], c0 = col[0];
@@ -1013,7 +1027,7 @@ function animal(tipo) { // los animales miran hacia +x; las patas giran desde la
     const cue = eje(capsula(.14, .42, c0), -.5); cue.position.set(.15, .22, 0); const crin = eje(capsula(.045, .48, col[1], 6), -.5); crin.position.set(.08, .3, 0); crin.scale.z = .7;
     const cab = eje(capsula(.1, .4, c0), .68); cab.position.set(.4, .46, 0); const boca = bola(.085, col[1], 10); boca.scale.set(1.1, .9, .95); boca.position.set(.58, .27, 0);
     const or = [-1, 1].map(s => { const o = new THREE.Mesh(new THREE.ConeGeometry(.035, .14, 5), matS(c0)); o.position.set(.3, .72, s * .055); return o; });
-    cv.add(cue, crin, cab, boca, ...or); ojos(cv, .42, .55, .075, .02); fundirPartes(cv);
+    cv.add(cue, crin, cab, boca, ...or); ojos(cv, .42, .55, .075, .02);
     g.userData.patas = [pata(.6, .15, .86, .065, .035, c0), pata(.6, -.15, .86, .065, .035, c0), pata(-.62, .15, .86, .072, .035, c0), pata(-.62, -.15, .86, .072, .035, c0)]; alto = 2.1; }
   if (tipo === 'burro') { // burro cargador con su alforja tejida
     const c0 = 0x8a8478, cla = 0xd8d0c4;
@@ -1025,7 +1039,7 @@ function animal(tipo) { // los animales miran hacia +x; las patas giran desde la
     const cv = cuelloDe(.42, 1.0, -.7);
     const cue = eje(capsula(.1, .26, c0), -.65); cue.position.set(.1, .14, 0); const cab = eje(capsula(.095, .3, c0), .75); cab.position.set(.3, .23, 0); const boca = bola(.08, cla, 10); boca.position.set(.42, .1, 0);
     const or = [-1, 1].map(s => { const o = capsula(.03, .22, c0, 6); o.scale.z = .5; o.position.set(.2, .5, s * .07); o.rotation.x = s * .25; return o; });
-    cv.add(cue, cab, boca, ...or); ojos(cv, .33, .3, .07, .017); fundirPartes(cv);
+    cv.add(cue, cab, boca, ...or); ojos(cv, .33, .3, .07, .017);
     g.userData.patas = [pata(.36, .12, .62, .055, .03, c0), pata(.36, -.12, .62, .055, .03, c0), pata(-.38, .12, .62, .06, .03, c0), pata(-.38, -.12, .62, .06, .03, c0)]; alto = 1.3; }
   if (tipo === 'garza') { const bl = 0xf4f2ec;
     const c = bola(.22, bl, 12); c.scale.set(1.5, .85, .8); c.position.y = .92; const cola = new THREE.Mesh(new THREE.ConeGeometry(.12, .3, 8), matS(bl)); cola.rotation.z = Math.PI / 2; cola.position.set(-.36, .9, 0);
@@ -1037,7 +1051,7 @@ function animal(tipo) { // los animales miran hacia +x; las patas giran desde la
     const cu = tronco(.13, .36, col, 1, .85); cu.position.y = .46; const cola = eje(capsula(.03, .22, col, 6), .9); cola.position.set(-.34, .6, 0); g.add(cu, cola);
     const cv = cuelloDe(.26, .55, -.4); const cab = bola(.11, col, 12); cab.position.set(.06, .07, 0); const hoc = eje(capsula(.05, .1, col, 8), -Math.PI / 2); hoc.position.set(.18, .03, 0);
     const nar = bola(.025, 0x111111, 6); nar.position.set(.28, .04, 0); const or = [-1, 1].map(s => { const o = new THREE.Mesh(new THREE.ConeGeometry(.04, .1, 5), matS(col)); o.position.set(.03, .18, s * .06); o.rotation.x = s * .3; return o; });
-    cv.add(cab, hoc, nar, ...or); ojos(cv, .14, .1, .05, .014); fundirPartes(cv);
+    cv.add(cab, hoc, nar, ...or); ojos(cv, .14, .1, .05, .014);
     g.userData.patas = [pata(.2, .08, .36, .035, .025, col, col), pata(.2, -.08, .36, .035, .025, col, col), pata(-.2, .08, .36, .035, .025, col, col), pata(-.2, -.08, .36, .035, .025, col, col)]; alto = .6; }
   if (tipo === 'gallina') { // gallina de corral
     const col = azar() < .5 ? 0xf2efe8 : 0x8a4a2a, c = bola(.14, col, 10); c.scale.set(1.3, 1, .9); c.position.y = .3;
@@ -1046,15 +1060,15 @@ function animal(tipo) { // los animales miran hacia +x; las patas giran desde la
     const pico = new THREE.Mesh(new THREE.ConeGeometry(.018, .05, 5), matS(0xe0a020)); pico.rotation.z = -Math.PI / 2; pico.position.set(.21, .45, 0);
     g.add(c, cola, ca, cr, pico); for (const z of [-.04, .04]) { const p = tubo(.01, .01, .18, 0xe0a020, 4); p.position.set(0, .09, z); g.add(p); } ojos(g, .18, .48, .035, .009); alto = .5; }
   if (tipo === 'oveja') { // oveja criolla de las lomas (alguna negra)
-    const lana = tela('lana', v % 6 === 0 ? 0x3a3430 : 0xe9e2d0), cara = v % 6 === 0 ? 0x2a2420 : [0xe8e0cc, 0x2a2420][v % 2];
+    const lana = v % 6 === 0 ? 0x3a3430 : 0xe9e2d0, cara = v % 6 === 0 ? 0x2a2420 : [0xe8e0cc, 0x2a2420][v % 2];
     for (const [x, y, z, r] of [[0, .62, 0, .26], [.2, .64, 0, .22], [-.2, .62, 0, .24], [0, .7, .1, .2], [0, .7, -.1, .2], [-.12, .74, 0, .2]]) { const b = bola(r, lana, 10); b.position.set(x, y, z); g.add(b); }
     const cv = cuelloDe(.33, .72, -.6); const cab = eje(capsula(.075, .14, cara, 8), .9); cab.position.set(.1, -.02, 0); const top = bola(.085, lana, 8); top.position.set(.04, .06, 0);
     const or = [-1, 1].map(s => { const o = bola(.04, cara, 6); o.scale.set(.5, .35, 1.5); o.position.set(.06, .02, s * .1); return o; });
-    cv.add(cab, top, ...or); ojos(cv, .15, .02, .055, .012); fundirPartes(cv);
+    cv.add(cab, top, ...or); ojos(cv, .15, .02, .055, .012);
     g.userData.patas = [pata(.16, .09, .45, .03, .022, cara), pata(.16, -.09, .45, .03, .022, cara), pata(-.18, .09, .45, .03, .022, cara), pata(-.18, -.09, .45, .03, .022, cara)]; alto = .9; }
   if (tipo === 'cuy') { // cuy criollo
     const col = [[0x8a5a30, 0xf2efe8], [0xf2efe8, 0xc8a070], [0x2a2420, 0xe8e2d6]][v % 3];
-    const c = bola(.1, col[0], 10); c.scale.set(1.5, .85, 1); c.position.y = .085; const m = bola(.07, col[1], 8); m.scale.set(1, .8, 1); m.position.set(-.05, .11, .03);
+    const c = bola(.1, col[0], 10); c.scale.set(1.5, .85, 1); c.position.y = .085; const m = bola(.07, col[1], 8); m.scale.set(1, .8, 1); m.position.set(-.05, .11, .03); m.userData.mancha = true;
     const ca = bola(.065, col[0], 8); ca.position.set(.13, .1, 0); const or = [-1, 1].map(s => { const o = bola(.025, 0xd89a88, 6); o.scale.set(.4, 1, 1); o.position.set(.12, .16, s * .04); return o; });
     g.add(c, m, ca, ...or); ojos(g, .17, .12, .035, .008); alto = .2; }
   if (tipo === 'venado') { // venado de cola blanca (los machos con cuernos)
@@ -1064,18 +1078,18 @@ function animal(tipo) { // los animales miran hacia +x; las patas giran desde la
     const cv = cuelloDe(.4, 1.1, -1.0); const cue = eje(capsula(.08, .34, c0), -.45); cue.position.set(.1, .2, 0); const cab = eje(capsula(.075, .2, c0), .8); cab.position.set(.28, .4, 0);
     const hoc = bola(.04, 0x1a1410, 6); hoc.position.set(.4, .31, 0); const or = [-1, 1].map(s => { const o = bola(.06, c0, 8); o.scale.set(.4, 1.1, .7); o.position.set(.18, .53, s * .09); o.rotation.x = s * .6; return o; });
     cv.add(cue, cab, hoc, ...or); ojos(cv, .3, .45, .06, .016);
-    if (v % 2 === 0) for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.TorusGeometry(.14, .014, 4, 10, 2.2), matS(0xd8c8a8)); a.position.set(.18, .62, s * .06); a.rotation.set(s * 1.2, 0, 1.1); const p = tubo(.008, .012, .12, 0xd8c8a8, 4); p.position.set(.2, .74, s * .12); cv.add(a, p); }
-    fundirPartes(cv);
+    if (v % 2 === 0) var2 = 'c'; if (v % 2 === 0) for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.TorusGeometry(.14, .014, 4, 10, 2.2), matS(0xd8c8a8)); a.position.set(.18, .62, s * .06); a.rotation.set(s * 1.2, 0, 1.1); const p = tubo(.008, .012, .12, 0xd8c8a8, 4); p.position.set(.2, .74, s * .12); cv.add(a, p); }
+   
     g.userData.patas = [pata(.32, .1, .8, .045, .022, c0), pata(.32, -.1, .8, .045, .022, c0), pata(-.34, .1, .8, .05, .022, c0), pata(-.34, -.1, .8, .05, .022, c0)]; alto = 1.6; }
   if (tipo === 'oso') { // oso de anteojos: negro con la cara crema
     const c0 = 0x1a1714, cr = 0xe0c890;
     const cu = tronco(.36, .5, c0, 1.05, .95); cu.position.y = .72; const anca = bola(.36, c0, 14); anca.position.set(-.32, .74, 0); const lomo = bola(.34, c0, 14); lomo.position.set(.25, .82, 0); g.add(cu, anca, lomo);
-    const pechera = bola(.14, cr, 8); pechera.scale.set(.4, 1, 1.4); pechera.position.set(.55, .72, 0); g.add(pechera);
+    const pechera = bola(.14, cr, 8); pechera.scale.set(.4, 1, 1.4); pechera.position.set(.55, .72, 0); pechera.userData.mancha = true; g.add(pechera);
     const cv = cuelloDe(.58, .86, -.3); const cab = bola(.2, c0, 14); cab.scale.set(1.05, .95, 1); cab.position.set(.12, .05, 0);
     const hoc = eje(capsula(.08, .08, cr, 10), -Math.PI / 2); hoc.position.set(.3, -.02, 0); const nar = bola(.035, 0x0d0a08, 8); nar.position.set(.4, .0, 0);
-    const lentes = [-1, 1].map(s => { const l = bola(.06, cr, 10); l.scale.set(.4, 1, 1.1); l.position.set(.27, .08, s * .07); return l; });
+    const lentes = [-1, 1].map(s => { const l = bola(.06, cr, 10); l.scale.set(.4, 1, 1.1); l.position.set(.27, .08, s * .07); l.userData.mancha = true; return l; });
     const or = [-1, 1].map(s => { const o = bola(.06, c0, 8); o.scale.set(.6, 1, 1); o.position.set(.05, .22, s * .13); return o; });
-    cv.add(cab, hoc, nar, ...lentes, ...or); ojos(cv, .31, .1, .07, .016); fundirPartes(cv);
+    cv.add(cab, hoc, nar, ...lentes, ...or); ojos(cv, .31, .1, .07, .016);
     g.userData.patas = [pata(.36, .2, .5, .12, .1, c0, c0), pata(.36, -.2, .5, .12, .1, c0, c0), pata(-.36, .2, .5, .13, .1, c0, c0), pata(-.36, -.2, .5, .13, .1, c0, c0)]; alto = 1.2; }
   if (tipo === 'tapir') { // tapir de montaña (pinchaque): lanudo, oscuro, labios y orejas con borde blanco
     const c0 = 0x2a2420, bl = 0xe8e2d8;
@@ -1083,16 +1097,19 @@ function animal(tipo) { // los animales miran hacia +x; las patas giran desde la
     const cv = cuelloDe(.55, .86, -.4); const cab = eje(capsula(.16, .28, c0), -1.2); cab.position.set(.2, -.02, 0); const trompa = eje(capsula(.06, .14, c0, 8), -1.9); trompa.position.set(.44, -.14, 0);
     const labio = bola(.06, bl, 8); labio.scale.set(1, .5, 1.2); labio.position.set(.44, -.22, 0);
     const or = [-1, 1].map(s => { const o = bola(.06, bl, 8); o.scale.set(.4, 1, .8); o.position.set(.08, .2, s * .11); return o; });
-    cv.add(cab, trompa, labio, ...or); ojos(cv, .26, .07, .11, .014); fundirPartes(cv);
+    cv.add(cab, trompa, labio, ...or); ojos(cv, .26, .07, .11, .014);
     g.userData.patas = [pata(.45, .17, .52, .08, .06, c0), pata(.45, -.17, .52, .08, .06, c0), pata(-.48, .17, .52, .09, .06, c0), pata(-.48, -.17, .52, .09, .06, c0)]; alto = 1.2; }
   if (tipo === 'zorro') { // zorro andino (atoq)
     const c0 = 0x9a7a5a, gr = 0x6a6258, bl = 0xe8e2d6;
     const cu = tronco(.12, .38, c0, 1, .85); cu.position.y = .46; const cola = eje(capsula(.075, .32, gr, 8), 1.25); cola.position.set(-.45, .4, 0); const punta = bola(.07, 0x1a1714, 8); punta.position.set(-.63, .33, 0); g.add(cu, cola, punta);
     const cv = cuelloDe(.26, .54, -.4); const cab = bola(.1, c0, 12); cab.position.set(.05, .06, 0); const hoc = new THREE.Mesh(new THREE.ConeGeometry(.055, .2, 8), matS(bl)); hoc.rotation.z = -Math.PI / 2; hoc.position.set(.2, .02, 0);
     const nar = bola(.018, 0x111111, 6); nar.position.set(.3, .02, 0); const or = [-1, 1].map(s => { const o = new THREE.Mesh(new THREE.ConeGeometry(.045, .14, 5), matS(c0)); o.position.set(.0, .2, s * .06); o.rotation.x = s * .25; return o; });
-    cv.add(cab, hoc, nar, ...or); ojos(cv, .12, .1, .05, .013); fundirPartes(cv);
+    cv.add(cab, hoc, nar, ...or); ojos(cv, .12, .1, .05, .013);
     g.userData.patas = [pata(.2, .08, .36, .03, .02, 0x3a3028, 0x1a1714), pata(.2, -.08, .36, .03, .02, 0x3a3028, 0x1a1714), pata(-.22, .08, .36, .033, .02, 0x3a3028, 0x1a1714), pata(-.22, -.08, .36, .033, .02, 0x3a3028, 0x1a1714)]; alto = .7; }
-  fundirPartes(g); g.traverse(o => o.castShadow = true); return { g, tipo, alto };
+  const pl = g.userData.patas?.[0].position.y, cel = TAM_PIEL[tipo] * [1.4, 1, .8][DET];
+  const zonas = f => [...(pl ? [['y', pl * .78, -1, f]] : []), ...(xCue !== null ? [['x', xCue + (tipo === 'vaca' ? .2 : .08), 1, f - .04]] : [])];
+  esculpir(g, { clave: tipo + var2, celda: cel, lejos: TAM_PIEL[tipo] * 1.9, zonasLejos: zonas(.72), zonas: zonas(.62), ruga: tipo === 'oveja' ? [17, .045] : null, contra: tipo === 'oveja' ? .05 : .13, vetas: tipo === 'oveja' ? .1 : .17 });
+  g.traverse(o => o.castShadow = true); return { g, tipo, alto };
 }
 for (const [tipo, n, rmin, rmax] of [['vaca', 8, 120, 320], ['burro', 4, 60, 260], ['perro', 4, 10, 80], ['gallina', 14, 15, 90], ['cerdo', 3, 60, 160]]) for (let i = 0; i < n; i++) {
   const a = animal(tipo), ang = azar() * 6.28, r = rmin + azar() * (rmax - rmin), x = PUEBLO.x + Math.sin(ang) * r, z = PUEBLO.z + Math.cos(ang) * r;
@@ -1374,8 +1391,7 @@ let PISCINA = null; const MOTOS_FINCA = [];
     // parapeto bajo en el borde (menos en la escalera)
     for (const [u0, u1, v0, v1] of [[U0, 24, V0, V0 + .3], [27.4, U1, V0, V0 + .3], [U0, U1, V1 - .3, V1], [U0, U0 + .3, V0, V1], [U1 - .3, U1, V0, V1]]) caj(u0, u1, v0, v1, top, top + .45, F.piedra, 0xd8d0c0, 1.5);
     // agua
-    const agua = new THREE.Mesh(new THREE.PlaneGeometry(B.u1 - B.u0, B.v1 - B.v0), new THREE.MeshPhongMaterial({ color: 0x2aa6bf, emissive: 0x0b4f60, shininess: 160, specular: 0xffffff, transparent: true, opacity: .78, map: texDetalle.clone(), depthWrite: false }));
-    agua.material.map.repeat.set(3, 1.4); agua.material.map.needsUpdate = true; agua.rotation.x = -Math.PI / 2; agua.position.set((B.u0 + B.u1) / 2, sup, (B.v0 + B.v1) / 2); agua.renderOrder = 2; g.add(agua); window.AGUA_PISCINA = agua;
+    const agua = new THREE.Mesh(new THREE.PlaneGeometry(B.u1 - B.u0, B.v1 - B.v0), AGUA.quieta(0x2fb4cc, 0x0c5f78)); agua.rotation.x = -Math.PI / 2; agua.position.set((B.u0 + B.u1) / 2, sup, (B.v0 + B.v1) / 2); agua.renderOrder = 2; g.add(agua); window.AGUA_PISCINA = agua;
     // tumbonas, sombrilla y mesita
     for (let k = 0; k < 4; k++) { const t = new THREE.Group(), cu = cajaT(.75, .12, 1.9, madera, 0xffffff, 1); cu.position.y = .35; const re = cajaT(.75, .1, .8, madera, 0xffffff, 1); re.rotation.x = .9; re.position.set(0, .6, -1.05); const co = caja(.7, .08, 1.8, [0xf2efe8, 0x2f6b3a][k % 2]); co.position.y = .45; t.add(cu, re, co); for (const [px, pz] of [[-.3, -.8], [.3, -.8], [-.3, .8], [.3, .8]]) { const p = caja(.06, .3, .06, 0x5a3a22); p.position.set(px, .15, pz); t.add(p); } t.position.set(B.u0 + 1 + k * 2.6, top, V0 + 2.6); t.rotation.y = Math.PI; g.add(t); }
     { const su = B.u0 - 3, sv = B.v1 + 2; const pa = cil(.05, .05, 2.8, 0xdddddd, 6); pa.position.set(su, top + 1.4, sv); const so = new THREE.Mesh(new THREE.ConeGeometry(1.9, .6, 12), new THREE.MeshLambertMaterial({ color: 0xe9dfc9 })); so.position.set(su, top + 2.8, sv); const me = cil(.4, .4, .05, 0xffffff, 12); me.position.set(su, top + .7, sv); g.add(pa, so, me); }
@@ -1598,22 +1614,27 @@ for (let i = 0; i < 10; i++) {
 // chullo rojo tejido, poncho verde con listas doradas, bufanda dorada y su bolsa de café cruzada
 const VERDE = 0x6fb83f, VERDE_OSC = 0x3f7a24, VERDE_CEJA = 0x24461a;
 function protagonista() {
-  const g = persona({ poncho: 0x2f6b3a, sombrero: false, adorno: 0xd9b46a, pielFija: VERDE, pantalon: VERDE_OSC, mangaFija: VERDE, peloFijo: VERDE_OSC }), cab = g.userData.cab;
-  // cara: ojos grandes con pupila, cejas traviesas, sonrisa ancha, nariz y orejas puntiagudas
-  const ojos = [-1, 1].map(s => { const o = bola(.032, 0xfbfaf2, 12); o.scale.set(1, 1.15, .7); o.position.set(s * .042, cab + .028, .093); return o; });
-  const pupilas = [-1, 1].map(s => { const p = bola(.015, 0x2a1a0e, 10); p.position.set(s * .04, cab + .024, .116); return p; });
-  const brillos = [-1, 1].map(s => { const b = bola(.005, 0xffffff, 6); b.position.set(s * .036 + .006, cab + .032, .13); return b; });
-  const cejas = [-1, 1].map(s => { const c = capsula(.009, .045, VERDE_CEJA, 6); c.rotation.z = Math.PI / 2 + s * .38; c.position.set(s * .045, cab + .072, .1); return c; });
-  const boca = new THREE.Mesh(new THREE.TorusGeometry(.046, .009, 6, 16, Math.PI), matS(0x1f3a14)); boca.rotation.z = Math.PI; boca.position.set(0, cab - .035, .1); boca.scale.set(1, .7, 1);
-  const nariz = bola(.026, VERDE_OSC, 10); nariz.scale.set(1.1, .9, 1.2); nariz.position.set(0, cab - .002, .118);
-  const orejas = [-1, 1].map(s => { const o = new THREE.Mesh(new THREE.ConeGeometry(.032, .13, 8), matS(VERDE)); o.rotation.z = -s * 1.25; o.position.set(s * .15, cab + .01, -.01); return o; });
-  const mechones = [-1, 0, 1].map(k => { const m = new THREE.Mesh(new THREE.ConeGeometry(.02, .07, 6), matS(VERDE_OSC)); m.position.set(k * .035, cab + .1, .085); m.rotation.x = .9; return m; });
-  const chullo = torno([[.118, 0], [.116, .06], [.095, .15], [.06, .24], [.02, .3], [0, .31]], tela('manta', 0xb3262a, 0xf2efe8)); chullo.position.y = cab + .085; chullo.rotation.x = -.12;
-  const pompon = bola(.045, 0xf2efe8, 10); pompon.position.set(0, cab + .4, -.04);
-  const bufanda = new THREE.Mesh(new THREE.TorusGeometry(.085, .035, 8, 18), matS(0xd9b46a)); bufanda.rotation.x = Math.PI / 2; bufanda.position.y = 1.43;
-  const punta = capsula(.03, .2, 0xd9b46a, 6); punta.position.set(.07, 1.28, .16); punta.rotation.x = -.2;
-  const bolsa = bola(.11, tela('manta', 0x1a1a1a, 0xd9b46a), 12); bolsa.scale.set(1, 1.15, .5); bolsa.position.set(.12, 1.0, -.24); const sello = caja(.09, .03, .01, 0xd9b46a); sello.position.set(.12, 1.04, -.296); const correa = tubo(.012, .012, .62, 0x2a1e14, 5); correa.position.set(0, 1.28, -.2); correa.rotation.set(.35, 0, -.75);
-  g.add(...ojos, ...pupilas, ...brillos, ...cejas, boca, nariz, ...orejas, ...mechones, chullo, pompon, bufanda, punta, bolsa, sello, correa); g.traverse(o => o.castShadow = true);
+  const g = persona({ poncho: 0x2f6b3a, sombrero: false, adorno: 0xd9b46a, pielFija: VERDE, pantalon: VERDE_OSC, mangaFija: VERDE, peloFijo: VERDE_OSC, crudo: true }), { enC, enP } = g.userData, F = { pelo: .5 }, CLARO = new THREE.Color(VERDE).lerp(new THREE.Color(0x9fd86a), .22).getHex();
+  // cabeza de duende, de piel lisa: cara redonda, mejillas que se levantan con la sonrisa, cejas traviesas, nariz de bolita y orejas largas en punta
+  enC(bola(.102, VERDE, 16), 0, .03, -.004, 1, 1.02, 1.06, F); enC(bola(.088, VERDE), 0, -.038, .012, 1.1, .92, .98, F); enC(bola(.052, CLARO), 0, -.042, .072, 1.25, .82, .8, F); enC(bola(.032, VERDE), 0, -.098, .062, 1.3, .8, 1, F); // cráneo, quijada, hocico y mentón
+  for (const s of [-1, 1]) {
+    enC(bola(.038, CLARO), s * .064, -.028, .068, 1, .92, .82, F); enC(bola(.03, VERDE), s * .043, .03, .122, 1.1, 1.05, .8, { resta: true, k: .7 }); // mejilla y cuenca del ojo
+    enC(bola(.0315, 0xfbfaf2, 16), s * .042, .027, .083, 1, 1.12, .82, { dura: true, brillo: true }); enC(bola(.0165, 0xc98a1e, 14), s * .0395, .0245, .1, 1, 1, .55, { dura: true, brillo: true }); enC(bola(.0098, 0x140c06, 12), s * .039, .0245, .1065, 1, 1, .5, { dura: true, brillo: true }); enC(bola(.0036, 0xffffff, 6), s * .036 + .004, .031, .111, 1, 1, 1, { dura: true, brillo: true }); // ojo, iris, pupila y brillo
+    const pa = enC(new THREE.Mesh(new THREE.SphereGeometry(.0342, 16, 6, 0, Math.PI * 2, 0, Math.PI * .5), matS(VERDE)), s * .042, .0275, .083, 1.05, 1.07, 1.02, { dura: true, pelo: .5 }); pa.rotation.set(-.62, 0, s * -.12); // párpado
+    const ce = enC(capsula(.0125, .05, VERDE_CEJA, 8), s * .046, .071, .103, 1, 1, 1, { dura: true, pelo: 1 }); ce.rotation.set(0, s * .4, Math.PI / 2 + s * .32); // ceja traviesa
+    for (let k = 0; k < 5; k++) enC(bola(.031 - k * .0035, VERDE, 10), s * (.1 + k * .023), .008 + k * .006, -.008 - k * .005, 1.2, .95 - k * .04, .62, { pelo: .5, k: 1.2 }); enC(new THREE.Mesh(new THREE.ConeGeometry(.0165, .062, 10), matS(VERDE)), s * .222, .0395, -.0325, 1, 1, .68, { dura: true, pelo: .5 }).rotation.set(0, s * .2, s * -1.28); enC(bola(.017, VERDE_OSC), s * .135, .017, .004, 1.9, .75, .5, { pelo: .5, resta: true, k: .4 }); // oreja larga en punta y su hueco
+  }
+  enC(bola(.027, VERDE_OSC, 14), 0, -.004, .126, 1.12, .92, 1, { pelo: .5, k: .12 }); // nariz de bolita
+  for (let k = -7; k <= 7; k++) { const an = k / 7; enC(bola(.0088 - Math.abs(an) * .002, 0x1f3a14, 8), Math.sin(an * 1.45) * .052, -.036 - Math.cos(an * 1.45) * .03, .1155 - an * an * .018, 1.15, 1, .7, { dura: true, pelo: .5 }); } // sonrisa ancha
+  for (let k = -1; k <= 1; k++) { const m = enC(new THREE.Mesh(new THREE.ConeGeometry(.017, .062, 7), matS(VERDE_OSC)), k * .034, .094, .092, 1, 1, 1, { dura: true, pelo: 1 }); m.rotation.set(1, 0, k * -.24); } // mechones
+  // chullo rojo tejido con pompón
+  const chullo = enC(torno([[.124, -.012], [.127, .008], [.12, .02], [.119, .06], [.1, .14], [.066, .22], [.028, .285], [0, .3]], tela('manta', 0xb3262a, 0xf2efe8), 28), 0, .08, -.004); chullo.rotation.x = -.12;
+  for (let k = 0; k < 7; k++) { const a = k * 2.4, y = k / 3 - 1; enC(bola(.026, 0xf2efe8, 8), Math.cos(a) * .024, .384 + y * .02, -.043 + Math.sin(a) * .024, 1, 1, 1, { pelo: 1, k: .5 }); }
+  // bufanda dorada con su punta, bolsa de café cruzada
+  const orof = tela('lana', 0xd9b46a), buf = pano([[.07, -.05], [.128, -.045], [.146, -.01], [.138, .028], [.1, .046], [.066, .03]], orof, { pliegues: 5, hondo: .13, detalle: DET, pesos: () => ({ pecho: 1 }) }); buf.scale.z = .95; buf.position.y = 1.422; g.add(buf);
+  for (let k = 0; k < 5; k++) enP(bola(.036, 0xd9b46a), .075 + k * .004, 1.4 - k * .046, .13 + k * .017, 1.05, 1.2, .5, { pelo: 1, k: .6 });
+  enP(bola(.11, tela('manta', 0x1a1a1a, 0xd9b46a), 18), .12, 1.0, -.27, 1, 1.15, .5); enP(caja(.09, .03, .01, 0xd9b46a), .12, 1.04, -.326, 1, 1, 1, { dura: true }); enP(tubo(.012, .012, .62, 0x2a1e14, 6), 0, 1.28, -.235, 1, 1, 1, { dura: true }).rotation.set(.35, 0, -.75);
+  g.userData.terminar('duende', { pelo: .5, vetas: .05, contra: .06 });
   // su entorno: chispitas verdes que flotan a su alrededor (una sola llamada de dibujo)
   const n = 28, pos = new Float32Array(n * 3), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const brillo = lienzo(32, 32, (c, w) => { const r = c.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(220,255,170,1)'); r.addColorStop(.4, 'rgba(130,230,80,.6)'); r.addColorStop(1, 'rgba(80,200,40,0)'); c.fillStyle = r; c.fillRect(0, 0, w, w); }, false);
@@ -1630,7 +1651,7 @@ const camAng = { yaw: Math.PI, pitch: .25, dist: 6.5 }; let camManual = 0;
 /* ───────────── avioneta ───────────── */
 const avion = new THREE.Group();
 {
-  const PINT = { roughness: .28, metalness: .15, envMapIntensity: 1 }, ph = { simple: 'MeshPhongMaterial' }; // pintura de avión: refleja el cielo
+  const PINT = { roughness: .28, metalness: .15, envMapIntensity: 1 }, ph = { simple: 'MeshPhongMaterial', borde: true }; // pintura de avión: refleja el cielo
   const pintura = c => PBR.par({ color: c, shininess: 70, specular: 0x555555 }, PINT, ph);
   const blanco = pintura(0xf4f4f0), oro = 0xd9b46a, vidrio = PBR.par({ color: 0x18242c, shininess: 120, specular: 0x99aabb }, { roughness: .04, metalness: .2, envMapIntensity: 1.4 }, ph), negro = pintura(0x1a1a1a);
   // fuselaje torneado con la franja dorada y la palabra LIMPHORIA pintadas
@@ -2561,11 +2582,11 @@ function aplicarCalidad(n) {
   const sombras = n !== 'baja';
   if (renderer.shadowMap.enabled !== sombras) { renderer.shadowMap.enabled = sombras; sol.castShadow = sombras; escena.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); }
   if (sol.shadow.mapSize.x !== Q.sombra.mapa) { sol.shadow.mapSize.set(Q.sombra.mapa, Q.sombra.mapa); sol.shadow.map?.dispose(); sol.shadow.map = null; }
-  { const e = Q.sombra.extension; Object.assign(sol.shadow.camera, { left: -e, right: e, top: e, bottom: -e }); sol.shadow.camera.updateProjectionMatrix(); }
+  { const e = Q.sombra.extension; Object.assign(sol.shadow.camera, { left: -e, right: e, top: e, bottom: -e }); sol.shadow.camera.updateProjectionMatrix(); abrirSombra(sol, e); }
   blobs.malla.visible = !sombras;
   nubesAltas.malla.geometry.instanceCount = Math.min(Q.nubes, nubesAltas.puntos.length);
   NUBES3D.preparar(Q.graf.nubes); if (NUBES3D.mapa()) SOMBRA_NUBE.uMapaN.value = NUBES3D.mapa(); PBR.usar(Q.graf.pbr); for (const c of CAPAS_NUBE) c.malla.visible = !Q.graf.nubes;
-  PART?.preparar(Q.graf.particulas, Q.graf.ambiente); MONTE?.armar(Q.graf);
+  PART?.preparar(Q.graf.particulas, Q.graf.ambiente); REFLEJO.preparar(Q.graf.espejo); MONTE?.armar(Q.graf);
   VEG?.setNivel(n); AGUA.setCalidad(Q.agua); POST.armar(Q);
   pintarAjustes();
 }
@@ -2588,6 +2609,7 @@ function pintarAjustes() {
   $('#aj-recargar').addEventListener('click', () => location.reload());
   const verFps = (() => { try { return localStorage.getItem('limphoria-fps') === '1'; } catch { return false; } })(); $('#aj-fps').checked = verFps; $('#fps').hidden = !verFps;
   $('#aj-fps').addEventListener('change', e => { $('#fps').hidden = !e.target.checked; try { localStorage.setItem('limphoria-fps', e.target.checked ? '1' : '0'); } catch {} });
+  $('#aj-tinta').value = String(leerTinta()); $('#aj-tinta').addEventListener('change', e => { try { localStorage.setItem('limphoria-tinta', e.target.value); } catch {} usarTinta(+e.target.value); });
   $('#aj-desenfoque').checked = OPC_DESENFOQUE(); $('#aj-desenfoque').addEventListener('change', e => { try { localStorage.setItem('limphoria-desenfoque', e.target.checked ? '1' : '0'); } catch {} OPC_DESENFOQUE_ON = e.target.checked; POST.armar(Q); });
   { // manejo de la avioneta
     const v = $('#aj-vuelo'), m = $('#aj-mando'), iv = $('#aj-invertir'), cal = $('#aj-calibrar');
@@ -2956,7 +2978,7 @@ function cuadro(ahora) {
   let dentro = 0; const cp = camara.position;
   for (let k = 0; k < nubesAltas.malla.geometry.instanceCount; k++) { const n = posNube(nubesAltas.puntos[k], tmp2); const d = Math.hypot(n.x - cp.x, (n.y - cp.y) * 2.2, n.z - cp.z) / (nubesAltas.puntos[k][3] * .42); if (d < 1) dentro = Math.max(dentro, 1 - d); }
   $('#nube-velo').style.opacity = NUBES3D.activa ? 0 : clamp(dentro * 2.2, 0, .9).toFixed(2); // con nubes volumétricas la niebla de adentro ya es real
-  TERRENO_U.uT.value = tiempo; if (window.AGUA_PISCINA) { AGUA_PISCINA.material.map.offset.set(tiempo * .01, tiempo * .006); }
+  TERRENO_U.uT.value = tiempo;
   if (VEG) renovarExclusiones(camara.position, dt);
   MONTE?.update(camara.position);
   VEG?.update(camara.position, camara.position.y - altura(camara.position.x, camara.position.z), tiempo);
@@ -2975,7 +2997,8 @@ function cuadro(ahora) {
     for (const o of LEJANOS) o.visible = o.getWorldPosition(tmp).distanceTo(cp2) < 350;
     H3D?.lod(cp2); if (jugando) pasoTycoon();
     { const lim = BAJA ? 2600 : NIVEL === 'media' ? 3800 : 6000; for (const m of FUSIONADAS) m.visible = m.geometry.boundingSphere.center.distanceTo(cp2) - m.geometry.boundingSphere.radius < lim; }
-    for (const n of NPCS) { const d = n.o.position.distanceTo(cp2), full = d < 60; n.o.visible = d < 150; if (n.o.userData.full !== full) { n.o.userData.full = full; for (const c of n.o.children) if (c !== n.etiqueta) c.visible = c === n.o.userData.simple ? !full : full; } } for (const a of FAUNA) a.g.visible = a.g.position.distanceTo(cp2) < (a.alto < .6 ? 45 : a.alto < 1 ? 110 : 180); for (const b of AVES) b.g.visible = b.g.position.distanceTo(cp2) < 1800; $('#fps').textContent = Math.round(fpsProm) + ' FPS · ' + Math.round(CAL.escala * 100) + '%'; if (!$('#ajustes').hidden) pintarAjustes(); }
+    for (const g of PIELES) TINTA.agregar(g);
+    for (const n of NPCS) { const d = n.o.position.distanceTo(cp2), full = d < 60; n.o.visible = d < 150; if (n.o.userData.full !== full) { n.o.userData.full = full; for (const c of n.o.children) if (c !== n.etiqueta) c.visible = c === n.o.userData.simple ? !full : full; } } for (const a of FAUNA) a.g.visible = a.g.position.distanceTo(cp2) < (a.alto < .6 ? 45 : a.alto < 1 ? 110 : 180); for (const b of AVES) b.g.visible = b.g.position.distanceTo(cp2) < 1800; nivelar(cp2, BAJA ? 13 : NIVEL === 'media' ? 24 : 40); TINTA.repasar(cp2); $('#fps').textContent = Math.round(fpsProm) + ' FPS · ' + Math.round(CAL.escala * 100) + '%'; if (!$('#ajustes').hidden) pintarAjustes(); }
   if (PART) { if (jugando && !panelAbierto()) emitirParticulas(dt); const h = cp.y - altura(cp.x, cp.z); PART.ver(h < 40 && !AGUA_EST.bajo && !CASA_ACTUAL);
     PART.paso(panelAbierto() ? 0 : dt, tiempo, cp, renderer.domElement.height, camara.fov, clamp((BIOMA.bosque(cp.x, cp.z) - .1) * 2.5, .15, 1)); }
   { // desenfoque de movimiento: quién va contigo (se ve nítido) y, en Baja, qué tan rápido avanzas
@@ -2983,8 +3006,19 @@ function cuadro(ahora) {
     const vel = velCam.subVectors(cp, antCam).divideScalar(Math.max(dt, 1e-3)); antCam.copy(cp); const r = vel.length(), g = POST.grado.uniforms;
     if (Q.graf.desenfoque || r > 400 || !OPC_DESENFOQUE_ON) g.uVel.value = 0; else { g.uVel.value = lerp(g.uVel.value, clamp((r - 7) / 45, 0, 1), .15); if (r > 1) { const f = tmp.copy(cp).addScaledVector(vel, 100 / r).project(camara); if (f.z < 1) g.uFoco.value.set(clamp(f.x * .5 + .5, 0, 1), clamp(f.y * .5 + .5, 0, 1)); else g.uVel.value = 0; } }
   }
+  { const L = BORDE; L.uBoSol.value.copy(solDir); L.uBoCol.value.copy(sol.color).multiplyScalar(sol.intensity * .34); L.uBoCielo.value.copy(hemi.color).multiplyScalar(hemi.intensity * .6); L.uBoF.value = AGUA_EST.bajo ? .3 : 1; }
+  TINTA.paso(camara, renderer.domElement.height);
+  if (REFLEJO && !CASA_ACTUAL) REFLEJO.paso(camara, dt, renderer.domElement.width, renderer.domElement.height, [AGUA.malla, window.AGUA_PISCINA, TINTA.material, jugador.userData.chispas, blobs.malla.visible ? blobs.malla : null, ...(VEG?.pastos || [])], NUBES3D.activa ? CAPAS_NUBE.map(c => c.malla) : []);
   POST.comp.render();
 }
+// contorno de tinta (0 apagado · 1 suave · 2 marcado) y reflejo plano del agua (graficos/acabado.js)
+const TINTA = crearTinta(); function leerTinta() { try { const v = localStorage.getItem('limphoria-tinta'); return v === null ? 1 : clamp(+v || 0, 0, 2); } catch { return 1; } }
+const usarTinta = v => { TINTA.usar(v); POST.mov.tinta = v === 2; for (const g of PIELES) TINTA.agregar(g); TINTA.repasar(camara.position); };
+const REFLEJO = crearReflejo({ renderer, escena, buscar(cam) { // ¿a qué altura está el agua que se ve? primero la piscina, luego ríos y lagunas hacia donde miras
+  if (AGUA_EST.bajo) return null; const p = cam.position, f = cam.getWorldDirection(new THREE.Vector3()), a0 = Math.atan2(f.x, f.z);
+  if (PISCINA && window.AGUA_PISCINA) { const q = AGUA_PISCINA.getWorldPosition(new THREE.Vector3()), d = q.distanceTo(p); if (d < 70 && p.y > PISCINA.sup && (d < 9 || q.sub(p).normalize().dot(f) > .3)) return PISCINA.sup; }
+  for (const d of [0, 5, 12, 24, 42, 70, 110, 170]) for (const a of d ? [0, .3, -.3, .6, -.6] : [0]) { const w = AGUA.aguaEn(p.x + Math.sin(a0 + a) * d, p.z + Math.cos(a0 + a) * d); if (w.profundidad > .12 && p.y > w.superficieY && p.y - w.superficieY < 60 + d) return w.superficieY; } return null; } });
+REFLEJO.preparar(Q.graf.espejo); usarTinta(leerTinta());
 let tAcum2 = 0;
 
 /* ───────────── inicio ───────────── */
@@ -3062,7 +3096,7 @@ function fusionarEstaticos() {
     if (o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && !o.material.isShaderMaterial && !(o.material.isMeshBasicMaterial && o.material.map) && !o.material.transparent && !o.geometry.isInstancedBufferGeometry && !o.geometry.morphAttributes.position && o.geometry.attributes.normal) {
       o.geometry.computeBoundingSphere(); centro.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld);
       if (o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 120) { // el terreno y los planos enormes quedan aparte
-        const k = firma(o.material) + '|' + Math.floor(centro.x / 400) + ',' + Math.floor(centro.z / 400) + '|' + +o.castShadow + +o.receiveShadow;
+        const k = firma(o.material) + (o.isSkinnedMesh ? 's' : '') + '|' + Math.floor(centro.x / 400) + ',' + Math.floor(centro.z / 400) + '|' + +o.castShadow + +o.receiveShadow;
         (cubos.get(k) || cubos.set(k, []).get(k)).push(o);
       }
     }
@@ -3072,7 +3106,7 @@ function fusionarEstaticos() {
   for (const lista of cubos.values()) {
     if (lista.length < 2) continue;
     const geos = lista.map(o => { let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
-      for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n);
+      for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n) && !(o.isSkinnedMesh && n === 'color')) g.deleteAttribute(n); // la gente quieta de los mercados se funde en su pose
       if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; });
     const geo = mergeGeometries(geos); geos.forEach(g => g.dispose()); if (!geo) continue;
     const m = new THREE.Mesh(geo, lista[0].material); m.castShadow = lista[0].castShadow; m.receiveShadow = lista[0].receiveShadow; m.matrixAutoUpdate = false; escena.add(m);
@@ -3442,4 +3476,4 @@ function irA(x, y, z) { // aparecer junto a un amigo
 import('./multiplayer.js').then(m => { MP = m.iniciarMultijugador({ THREE, escena, estado: estadoRed, irA, aviso, entrar: () => empezar(), enJuego: () => jugando, guardar: () => { guardarAhora(); return jugando; } }); pintarModoRed(); }).catch(e => console.warn('Multijugador no disponible', e));
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
-window.__juego = { TY, get H3D() { return H3D; }, abrirHacienda, pintarHacienda, pintarCatastro, renderer, RIBERAS, llevarTigre, soltarTigre, subirAvion: () => subir(), avion, jugador, montar, ponerSilvestre, SILV_INFO, SILVESTRES, FAUNA, AVES, NPCS, persona, animal, bajar, CAMINANTES, CAMIONES, VIAJEROS, cargarViajero, enVia, cercano, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, ATMOS, NUBES3D, PBR, get PART() { return PART; }, get MONTE() { return MONTE; }, MOJADO, solDir, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
+window.__juego = { TINTA, usarTinta, REFLEJO, PIELES, TY, get H3D() { return H3D; }, abrirHacienda, pintarHacienda, pintarCatastro, renderer, RIBERAS, llevarTigre, soltarTigre, subirAvion: () => subir(), avion, jugador, montar, ponerSilvestre, SILV_INFO, SILVESTRES, FAUNA, AVES, NPCS, persona, animal, bajar, CAMINANTES, CAMIONES, VIAJEROS, cargarViajero, enVia, cercano, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, ATMOS, NUBES3D, PBR, get PART() { return PART; }, get MONTE() { return MONTE; }, MOJADO, solDir, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
