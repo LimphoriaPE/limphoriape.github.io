@@ -236,6 +236,7 @@ Se juega en https://limphoriape.github.io/juego/
 - **Multijugador**: antes de la primera sala se aceptan las reglas. En la lista de la sala hay «Bloquear o reportar»: al bloquear dejas de ver sus mensajes y su personaje, y si eres el anfitrión sale de la sala. Reportar abre un correo con el motivo y sus últimos mensajes.
 - **Vehículos con nombres propios**, sin marcas ajenas: Cóndor 4×4 (antes Ford Raptor), Vuelo 125 (antes YZ 125) y Ráfaga 250 (antes Kayo K2 Pro). El manejo y los colores son los mismos. Las notas de versiones anteriores conservan los nombres viejos.
 - **Internet lento**: si la imagen del follaje tardaba más de 20 segundos, el juego no abría. Ahora abre igual.
+
 ## Versión 4.29.3: ventanas que respondían mal
 - **Viajeros, tiendas y vecinos**: la frase del vendedor usaba la misma clase que la capa de avisos (`.dialogo`), así que se extendía sobre toda la ventana y tapaba «Comprar», «Vender», «Regatear», «Cambiar» y la ×. Ahora tiene su propia clase, `.t-dialogo`.
 - La × es más grande y se queda a la vista aunque bajes por la ventana.
