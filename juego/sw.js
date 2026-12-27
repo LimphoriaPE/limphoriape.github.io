@@ -2,13 +2,13 @@
 // IMPORTANTE: cada vez que publiques cambios en el juego, sube el número de VERSION (limphoria-v7, v3…).
 // Así los jugadores ven "Hay una actualización — Toca para recargar" y reciben la versión nueva completa.
 // Si agregas un archivo nuevo (textura, sonido, módulo .js), agrégalo también a ARCHIVOS.
-const VERSION = 'limphoria-v36';
+const VERSION = 'limphoria-v37';
 const FUENTES = 'limphoria-fuentes'; // Google Fonts: se guardan aparte y sobreviven a las actualizaciones
 const CSS_FUENTES = 'https://fonts.googleapis.com/css2?family=Overlock:wght@400;700;900&family=Jost:wght@300;400;500&family=Bodoni+Moda:ital@1&family=Jersey+10&display=swap';
 const ARCHIVOS = [
   './', 'index.html', 'juego.css', 'estilo-bloques.css', 'juego.js', 'manifest.webmanifest', 'core/app.js', 'core/calidad.js', 'core/hud.js', 'core/guardado.js', 'mundo/agua.js',
   'mundo/bioma.js', 'mundo/caminos.js', 'mundo/riberas.js', 'mundo/camioneta.js', 'mundo/economia.js', 'mundo/fisica.js', 'mundo/tycoon.js', 'mundo/haciendas3d.js', 'mundo/motos.js', 'mundo/vegetacion.js', 'mundo/vegetacion.worker.js', 'multiplayer.js',
-  'graficos/acabado.js', 'graficos/atmosfera.js', 'graficos/borde.js', 'graficos/escultura.js', 'graficos/geometria.js', 'graficos/movimiento.js', 'graficos/nubes.js', 'graficos/particulas.js', 'graficos/pbr.js',
+  'graficos/acabado.js', 'graficos/atmosfera.js', 'graficos/borde.js', 'graficos/escultura.js', 'graficos/geometria.js', 'graficos/movimiento.js', 'graficos/nubes.js', 'graficos/particulas.js', 'graficos/pbr.js', 'graficos/tono.js',
   'fauna/peces.js', 'fauna/tigre.js', 'fauna/tigreCachorro.js', 'terreno/caminos.json', 'terreno/heightmap.json', 'terreno/heightmap.png', 'texturas/adobe.jpg',
   'texturas/adobe_n.jpg', 'texturas/cafe.webp', 'texturas/cal.jpg', 'texturas/camino.jpg', 'texturas/corteza.jpg', 'texturas/corteza_eucalipto.jpg',
   'texturas/deck.jpg', 'texturas/empedrado.jpg', 'texturas/eucalipto.webp', 'texturas/follaje.webp', 'texturas/helecho.webp', 'texturas/mango.webp',
@@ -18,11 +18,11 @@ const ARCHIVOS = [
   'iconos/favicon-32.png', 'iconos/favicon-48.png', 'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/icono-maskable-512.png',
   'lib/jolt/jolt-physics.wasm.js', 'lib/jolt/jolt-physics.wasm.wasm', 'lib/n8ao/dist/N8AO.js', 'lib/postprocessing/build/index.js', 'lib/three/build/three.module.js',
   'lib/three/examples/jsm/postprocessing/EffectComposer.js', 'lib/three/examples/jsm/postprocessing/MaskPass.js',
-  'lib/three/examples/jsm/postprocessing/OutputPass.js', 'lib/three/examples/jsm/postprocessing/Pass.js',
+  'lib/three/examples/jsm/postprocessing/Pass.js',
   'lib/three/examples/jsm/postprocessing/RenderPass.js', 'lib/three/examples/jsm/postprocessing/SMAAPass.js',
   'lib/three/examples/jsm/postprocessing/ShaderPass.js', 'lib/three/examples/jsm/postprocessing/UnrealBloomPass.js',
   'lib/three/examples/jsm/shaders/CopyShader.js', 'lib/three/examples/jsm/shaders/FXAAShader.js',
-  'lib/three/examples/jsm/shaders/LuminosityHighPassShader.js', 'lib/three/examples/jsm/shaders/OutputShader.js',
+  'lib/three/examples/jsm/shaders/LuminosityHighPassShader.js',
   'lib/three/examples/jsm/shaders/SMAAShader.js', 'lib/three/examples/jsm/utils/BufferGeometryUtils.js', 'img/logo-taza.png',
   'img/logo-nombre.png'
 ];
