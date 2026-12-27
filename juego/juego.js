@@ -2258,9 +2258,9 @@ function conversar(c) {
       : { nombre: n.nombre, oficio: n.oficio, vende: [], compra: [], trueque: [], dialogo: LINEAS[Math.floor(azar() * LINEAS.length)], humor: n.humor, id: 'npc' }; }
   abrir('#tienda', pintarTienda);
 }
-const ofertas = {};
+let ofertas = {}; const OFERTAS = {}; // precio regateado con cada vendedor: no vale con otro
 function pintarTienda(msg = '') {
-  const s = socio, f = factorPrecio();
+  const s = socio, f = factorPrecio(); ofertas = OFERTAS[s.nombre] ||= {};
   $('#t-nombre').textContent = s.nombre; $('#t-oficio').textContent = s.oficio; $('#t-dialogo').textContent = '«' + s.dialogo + '»';
   $('#t-vende').innerHTML = s.vende.map(id => { const it = ITEMS[id], p = ofertas[id] ?? it.p * f; return `<li><span>${it.i} ${it.n}</span><em>${fmt(p)}</em><button data-comprar="${id}" ${entraEnCarga(it.kg) ? '' : 'disabled'}>${entraEnCarga(it.kg) ? 'Comprar' : 'No entra'}</button><button class="reg" data-regatear="${id}">Regatear</button></li>`; }).join('') || '<li><span>Hoy no vende nada.</span></li>';
   $('#t-compra').innerHTML = s.compra.map(id => { const it = ITEMS[id], p = pagoTienda(id), menos = p < it.p * .8 / f - .005; return `<li><span>${it.i} ${it.n} <small>(tienes ${E.inv[id] || 0}${menos ? ', comprado aquí: paga menos' : ''})</small></span><em>${fmt(p)}</em><button data-vender="${id}" ${E.inv[id] ? '' : 'disabled'}>Vender</button></li>`; }).join('') || '<li><span>No compra nada.</span></li>';
