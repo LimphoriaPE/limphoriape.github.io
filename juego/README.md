@@ -10,7 +10,7 @@ Se juega en https://limphoriape.github.io/juego/
 | `index.html`, `juego.css`, `estilo-bloques.css` | La página del juego y su apariencia (`estilo-bloques.css`: letra pixelada y botones de bloque) |
 | `juego.js` | El juego principal: mundo, jugador, avioneta, vehículos, pueblos, tiendas, mapa y HUD |
 | `core/` | Arranque de la app (instalar, actualizar), calidad gráfica y guardado de la partida |
-| `graficos/` | Cielo, nubes, materiales PBR, partículas, desenfoque y formas procedurales |
+| `graficos/` | Cielo, nubes, mapeo tonal, materiales PBR, partículas, desenfoque y formas procedurales |
 | `mundo/` | Agua, biomas, caminos, vegetación, motos, camioneta, física de objetos y la economía de los pueblos |
 | `fauna/` | Peces y Socio, el tigrecito |
 | `multiplayer.js` | Jugar con amigos (salas por link) |
@@ -228,6 +228,14 @@ Se juega en https://limphoriape.github.io/juego/
 - **Al bajarlo** salta del hombro al suelo en arco y luego juega contigo.
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
+
+## Versión 4.34: mapeo tonal
+- El juego ya tenía una curva de tono (ACES), pero luego se le subía el color y el contraste con la imagen ya recortada: el techo y el pasto salían chillones y las sombras, negras. Ahora hay un solo mapeo tonal, en `graficos/tono.js`, igual en Baja, Media, Alta y Ultra.
+- **Curva AgX**: las luces fuertes (nubes, paredes al sol, lámparas) se van al blanco sin quemarse. Antes de la curva se abren las sombras y se calman los verdes y rojos de neón.
+- **Brillo que se acomoda solo**: cada 3 cuadros (4 en Baja) se mide la luz del centro de la imagen en 32×16 puntos y la exposición cambia de a poco, en cerca de un segundo (entre ×0,88 y ×1,6). De noche busca menos luz, para que siga siendo noche.
+- La gradación final (`grado` en `juego.js`) quedó más suave: menos tinte, menos viñeta, y un grano invisible que evita franjas en el cielo.
+- Todo pasa por aquí: cielo, nubes, agua, partículas, tinta y rayos. Los botones y textos no cambian.
+- Costo medido en computadora sin tarjeta gráfica: +1 % en Baja y nada en Media.
 
 ## Versión 4.33: las haciendas son como tu casa
 
