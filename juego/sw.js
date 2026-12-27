@@ -2,11 +2,11 @@
 // IMPORTANTE: cada vez que publiques cambios en el juego, sube el número de VERSION (limphoria-v7, v3…).
 // Así los jugadores ven "Hay una actualización — Toca para recargar" y reciben la versión nueva completa.
 // Si agregas un archivo nuevo (textura, sonido, módulo .js), agrégalo también a ARCHIVOS.
-const VERSION = 'limphoria-v31';
+const VERSION = 'limphoria-v32';
 const FUENTES = 'limphoria-fuentes'; // Google Fonts: se guardan aparte y sobreviven a las actualizaciones
 const CSS_FUENTES = 'https://fonts.googleapis.com/css2?family=Overlock:wght@400;700;900&family=Jost:wght@300;400;500&family=Bodoni+Moda:ital@1&family=Jersey+10&display=swap';
 const ARCHIVOS = [
-  './', 'index.html', 'juego.css', 'estilo-bloques.css', 'juego.js', 'manifest.webmanifest', 'core/app.js', 'core/calidad.js', 'core/hud.js', 'core/guardado.js', 'mundo/agua.js',
+  './', 'index.html', 'juego.css', 'estilo-bloques.css', 'juego.js', 'manifest.webmanifest', 'core/app.js', 'core/calidad.js', 'core/hud.js', 'core/guardado.js', 'core/contacto.js', 'privacidad.html', 'mundo/agua.js',
   'mundo/bioma.js', 'mundo/caminos.js', 'mundo/riberas.js', 'mundo/camioneta.js', 'mundo/economia.js', 'mundo/tycoon.js', 'mundo/haciendas3d.js', 'mundo/motos.js', 'mundo/vegetacion.js', 'mundo/vegetacion.worker.js', 'multiplayer.js',
   'graficos/acabado.js', 'graficos/atmosfera.js', 'graficos/borde.js', 'graficos/escultura.js', 'graficos/geometria.js', 'graficos/movimiento.js', 'graficos/nubes.js', 'graficos/particulas.js', 'graficos/pbr.js',
   'fauna/peces.js', 'fauna/tigre.js', 'fauna/tigreCachorro.js', 'terreno/caminos.json', 'terreno/heightmap.json', 'terreno/heightmap.png', 'texturas/adobe.jpg',

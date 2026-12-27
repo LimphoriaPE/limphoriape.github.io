@@ -160,8 +160,8 @@ export function crearVegetacion(ctx) {
     }
     g.setAttribute('aB', new THREE.BufferAttribute(aB, 1)); g.computeVertexNormals();
     // textura de copas que se repite sin costura, hecha con la imagen del follaje
-    const c = document.createElement('canvas'); c.width = c.height = 256; const cx = c.getContext('2d'); cx.fillStyle = '#26401c'; cx.fillRect(0, 0, 256, 256);
-    for (let k = 0; k < 70; k++) { const x = Math.random() * 256, y = Math.random() * 256, s = 50 + Math.random() * 60; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) cx.drawImage(H.follaje.image, x - s / 2 + ox, y - s / 2 + oy, s, s); }
+    const c = document.createElement('canvas'); c.width = c.height = 256; const cx = c.getContext('2d'); cx.fillStyle = '#26401c'; cx.fillRect(0, 0, 256, 256); // con internet muy lento la imagen puede no haber llegado: queda un verde liso
+    if (H.follaje?.image) for (let k = 0; k < 70; k++) { const x = Math.random() * 256, y = Math.random() * 256, s = 50 + Math.random() * 60; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) cx.drawImage(H.follaje.image, x - s / 2 + ox, y - s / 2 + oy, s, s); }
     const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
     const uFade = { value: new THREE.Vector2(400, 700) }, mt = new THREE.MeshLambertMaterial({ map: tx, color: 0xd2e0b8 });
     mt.onBeforeCompile = sh => {

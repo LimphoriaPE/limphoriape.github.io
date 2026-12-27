@@ -3,6 +3,7 @@
 // y el anfitrión reenvía los mensajes a todos. Este archivo no toca nada del juego si no se entra a una sala.
 // PeerJS se baja de internet solo al usar el multijugador: el juego abre sin conexión aunque no cargue.
 import { leerNombre, guardarNombre } from './core/guardado.js';
+import { CORREO } from './core/contacto.js';
 
 const PEERJS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
 const PREFIJO = 'limphoria-';
@@ -37,7 +38,8 @@ const CSS = `
 .mp-lista li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid var(--linea);font-size:15px}
 .mp-lista i{width:12px;height:12px;border-radius:50%;flex:none}
 .mp-lista em{margin-left:auto;font-style:normal;font-size:12px;color:var(--gris)}
-.mp-lista .mp-ir{margin-left:8px;min-height:36px;padding:0 12px;font-size:13px}
+.mp-lista .mp-ir{margin-left:8px;min-height:44px;padding:0 14px;font-size:13px}.mp-lista em+.mp-ir{margin-left:12px}
+.mp-reglas{text-align:left;margin:0;padding-left:20px;color:#d6d6d2;font-size:15px;line-height:1.5}.mp-caja a{color:var(--oro)}
 .mp-hud{display:none}
 body.mp-en-sala .mp-hud{display:grid}
 .mp-hud{width:44px!important;height:44px!important;position:relative}
@@ -65,6 +67,7 @@ export function iniciarMultijugador(juego) {
   const conexiones = new Map();              // id → conexión (si soy anfitrión)
   const jugadores = new Map();               // id → { nombre, color, est, buf, g, ... } (otros jugadores)
   let miNombre = leerNombre(), miColor = COLORES[0];
+  const bloqueados = new Set();              // nombres bloqueados mientras dura la sala
   let ultimoEnviado = null, tUltimoEnvio = 0, relojEnvio = null, relojSilencio = null;
 
   const limpiarNombre = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'Viajero';
@@ -118,6 +121,7 @@ export function iniciarMultijugador(juego) {
       const usados = new Set([miColor, ...[...jugadores.values()].map(x => x.color)]);
       const color = COLORES.find(x => !usados.has(x)) || COLORES[1];
       const nombre = limpiarNombre(d.nombre), est = validarEstado(d.e);
+      if (bloqueados.has(nombre)) { conexiones.delete(id); c.send({ t: 'fuera' }); setTimeout(() => c.close(), 400); return; }
       c.send({ t: 'bienvenida', id, color, anfitrion: miId, jugadores: [{ id: miId, nombre: miNombre, color: miColor, e: miEstadoRed() }, ...[...jugadores].map(([k, x]) => ({ id: k, nombre: x.nombre, color: x.color, e: x.est }))] });
       agregarJugador(id, nombre, color, est);
       reenviar({ t: 'entra', id, nombre, color, e: est }, id);
@@ -126,7 +130,7 @@ export function iniciarMultijugador(juego) {
       recibirEstado(j, est); reenviar({ t: 'e', id, e: est }, id);
     } else if (d.t === 'chat') {
       const txt = limpiarTexto(d.txt); if (!txt || !j) return;
-      mostrarChat(j.nombre, j.color, txt); reenviar({ t: 'chat', id, txt }, id);
+      recibirChat(j, txt); reenviar({ t: 'chat', id, txt }, id);
     } else if (d.t === 'adios') quitarJugador(id);
   }
 
@@ -146,7 +150,7 @@ export function iniciarMultijugador(juego) {
         c.on('open', () => { c.send({ t: 'hola', nombre: miNombre, e: miEstadoRed() }); });
         c.on('data', d => {
           if (d?.t === 'bienvenida' && !listo) { listo = true; clearTimeout(t); miId = d.id; miColor = d.color; for (const x of d.jugadores || []) agregarJugador(x.id, limpiarNombre(x.nombre), x.color, validarEstado(x.e), true); ponerURL(cod); empezarEnvio(); actualizarHUD(); ok(d); return; }
-          if (d?.t === 'lleno') { fallar({ type: 'lleno' }); return; }
+          if (d?.t === 'lleno' || (d?.t === 'fuera' && !listo)) { fallar({ type: d.t }); return; }
           tAnfitrion = performance.now(); mensajeDeAnfitrion(d);
         });
         c.on('close', () => { if (anfitrion !== c) return; if (listo) anfitrionSeFue(performance.now() - tAnfitrion > 15000); else fallar({ type: 'peer-unavailable' }); });
@@ -162,8 +166,14 @@ export function iniciarMultijugador(juego) {
     if (d.t === 'e') { const j = jugadores.get(d.id), est = validarEstado(d.e); if (j && est) { j.visto = performance.now(); recibirEstado(j, est); } }
     else if (d.t === 'entra') { if (d.id !== miId) agregarJugador(d.id, limpiarNombre(d.nombre), d.color, validarEstado(d.e)); }
     else if (d.t === 'sale') quitarJugador(d.id);
-    else if (d.t === 'chat') { const j = jugadores.get(d.id), txt = limpiarTexto(d.txt); if (j && txt) mostrarChat(j.nombre, j.color, txt); }
+    else if (d.t === 'chat') { const j = jugadores.get(d.id), txt = limpiarTexto(d.txt); if (j && txt) recibirChat(j, txt); }
     else if (d.t === 'cierra') anfitrionSeFue();
+    else if (d.t === 'fuera') sacado();
+  }
+
+  function sacado() {
+    cerrarRed(true); ponerURL(null); actualizarHUD();
+    dialogo({ etiqueta: 'Multijugador', titulo: 'Saliste de la sala', texto: 'El anfitrión te sacó de la sala. Puedes seguir jugando solo; tu partida se guarda en este celular.', botones: [{ txt: 'Seguir solo', clase: 'oro', fn: cerrarDialogo }] });
   }
 
   // perdida = hacía rato que no llegaba nada (este celular se suspendió o se cortó internet)
@@ -185,7 +195,7 @@ export function iniciarMultijugador(juego) {
     const p = peer; peer = null; anfitrion = null; conexiones.clear();
     if (p) setTimeout(() => { try { p.destroy(); } catch {} }, 150);
     for (const id of [...jugadores.keys()]) quitarJugador(id, silencioso);
-    codigo = null; miId = null; soyAnfitrion = false; ultimoEnviado = null;
+    codigo = null; miId = null; soyAnfitrion = false; ultimoEnviado = null; bloqueados.clear();
     actualizarHUD();
   }
   function salirDeSala() { juego.guardar?.(); cerrarRed(true); ponerURL(null); cerrarDialogo(); juego.aviso('Saliste de la sala. Tu partida quedó guardada', 2400); }
@@ -266,7 +276,7 @@ export function iniciarMultijugador(juego) {
   function agregarJugador(id, nombre, color, est, sinAviso) {
     if (!id || id === miId || jugadores.has(id)) return;
     const m = crearModelo(nombre, color || COLORES[1]);
-    const j = { id, nombre, color: color || COLORES[1], est: est || null, buf: [], visto: performance.now(), ...m };
+    const j = { id, nombre, color: color || COLORES[1], est: est || null, buf: [], dichos: [], bloqueado: bloqueados.has(nombre), visto: performance.now(), ...m };
     jugadores.set(id, j);
     if (est) recibirEstado(j, est);
     if (!sinAviso) mostrarSistema(`${nombre} se unió`);
@@ -311,7 +321,7 @@ export function iniciarMultijugador(juego) {
   function paso() {
     if (!jugadores.size) return;
     for (const j of jugadores.values()) {
-      const e = interpolar(j); if (!e) { j.g.visible = false; continue; }
+      const e = j.bloqueado ? null : interpolar(j); if (!e) { j.g.visible = false; continue; }
       const g = j.g; g.visible = true; g.position.set(e[0], e[1], e[2]);
       if (e[6] === 'avion') {
         j.persona.visible = false; j.avion.visible = true; g.rotation.set(e[4], e[3], e[5]); j.etiqueta.position.set(0, 3.2, 0);
@@ -324,7 +334,7 @@ export function iniciarMultijugador(juego) {
   }
 
   // puntos de los amigos en el minimapa
-  function mapa(pto) { for (const j of jugadores.values()) { const e = j.est; if (e) pto(e[0], e[2], j.color, 4.5, j.nombre); } }
+  function mapa(pto) { for (const j of jugadores.values()) { const e = j.est; if (e && !j.bloqueado) pto(e[0], e[2], j.color, 4.5, j.nombre); } }
 
   /* ───────── chat y avisos ───────── */
   const log = document.createElement('div'); log.className = 'mp-log'; log.setAttribute('aria-live', 'polite'); document.body.append(log);
@@ -335,6 +345,11 @@ export function iniciarMultijugador(juego) {
   function mostrarChat(nombre, color, txt) {
     const d = document.createElement('div'), b = document.createElement('b'); b.textContent = nombre + ': '; b.style.color = color;
     d.append(b, document.createTextNode(txt)); lineaLog(d);
+  }
+  function recibirChat(j, txt) { // lo último que dijo se guarda solo mientras dura la sala, por si hay que reportarlo
+    if (j.bloqueado) return;
+    j.dichos.push(txt); if (j.dichos.length > 5) j.dichos.shift();
+    mostrarChat(j.nombre, j.color, txt);
   }
   function mostrarSistema(txt) { const d = document.createElement('div'); d.className = 'sis'; d.textContent = txt; lineaLog(d); }
 
@@ -394,7 +409,20 @@ export function iniciarMultijugador(juego) {
     dialogo({ etiqueta: 'Multijugador', titulo: 'Sin conexión', texto: 'Necesitas conexión para jugar con amigos. Puedes seguir jugando solo; tu partida se guarda en este celular.', botones: [{ txt: 'Jugar solo', clase: 'oro', fn: () => { cerrarDialogo(); if (!juego.enJuego()) juego.entrar(); } }] });
     return true; };
 
-  async function accionCrear() {
+  // reglas de convivencia: se aceptan una vez, antes de entrar a la primera sala
+  const CLAVE_REGLAS = 'limphoria-reglas-sala';
+  function aceptarReglas(seguir) {
+    let ya = false; try { ya = localStorage.getItem(CLAVE_REGLAS) === '1'; } catch {}
+    if (ya) return seguir();
+    const cont = document.createElement('div');
+    cont.innerHTML = '<ul class="mp-reglas"><li>Trata a todos con respeto: nada de insultos, amenazas ni contenido sexual o de odio.</li><li>No compartas tu dirección, teléfono ni otros datos personales.</li><li>Si alguien molesta, puedes bloquearlo o reportarlo desde el botón de amigos.</li></ul><p><a href="privacidad.html#reglas" target="_blank" rel="noopener">Leer las reglas y la privacidad</a></p>';
+    dialogo({ etiqueta: 'Multijugador', titulo: 'Reglas de la sala', html: cont, botones: [
+      { txt: 'Acepto las reglas', clase: 'oro', fn: () => { try { localStorage.setItem(CLAVE_REGLAS, '1'); } catch {} cerrarDialogo(); seguir(); } },
+      { txt: 'Ahora no', clase: 'suave', fn: () => { cerrarDialogo(); if (!codigo) ponerURL(null); } }] });
+  }
+  const accionCrear = () => aceptarReglas(entrarCreando), accionUnirse = cod => aceptarReglas(() => entrarUniendo(cod));
+
+  async function entrarCreando() {
     if (sinConexion()) return;
     miNombre = limpiarNombre(leerNombre() || miNombre);
     cerrarDialogo(); if (!juego.enJuego()) juego.entrar();
@@ -403,7 +431,7 @@ export function iniciarMultijugador(juego) {
     catch { cerrarDialogo(); errorRed('No se pudo crear la sala', 'Revisa tu conexión a internet e inténtalo otra vez.'); }
   }
 
-  async function accionUnirse(cod) {
+  async function entrarUniendo(cod) {
     if (sinConexion()) return;
     miNombre = limpiarNombre(leerNombre() || miNombre);
     cerrarDialogo(); if (!juego.enJuego()) juego.entrar();
@@ -417,6 +445,7 @@ export function iniciarMultijugador(juego) {
     } catch (e) {
       cerrarDialogo(); ponerURL(null);
       if (e?.type === 'lleno') errorRed('La sala está llena', `Ya hay ${MAX} jugadores en la sala ${cod}. Puedes crear tu propia sala.`);
+      else if (e?.type === 'fuera') errorRed('No puedes entrar a esta sala', 'El anfitrión te bloqueó en esta sala. Puedes crear la tuya.');
       else if (e?.type === 'peer-unavailable' || e?.type === 'tiempo') errorRed('No se encontró la sala', `La sala ${cod} no existe o el anfitrión ya la cerró.`);
       else errorRed('No se pudo entrar a la sala', 'Revisa tu conexión a internet e inténtalo otra vez.');
     }
@@ -456,12 +485,32 @@ export function iniciarMultijugador(juego) {
     const fila = (nombre, color, nota, j) => {
       const li = document.createElement('li'), i = document.createElement('i'), s = document.createElement('span'), em = document.createElement('em');
       i.style.background = color; s.textContent = nombre; em.textContent = nota; li.append(i, s, em);
-      if (j) { const b = document.createElement('button'); b.type = 'button'; b.className = 'mp-btn mp-ir'; b.textContent = 'Ir'; b.addEventListener('click', () => irCon(j)); li.append(b); }
+      if (j) for (const [t, f] of j.bloqueado ? [['Desbloquear', () => bloquear(j, false)]] : [['Ir', () => irCon(j)], ['Bloquear o reportar', () => opcionesDe(j)]]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'mp-btn mp-ir'; b.textContent = t; b.addEventListener('click', f); li.append(b); }
       listaSala.append(li);
     };
     fila(miNombre + ' (tú)', miColor, soyAnfitrion ? 'anfitrión' : '');
-    for (const j of jugadores.values()) fila(j.nombre, j.color, j.est?.[6] === 'avion' ? 'volando' : j.est?.[6] === 'nado' ? 'nadando' : 'a pie', j);
+    for (const j of jugadores.values()) fila(j.nombre, j.color, j.bloqueado ? 'bloqueado' : j.est?.[6] === 'avion' ? 'volando' : j.est?.[6] === 'nado' ? 'nadando' : 'a pie', j);
     if (!jugadores.size) { const li = document.createElement('li'); li.textContent = 'Esperando a tus amigos…'; li.style.color = 'var(--gris)'; listaSala.append(li); }
+  }
+  // bloquear: dejas de ver sus mensajes y a su personaje; si eres el anfitrión, además sale de la sala
+  function bloquear(j, si) {
+    j.bloqueado = si; if (si) bloqueados.add(j.nombre); else bloqueados.delete(j.nombre);
+    if (si && soyAnfitrion) { const c = conexiones.get(j.id); try { c?.send({ t: 'fuera' }); } catch {} quitarJugador(j.id); setTimeout(() => { try { c?.close(); } catch {} }, 400); }
+    pintarSala();
+  }
+  function opcionesDe(j) {
+    dialogo({ etiqueta: 'Sala', titulo: j.nombre, texto: soyAnfitrion ? 'Al bloquear a esta persona, sale de tu sala y no puede volver a entrar con ese nombre.' : 'Al bloquear a esta persona, dejas de ver sus mensajes y su personaje.',
+      botones: [{ txt: 'Bloquear', clase: 'oro', fn: () => { bloquear(j, true); cerrarDialogo(); juego.aviso(`Bloqueaste a ${j.nombre}`, 2000); } },
+        { txt: 'Bloquear y reportar', fn: () => reportar(j) }, { txt: 'Volver', clase: 'suave', fn: () => abrirSala(false) }] });
+  }
+  function reportar(j) {
+    const sala = codigo, dichos = j.dichos.slice(), motivos = ['Insultos o acoso', 'Contenido sexual', 'Amenazas u odio', 'Pide datos personales', 'Otro motivo'];
+    dialogo({ etiqueta: 'Reportar', titulo: '¿Qué pasó?', texto: 'Se abre un correo con el motivo y sus últimos mensajes. Lo revisas y lo envías tú.',
+      botones: [...motivos.map(m => ({ txt: m, fn: () => {
+        const cuerpo = `Motivo: ${m}\nJugador: ${j.nombre}\nSala: ${sala}\nFecha: ${new Date().toLocaleString('es-PE')}\nÚltimos mensajes:\n${dichos.map(t => '- ' + t).join('\n') || '(ninguno)'}\n`;
+        bloquear(j, true); cerrarDialogo();
+        location.href = `mailto:${CORREO}?subject=${encodeURIComponent('Reporte en Vuelo de Origen')}&body=${encodeURIComponent(cuerpo)}`;
+      } })), { txt: 'Volver', clase: 'suave', fn: () => opcionesDe(j) }] });
   }
   function irCon(j) {
     const e = j.est; if (!e) return;
