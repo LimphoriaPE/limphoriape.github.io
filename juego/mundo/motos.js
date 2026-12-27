@@ -2,6 +2,7 @@
 // Cada moto son pocas mallas: cuerpo fusionado con colores por vértice, dirección (horquilla + manubrio),
 // dos ruedas y los adhesivos. El origen está en el suelo, entre las ruedas; +z es adelante.
 import * as THREE from 'three';
+import { material as matPBR } from '../graficos/pbr.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const MODELOS = {
@@ -13,7 +14,7 @@ export const DATOS_MOTO = MODELOS;
 export const ESCALA = 1.22;
 
 const mats = {};
-const matV = () => mats.v ??= new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 60, specular: 0x444444 }); // plásticos con brillo
+const matV = () => mats.v ??= matPBR({ vertexColors: true, flatShading: true, shininess: 60, specular: 0x444444 }, { roughness: .32, metalness: .15, envMapIntensity: 1 }, { simple: 'MeshPhongMaterial' }); // plásticos con brillo
 const col = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v3 = new THREE.Vector3(), uno = new THREE.Vector3(1, 1, 1);
 
 // pieza con color por vértice y transformación ya aplicada

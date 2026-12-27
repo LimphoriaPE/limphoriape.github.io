@@ -7,6 +7,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { crearBioma, ESPECIES } from './bioma.js';
+import { arbolRamificado } from '../graficos/geometria.js';
+import { PARCHE } from '../graficos/pbr.js';
 
 // ruido de gradiente entrelazado: un patrón de puntos fino, sin la trama cuadriculada del Bayer
 export const GLSL_BAYER = `float bayer4(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }`;
@@ -14,7 +16,7 @@ export const GLSL_BAYER = `float bayer4(vec2 p){ return fract(52.9829189 * fract
 export const NIEBLA = { uNbBase: { value: 900 }, uNbEsc: { value: 420 }, uNbK: { value: .00042 }, uNbF: { value: .55 } };
 export const GLSL_NIEBLA_PARS = `uniform float uNbBase, uNbEsc, uNbK, uNbF;`;
 export const GLSL_NIEBLA = (pos) => `{ float dC = distance(${pos}, cameraPosition); float hf = (1. - exp(-dC * uNbK)) * exp(-max(${pos}.y - uNbBase, 0.) / uNbEsc);
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, clamp(hf * uNbF, 0., .85)); }`;
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, atCol, clamp(hf * uNbF, 0., .85)); }`;
 export const VIENTO = { value: new THREE.Vector2(0, 1) }; // x: tiempo, y: fuerza
 const GLSL_VIENTO = `uniform vec2 uViento;
   float rafaga(vec2 p){ return (sin(dot(p, vec2(.045, .03)) - uViento.x * 1.3) * .5 + .5) * (.6 + .4 * sin(uViento.x * 2.3 + p.x * .21)) * uViento.y; }`;
@@ -35,15 +37,21 @@ const tronco = (h, r1, r2) => { const g = new THREE.CylinderGeometry(r2, r1, h, 
 function hojasRadiales(n, largo, ancho, inclin, alto) {
   return mergeGeometries(Array.from({ length: n }, (_, k) => { const h = new THREE.PlaneGeometry(ancho, largo, 1, 3), p = h.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, -Math.pow((p.getY(i) + largo / 2) / largo, 2) * largo * .35); return h.translate(0, largo / 2, 0).rotateX(-inclin).rotateY(k / n * 6.283).translate(0, alto, 0); }));
 }
-export function modelos(H, F) {
-  const corteza = new THREE.MeshLambertMaterial({ map: F.corteza }), cortezaE = new THREE.MeshLambertMaterial({ map: F.cortezaE }), tallo = new THREE.MeshLambertMaterial({ color: 0x7d8b4a, map: F.corteza }), paja = new THREE.MeshLambertMaterial({ color: 0xc9b26a });
+// copa de un árbol ramificado: las tarjetas de hojas nacen en la punta de cada rama (así la copa tiene bultos y se ve el cielo entre ellos)
+function copaEnPuntas(puntas, n, rx, ry, cy, tam) {
+  const geos = []; for (let k = 0; k < n; k++) { const p = puntas[k % puntas.length], g = new THREE.PlaneGeometry(tam, tam), a = k * 2.399; g.rotateX(-Math.PI / 2 * .35 + (k % 3 - 1) * .55); g.rotateY(a); g.translate(p.x * .82, p.y * .55 + cy * .45 + (k % 2 ? .5 : 0), p.z * .82); geos.push(g); }
+  const m = mergeGeometries(geos), q = m.attributes.position, nr = m.attributes.normal, t = new THREE.Vector3(); for (let i = 0; i < q.count; i++) { t.set(q.getX(i) / rx, (q.getY(i) - cy) / ry + .4, q.getZ(i) / rx).normalize(); nr.setXYZ(i, t.x, t.y, t.z); } return m;
+}
+export function modelos(H, F, detalle = 0, NR = {}) {
+  const arb = arbolRamificado({ alto: 8.4, r0: .44, r1: .16, curva: .7, ramas: 5, desde: .56, largo: 3.4, abre: 1, detalle, semilla: 11 }), man = arbolRamificado({ alto: 5.2, r0: .4, r1: .15, curva: .5, ramas: 5, desde: .42, largo: 3, abre: 1.05, detalle, semilla: 29 }), nar = arbolRamificado({ alto: 3.2, r0: .2, r1: .08, curva: .35, ramas: 4, desde: .4, largo: 1.9, abre: 1, detalle, semilla: 17 }), euc = arbolRamificado({ alto: 21, r0: .42, r1: .12, curva: .8, ramas: 6, desde: .62, largo: 3, abre: .7, detalle, semilla: 5 });
+  const corteza = new THREE.MeshLambertMaterial({ map: F.corteza, normalMap: detalle ? NR.corteza : null }), cortezaE = new THREE.MeshLambertMaterial({ map: F.cortezaE, normalMap: detalle ? NR.cortezaE : null }), tallo = new THREE.MeshLambertMaterial({ color: 0x7d8b4a, map: F.corteza }), paja = new THREE.MeshLambertMaterial({ color: 0xc9b26a });
   return {
-    arbol: { copa: copaCards(8, 4.6, 3.4, 8.2, 5.2), tex: H.follaje, tronco: tronco(8, .45, .25), mt: corteza },
-    eucalipto: { copa: mergeGeometries([copaCards(5, 2.4, 4, 19, 4.6), copaCards(3, 2, 3, 14.5, 3.8)]), tex: H.eucalipto, tronco: tronco(21, .42, .2), mt: cortezaE },
+    arbol: { copa: copaEnPuntas(arb.puntas, detalle ? 9 : 8, 4.6, 3.4, 8.2, 5), tex: H.follaje, tronco: arb.geo, mt: corteza },
+    eucalipto: { copa: mergeGeometries([copaCards(5, 2.4, 4, 19, 4.6), copaCards(3, 2, 3, 14.5, 3.8)]), tex: H.eucalipto, tronco: euc.geo, mt: cortezaE },
     helecho: { copa: hojasRadiales(7, 3.4, 1.5, 1.15, 4.4), tex: H.helecho, tronco: tronco(4.6, .26, .2), mt: corteza },
     platano: { copa: hojasRadiales(6, 3.6, 1.3, .7, 4.3), tex: H.platano, tronco: tronco(4.6, .3, .22), mt: tallo },
-    naranjo: { copa: copaCards(7, 2.8, 2.2, 3.8, 3.2), tex: H.naranjo, tronco: tronco(3, .2, .15), mt: corteza },
-    mango: { copa: copaCards(8, 4.2, 3.4, 6.2, 4.6), tex: H.mango, tronco: tronco(4.6, .36, .24), mt: corteza },
+    naranjo: { copa: copaEnPuntas(nar.puntas, 7, 2.8, 2.2, 3.8, 3.1), tex: H.naranjo, tronco: nar.geo, mt: corteza },
+    mango: { copa: copaEnPuntas(man.puntas, 8, 4.2, 3.4, 6.2, 4.5), tex: H.mango, tronco: man.geo, mt: corteza },
     cafe: { copa: copaCards(6, .95, .95, 1.05, 1.5), tex: H.cafe },
     arbusto: { copa: copaCards(4, 1.4, 1, .9, 2), tex: H.follaje },
     pajonal: { copa: mergeGeometries(Array.from({ length: 5 }, (_, k) => new THREE.ConeGeometry(.09, 1.4, 3).translate(0, .6, 0).rotateZ((k % 3 - 1) * .25).rotateY(k * 1.3).translate(Math.cos(k * 2) * .25, 0, Math.sin(k * 2) * .25))), color: paja },
@@ -67,9 +75,10 @@ function materialPlanta(tex, uFade, opts = {}) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec2 uFade; varying float vDistI; varying vec3 vWp;\n${GLSL_BAYER}\n${GLSL_NIEBLA_PARS}`)
       .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nif (bayer4(gl_FragCoord.xy) < smoothstep(uFade.x, uFade.y, vDistI)) discard;')
       .replace('#include <fog_fragment>', '#include <fog_fragment>\n' + GLSL_NIEBLA('vWp'));
+    if (m.normalMap) PARCHE(sh); // relieve de la corteza
     if (tex) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
   };
-  m.customProgramCacheKey = () => 'planta' + (tex ? 'h' : 't');
+  m.customProgramCacheKey = () => 'planta' + (tex ? 'h' : m.normalMap ? 'n' : 't');
   return m;
 }
 
@@ -78,7 +87,7 @@ function hornear(renderer, mod) {
   const esc = new THREE.Scene(), mats = [];
   esc.add(new THREE.AmbientLight(0xffffff, 1.6)); const d = new THREE.DirectionalLight(0xffffff, 1.2); d.position.set(.3, 1, 1); esc.add(d);
   const mc = mod.tex ? new THREE.MeshLambertMaterial({ map: mod.tex, alphaTest: .45, side: THREE.DoubleSide }) : mod.color.clone(); mats.push(mc);
-  esc.add(new THREE.Mesh(mod.copa, mc)); if (mod.tronco) { const mt = mod.mt.clone(); mats.push(mt); esc.add(new THREE.Mesh(mod.tronco, mt)); }
+  esc.add(new THREE.Mesh(mod.copa, mc)); if (mod.tronco) { const mt = mod.mt.clone(); mt.normalMap = null; mats.push(mt); esc.add(new THREE.Mesh(mod.tronco, mt)); }
   const box = new THREE.Box3().setFromObject(esc), w = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * .92, h = box.max.y;
   const cam = new THREE.OrthographicCamera(-w / 2, w / 2, h, 0, -50, 50); cam.position.set(0, 0, 10); cam.lookAt(0, 0, 0);
   const rt = new THREE.WebGLRenderTarget(256, 256, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
@@ -123,7 +132,7 @@ function materialBillboard(imp, uFade) {
 export function crearVegetacion(ctx) {
   const { escena, renderer, H, F, datos, nivel: nivel0, terrenoColor } = ctx;
   const bioma = crearBioma(datos);
-  const MOD = modelos(H, F);
+  const MOD = modelos(H, F, nivel0 === 'ultra' ? 2 : nivel0 === 'baja' ? 0 : 1, ctx.NR);
   let nivel = nivel0;
   const fadeMalla = {}, fadeBB = {}, LOD0 = {}, BB = {};
 
@@ -273,7 +282,7 @@ export function crearVegetacion(ctx) {
   }
   aplicarNivel();
   return {
-    bioma, modelos: MOD, materialPlanta, fadeMalla, BB, LOD0, dosel,
+    tAlt: pasto.U.uAlt.value, bioma, modelos: MOD, materialPlanta, fadeMalla, BB, LOD0, dosel,
     exclusiones(lista) { lista.slice(0, 64).forEach((e, i) => { pasto.EX[i].set(e.x, e.z, e.w, e.d); pasto.EXR[i].set(e.c, e.s); }); pasto.U.uExN.value = Math.min(64, lista.length); },
     setNivel(n) { nivel = n; aplicarNivel(); },
     update(cam, alturaSobreSuelo, t) {

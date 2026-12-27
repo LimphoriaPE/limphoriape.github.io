@@ -10,6 +10,7 @@ Se juega en https://limphoriape.github.io/juego/
 | `index.html`, `juego.css`, `estilo-bloques.css` | La página del juego y su apariencia (`estilo-bloques.css`: letra pixelada y botones de bloque) |
 | `juego.js` | El juego principal: mundo, jugador, avioneta, vehículos, pueblos, tiendas, mapa y HUD |
 | `core/` | Arranque de la app (instalar, actualizar), calidad gráfica y guardado de la partida |
+| `graficos/` | Cielo, nubes, materiales PBR, partículas, desenfoque y formas procedurales |
 | `mundo/` | Agua, biomas, caminos, vegetación, motos, camioneta y la economía de los pueblos |
 | `fauna/` | Peces y Socio, el tigrecito |
 | `multiplayer.js` | Jugar con amigos (salas por link) |
@@ -227,6 +228,25 @@ Se juega en https://limphoriape.github.io/juego/
 - **Al bajarlo** salta del hombro al suelo en arco y luego juega contigo.
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
+
+## Versión 4.29: gráficos nuevos
+
+Todo está en la carpeta `graficos/`, sin descargas nuevas ni servicios de pago, y se ajusta solo a la calidad del equipo (tabla `graf` de `core/calidad.js`).
+
+- **Geometría procedural** (`graficos/geometria.js`): árboles con raíces y ramas que se curvan, peñascos con piedras sueltas al pie, cabuyas (algunas con quiote) y troncos caídos en el monte. Son formas calculadas, sin modelos. Se siembran con un hash por celda de 48 m: no usan la semilla del mundo (casas, caminos y árboles siguen en su sitio). Con los peñascos se choca.
+- **Texturas PBR** (`graficos/pbr.js`): relieve, brillo y sombra de grietas para suelo, muros, techos, madera, corteza, piedra, camioneta, motos y avioneta. Los mapas se calculan al cargar a partir de las fotos de `texturas/`. Con lluvia el suelo se moja y brilla. En Baja se usan los materiales livianos de antes.
+- **Dispersión atmosférica** (`graficos/atmosfera.js`): el color del cielo sale de cómo el aire dispersa la luz (Rayleigh, Mie y ozono). El mismo aire tiñe los cerros lejanos y los atardeceres. Reemplaza a `Sky.js`.
+- **Nubes volumétricas** (`graficos/nubes.js`): nubes con cuerpo, sombra propia y borde de luz; se puede volar por dentro y proyectan sombra en el suelo. En Baja son nubes volumétricas ya calculadas al cargar (imágenes que cambian con el sol).
+- **Partículas en GPU** (`graficos/particulas.js`): polvo de llantas y pasos, salpicaduras, estelas de vapor, hojas, polen y luciérnagas. De 384 (Baja) a 9 216 (Ultra).
+- **Desenfoque de movimiento** (`graficos/movimiento.js`): según la velocidad de la cámara; tu personaje o vehículo se queda nítido. En Baja es un barrido leve hacia los bordes, solo a velocidad. Se apaga en **Ajustes → Desenfoque de movimiento**; empieza apagado si el equipo pide menos movimiento.
+
+| | Baja | Media | Alta | Ultra |
+|---|---|---|---|---|
+| Materiales PBR | no | sí | sí | sí |
+| Nubes | precalculadas | volumétricas | volumétricas | volumétricas |
+| Desenfoque | leve, a los bordes | 5 muestras | 8 | 12 |
+| Partículas sueltas | 384 | 1 024 | 4 096 | 9 216 |
+| Peñascos y cabuyas hasta | 90 m | 130 m | 200 m | 260 m |
 
 ## Versión 4.28: Tycoon de haciendas (fase 1)
 - **18 haciendas escondidas** en el campo (`mundo/tycoon.js`), con su propia semilla: no mueven el mundo y son iguales para todos.

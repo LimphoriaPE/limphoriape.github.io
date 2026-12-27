@@ -2,6 +2,7 @@
 // cinta de tierra o asfalto pegada al terreno, bordes que se funden con el pasto,
 // puentes donde el camino cruza un río y una máscara para que no crezca vegetación encima.
 import * as THREE from 'three';
+import { material as matPBR } from '../graficos/pbr.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const ANCHO = [6.5, 5.6, 4.6, 4.2, 3.4, 2.6]; // secondary, tertiary, unclassified, residential, service, track
@@ -49,7 +50,7 @@ export function mascaraCaminos(caminos, mitad, n) {
   return { d, n, cel, mitad };
 }
 
-export function crearCaminos({ escena, caminos, alturaMalla, aguaEn, tex, texMadera, texPiedra = null, paso = 4, mitad }) {
+export function crearCaminos({ escena, caminos, alturaMalla, aguaEn, tex, texMadera, texPiedra = null, normales: NN = {}, paso = 4, mitad }) {
   const TILE = 1500, tiles = new Map(), PUENTES = [], LINEAS = [];
   const tile = (x, z) => { const k = Math.floor((x + mitad) / TILE) + ',' + Math.floor((z + mitad) / TILE); let t = tiles.get(k); if (!t) tiles.set(k, t = { pos: [], uv: [], col: [], idx: [] }); return t; };
   const piezasPuente = { tabla: [], baranda: [], concreto: [], piedra: [] }, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), v = new THREE.Vector3();
@@ -143,7 +144,7 @@ export function crearCaminos({ escena, caminos, alturaMalla, aguaEn, tex, texMad
   });
 
   // material: textura de tierra con mezcla suave en los bordes; sin escribir profundidad en los bordes
-  const mat = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  const mat = matPBR({ map: tex, normalMap: NN.camino || null, vertexColors: true, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, { envMapIntensity: .3 });
   const grupo = new THREE.Group(); grupo.name = 'caminos';
   for (const T of tiles.values()) {
     if (!T.idx.length) continue;
@@ -152,7 +153,7 @@ export function crearCaminos({ escena, caminos, alturaMalla, aguaEn, tex, texMad
   }
   escena.add(grupo);
   // puentes
-  const matTabla = new THREE.MeshLambertMaterial({ map: texMadera, color: 0xb08a60 }), matBar = new THREE.MeshLambertMaterial({ map: texMadera, color: 0x8a6a48 }), matCon = new THREE.MeshLambertMaterial({ color: 0x9a9890 }), matPiedra = new THREE.MeshLambertMaterial({ map: texPiedra, color: texPiedra ? 0xd8d0c4 : 0x8d867a });
+  const matTabla = matPBR({ map: texMadera, normalMap: NN.madera || null, color: 0xb08a60 }), matBar = matPBR({ map: texMadera, normalMap: NN.madera || null, color: 0x8a6a48 }), matCon = new THREE.MeshLambertMaterial({ color: 0x9a9890 }), matPiedra = matPBR({ map: texPiedra, normalMap: NN.piedra || null, color: texPiedra ? 0xd8d0c4 : 0x8d867a });
   for (const [lista, m] of [[piezasPuente.tabla, matTabla], [piezasPuente.baranda, matBar], [piezasPuente.concreto, matCon], [piezasPuente.piedra, matPiedra]]) if (lista.length) { const malla = new THREE.Mesh(mergeGeometries(lista), m); malla.castShadow = malla.receiveShadow = true; escena.add(malla); lista.forEach(g => g.dispose()); }
 
   // altura del tablero si (x, z) está sobre un puente; si no, null
