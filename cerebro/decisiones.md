@@ -10,7 +10,7 @@ Agrega una línea nueva cada vez que el dueño decida algo importante.
 - Próximamente (con precio y nombre visibles): «Limphoria el Grinch» a 13,90 y una suscripción de 2 bolsas Black de 250 g al mes.
 - Nada de leche en textos ni descripciones.
 - Especificaciones como gráficos en blanco, negro y gris. «Proceso de preparación» corto: V60, filtrado.
-- Escena final: título «Café que conecta historias» (todo con el mismo estilo y tamaño), QR que se deslizan a la derecha con flechas, sin contornos; el QR del juego dice «Demo».
+- Escena final: título «Café que conecta historias» (todo con el mismo estilo y tamaño), QR que se deslizan a la derecha con flechas, sin contornos; el QR del juego dice «Explorar» (antes «Demo», 27 dic 2026).
 - Menú de arriba: Ritual, Notas, Explorar (se quitó «Lotes»).
 
 ## Juego «Vuelo de Origen»
