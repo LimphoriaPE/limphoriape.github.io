@@ -2,6 +2,7 @@
 // las luces ámbar encima, llantas todo terreno y una cabina hueca con interior (tablero, timón, asientos, consola)
 // para verla desde adentro en primera persona. Origen en el suelo entre los ejes; +z adelante; el chofer va a la izquierda (+x).
 import * as THREE from 'three';
+import { material as matPBR } from '../graficos/pbr.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const col = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v3 = new THREE.Vector3(), uno = new THREE.Vector3(1, 1, 1);
@@ -13,7 +14,7 @@ function pieza(geo, color, [x, y, z], [rx = 0, ry = 0, rz = 0] = []) {
 }
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), C = (r1, r2, h, s = 10) => new THREE.CylinderGeometry(r1, r2, h, s);
 const mats = {};
-const matV = () => mats.v ??= new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 90, specular: 0x6a7078 }); // negro brillante
+const matV = () => mats.v ??= matPBR({ vertexColors: true, flatShading: true, shininess: 90, specular: 0x6a7078 }, { roughness: .22, metalness: .35, envMapIntensity: 1.2 }, { simple: 'MeshPhongMaterial', borde: true }); // negro brillante
 const matInt = () => mats.i ??= new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, emissive: 0x15161a });
 const fundir = (partes, m = matV()) => { const g = mergeGeometries(partes); g.computeVertexNormals(); const me = new THREE.Mesh(g, m); me.castShadow = true; me.receiveShadow = true; return me; };
 // placa con texto (canvas)
@@ -106,7 +107,7 @@ export function crearRaptor() {
   const vidrios = new THREE.Mesh(mergeGeometries(vid), vidrio); vidrios.renderOrder = 3; cuerpo.add(vidrios);
   // luces: faros, ámbar sobre la parrilla y calaveras
   const faroM = mats.faro ??= new THREE.MeshBasicMaterial({ color: 0xf4f6ff }), ambM = mats.amb ??= new THREE.MeshBasicMaterial({ color: AMBAR }), rojoM = mats.rojo ??= new THREE.MeshBasicMaterial({ color: 0xb01818 });
-  const ledM = mats.led ??= new THREE.MeshBasicMaterial({ color: 0xffd9a0 }), carcasa = mats.car ??= new THREE.MeshPhongMaterial({ color: 0x0a0a0b, shininess: 120, specular: 0x888888 });
+  const ledM = mats.led ??= new THREE.MeshBasicMaterial({ color: 0xffd9a0 }), carcasa = mats.car ??= matPBR({ color: 0x0a0a0b, shininess: 120, specular: 0x888888 }, { roughness: .12, metalness: .4, envMapIntensity: 1.3 }, { simple: 'MeshPhongMaterial' });
   for (const s of [-1, 1]) {
     const caja = new THREE.Mesh(B(.5, .24, .06), carcasa); caja.position.set(s * .84, 1.68, 3.15); cuerpo.add(caja);
     const f = new THREE.Mesh(B(.26, .1, .04), faroM); f.position.set(s * .8, 1.68, 3.18); cuerpo.add(f);
