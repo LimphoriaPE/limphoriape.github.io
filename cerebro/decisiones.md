@@ -48,4 +48,5 @@ Agrega una línea nueva cada vez que el dueño decida algo importante.
 - Juego: el dueño pidió malla esculpida, esqueleto, ruido procedural, oclusión ambiental, sombras suaves, contorno de tinta, reflejo plano y luz de borde; van en la 4.29. El contorno de tinta viene en «Suave» por defecto y se cambia en Ajustes (26 dic 2026).
 - Juego: el dueño pidió «Agrega física al juego»; se usa Jolt Physics (gratis, MIT) solo para objetos sueltos, sin cambiar el manejo ni el vuelo. Va en la 4.31 y se publica cuando él lo diga (27 dic 2026).
 - Juego: el dueño pidió que las haciendas esparcidas fuera de los caseríos queden «igual a mi casa»; las 18 usan la casona de la finca, por fuera y por dentro. Va en la 4.33 y se publica cuando él lo diga (27 dic 2026).
-- Juego: el dueño pidió que el balcón esté «alrededor de toda la casa»; vale para la casona de la finca y las 18 haciendas. Va en la 4.34 (27 dic 2026).
+- Juego: el dueño pidió «mapeo tonal»; se cambió la curva de color por una más natural (AgX) con brillo que se acomoda solo, en todas las calidades. Va en la 4.34 (27 dic 2026).
+- Juego: el dueño pidió que el balcón esté «alrededor de toda la casa»; vale para la casona de la finca y las 18 haciendas. Va en la 4.35 (27 dic 2026).

@@ -7,7 +7,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { PaseTono } from './graficos/tono.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { crearPBR, MOJADO } from './graficos/pbr.js';
@@ -254,7 +254,7 @@ const enPista = (x, z) => { const dx = x - PISTA.x, dz = z - PISTA.z, c = Math.c
 const renderer = new THREE.WebGLRenderer({ canvas: $('#lienzo'), antialias: false, powerPreference: 'high-performance' });
 let ratio = Math.min(devicePixelRatio, Q.pixelMax); renderer.setPixelRatio(ratio);
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .55;
+renderer.toneMapping = THREE.NoToneMapping; renderer.toneMappingExposure = .95; // la curva la pone graficos/tono.js al final
 renderer.shadowMap.enabled = NIVEL !== 'baja'; renderer.shadowMap.type = THREE.PCFSoftShadowMap; sombrasSuaves(NIVEL);
 const escena = new THREE.Scene();
 const camara = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .3, 16000);
@@ -267,7 +267,7 @@ const OPC_DESENFOQUE = () => { try { const v = localStorage.getItem('limphoria-d
 let POST = null;
 {
   const comp = new EffectComposer(renderer), render = new RenderPass(escena, camara);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .35, .6, .82), salida = new OutputPass();
+  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .35, .6, .82), tono = new PaseTono();
   const fxaa = new ShaderPass(FXAAShader); let smaa = null;
   const grado = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uSol: { value: new THREE.Vector2(-9, -9) }, uSolI: { value: 0 }, uAsp: { value: 1 }, uNoche: { value: 0 }, uTexel: { value: new THREE.Vector2(1 / innerWidth, 1 / innerHeight) }, uNitidez: { value: .25 }, uRayos: { value: 0 }, uVel: { value: 0 }, uFoco: { value: new THREE.Vector2(.5, .5) } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -281,14 +281,13 @@ let POST = null;
         // rayos de sol (Ultra): desenfoque radial de las zonas brillantes hacia el sol
         if (uRayos > .5 && uSolI > .01) { vec2 dv = (uSol - vUv) / 24.; vec2 q = vUv; float acc = 0., w = 1.; for (int i = 0; i < 24; i++) { q += dv; vec3 m = texture2D(tDiffuse, q).rgb; acc += smoothstep(.72, .95, dot(m, vec3(.33))) * w; w *= .94; } c += vec3(1., .86, .62) * acc * .035 * uSolI; }
         float l = dot(c, vec3(.2126,.7152,.0722));
-        c = mix(vec3(l), c, 1.22);                                   // más color
-        c = (c - .5) * 1.07 + .5;                                    // contraste
-        c = mix(c, c * vec3(.9, .97, 1.08), (1. - l) * .35);          // sombras frías
-        c = mix(c, c * vec3(1.08, 1.01, .88), l * .35);               // luces cálidas
+        c = mix(c, c * vec3(.9, .97, 1.08), (1. - l) * .18);          // sombras apenas frías (el color y el contraste ya los pone el mapeo tonal)
+        c = mix(c, c * vec3(1.08, 1.01, .88), l * .22);               // luces apenas cálidas
         vec2 d = (vUv - uSol) * vec2(uAsp, 1.); float r = length(d);
         c += vec3(1., .82, .55) * (pow(max(0., 1. - r * 1.2), 5.) * .45 + pow(max(0., 1. - r * 4.), 3.) * .35) * uSolI; // destello del sol
-        c = mix(c, c * vec3(.75, .82, 1.1), uNoche * .35);
-        float v = smoothstep(1.05, .38, length((vUv - .5) * vec2(uAsp * .8, 1.))); c *= mix(.74, 1., v);
+        c = mix(c, c * vec3(.75, .82, 1.1), uNoche * .3);
+        float v = smoothstep(1.05, .38, length((vUv - .5) * vec2(uAsp * .8, 1.))); c *= mix(.86, 1., v);
+        c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; // sin franjas en cielos y noches
         gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }` });
   let ao = null, aoCargando = false;
   const mov = new PaseMovimiento(camara, null); const conAO = q => q.post.ao === true || (q.post.ao === 'pc' && !TACTIL);
@@ -301,7 +300,7 @@ let POST = null;
     comp.addPass(conAO(q) && ao ? ao : render);
     if (usa) { mov.muestras = OPC_DESENFOQUE() ? q.graf.desenfoque : 0; comp.addPass(mov); } // nubes volumétricas y desenfoque de movimiento
     if (q.post.bloom) comp.addPass(bloom);
-    comp.addPass(salida);
+    tono.cada = NIVEL === 'baja' ? 4 : 3; comp.addPass(tono); // de luz real a colores de pantalla
     if (q.post.aa === 'smaa') { if (!smaa) smaa = new SMAAPass(innerWidth * ratio, innerHeight * ratio); comp.addPass(smaa); } else comp.addPass(fxaa);
     comp.addPass(grado); grado.uniforms.uRayos.value = q.post.rayos ? 1 : 0; grado.uniforms.uNitidez.value = q.post.aa === 'fxaa' ? .35 : .22;
     tamPost();
@@ -310,7 +309,7 @@ let POST = null;
     }
   }
   function tamPost() { const w = innerWidth * renderer.getPixelRatio(), h = innerHeight * renderer.getPixelRatio(); comp.setPixelRatio(renderer.getPixelRatio()); comp.setSize(innerWidth, innerHeight); fxaa.material.uniforms.resolution.value.set(1 / w, 1 / h); smaa?.setSize(w, h); grado.uniforms.uTexel.value.set(1 / w, 1 / h); }
-  POST = { comp, bloom, grado, armar, tamPost, mov };
+  POST = { comp, bloom, grado, tono, armar, tamPost, mov };
   addEventListener('resize', tamPost);
 }
 // cielo y perspectiva aérea con dispersión atmosférica (graficos/atmosfera.js)
@@ -2528,7 +2527,7 @@ function cielos() {
   marNubes.malla.material.uniforms.uOpac.value = Math.max(.5, clamp(1 - (E.hora - 8) / 2.5, 0, 1) + clamp((E.hora - 18.5) / 2, 0, .6)); // el mar de nubes nunca se va del todo
   for (const l of LUCES) l.material.color.setHex(dia < .35 ? 0xffc46a : 0x332a10); HALO.U.uNoche.value = clamp((.45 - dia) / .3, 0, 1);
   for (const m of LUZ_CASA) m.emissive?.setHex(dia < .4 ? (m.transparent ? 0x6a4a1c : 0xffc46a) : 0x000000);
-  if (POST) { POST.bloom.strength = lerp(.55, .32, dia); POST.grado.uniforms.uNoche.value = 1 - dia; }
+  if (POST) { POST.bloom.strength = lerp(.55, .32, dia); POST.grado.uniforms.uNoche.value = POST.tono.noche = 1 - dia; }
   { const c = CLIMA.ahora;
     sol.intensity *= 1 - c.nub * .75 - c.rayos * .12; hemi.intensity *= 1 - c.nub * .25; renderer.toneMappingExposure *= 1 - c.lluvia * .18 - c.rayos * .2; CLIMA.expBase = renderer.toneMappingExposure;
     NIEBLA.uNbF.value = .55 + c.niebla * .45; NIEBLA.uNbEsc.value = 420 + c.niebla * 500;
@@ -3036,7 +3035,7 @@ function cuadro(ahora) {
   if (PART) { if (jugando && !panelAbierto()) emitirParticulas(dt); const h = cp.y - altura(cp.x, cp.z); PART.ver(h < 40 && !AGUA_EST.bajo && !CASA_ACTUAL);
     PART.paso(panelAbierto() ? 0 : dt, tiempo, cp, renderer.domElement.height, camara.fov, clamp((BIOMA.bosque(cp.x, cp.z) - .1) * 2.5, .15, 1)); }
   { // desenfoque de movimiento: quién va contigo (se ve nítido) y, en Baja, qué tan rápido avanzas
-    const m = POST.mov, v = vehiculoActual(); m.dt = dt; m.tiempo = tiempo; m.densidad = escena.fog.density; m.objeto = v; 
+    const m = POST.mov, v = vehiculoActual(); m.dt = POST.tono.dt = dt; m.tiempo = tiempo; m.densidad = escena.fog.density; m.objeto = v; 
     const vel = velCam.subVectors(cp, antCam).divideScalar(Math.max(dt, 1e-3)); antCam.copy(cp); const r = vel.length(), g = POST.grado.uniforms;
     if (Q.graf.desenfoque || r > 400 || !OPC_DESENFOQUE_ON) g.uVel.value = 0; else { g.uVel.value = lerp(g.uVel.value, clamp((r - 7) / 45, 0, 1), .15); if (r > 1) { const f = tmp.copy(cp).addScaledVector(vel, 100 / r).project(camara); if (f.z < 1) g.uFoco.value.set(clamp(f.x * .5 + .5, 0, 1), clamp(f.y * .5 + .5, 0, 1)); else g.uVel.value = 0; } }
   }
