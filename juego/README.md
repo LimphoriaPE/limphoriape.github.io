@@ -229,6 +229,11 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.29.2: tiendas corregidas
+
+- Las tiendas y comerciantes respetan lo que puedes cargar: si no entra, el botón lo dice.
+- Lo comprado en el pueblo y revendido ahí mismo se paga al 90 % de lo que costó (`compradoAqui`, `pagoTienda`), aunque hayas regateado o pasado por un trueque. Tu propio café y lo que traes de otros lados se pagan como siempre; en los mercados de otros pueblos no cambia nada.
+
 ## Versión 4.29.1: trueque corregido
 
 - Arrieros y comerciantes viajeros cambiaban 1 por 2 sin mirar el valor (2 paquetes de velas daban 4 kg de café). Ahora el trato se calcula por el precio de cada bien (`tratoParejo`): recibes entre el 80 % y el 100 % de lo que das.
