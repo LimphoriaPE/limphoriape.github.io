@@ -1177,15 +1177,19 @@ let PISCINA = null; const MOTOS_FINCA = [];
     const X1 = 12.2, CX = 9.5, ZB = -6, ZF = 4.6, ZV = 7.6, H1 = 3.4, P2 = 3.7, H2 = 3.1, ALERO = P2 + H2, T = .25, TI = .15;
     const HX0 = 2.15, HX1 = 3.45, HZ0 = -5.7, HZ1 = .9; // hueco de la escalera
     const W = (lx, lz) => aMundo(pc.x, pc.z, rot, lx, lz);
+    // plano de la casa (medidas desde el piso): con él se levanta la misma casona en las haciendas (mundo/haciendas3d.js)
+    const PLANO = FINCA.plano = { g: null, cols: [], suelos: [], propias: new Set(), muebles: 0, X1, CX, ZB, ZF, ZV, H1, H2, P2 }; let anotar = true;
     const esq = []; for (const lx of [-X1, 0, X1]) for (const lz of [ZB, (ZB + ZV) / 2, ZV]) esq.push(altura(...W(lx, lz)));
     const piso = Math.max(...esq) + .15, bajo = Math.min(...esq) - .4, g = new THREE.Group();
     const M = (o, lx, y, lz, ry = 0) => { o.position.set(lx, y, lz); o.rotation.y = ry; g.add(o); return o; };
     const crema = 0xf4ecdc, oscura = 0x4a2e1c;
     // colisiones con altura: así lo de arriba no estorba abajo y al revés
     const yr = n => n ? [piso + P2 - .6, piso + ALERO] : [bajo - 1.5, piso + H1 - .3];
-    const col = (lx, lz, w, d, n, { m = .3, casa = false, top } = {}) => { const [wx, wz] = W(lx, lz), [y0, y1] = yr(n); COLISION.push({ x: wx, z: wz, w: w / 2 + m, d: d / 2 + m, c: cR, s: sR, m, y0, y1, ...(casa ? { casa: true, top } : {}) }); };
+    const col = (lx, lz, w, d, n, { m = .3, casa = false, top } = {}) => { const [wx, wz] = W(lx, lz), [y0, y1] = yr(n); COLISION.push({ x: wx, z: wz, w: w / 2 + m, d: d / 2 + m, c: cR, s: sR, m, y0, y1, ...(casa ? { casa: true, top } : {}) });
+      PLANO.cols.push({ lx, lz, w: w / 2 + m, d: d / 2 + m, m, n, ...(casa ? { top: top - piso } : {}) }); };
     const mueble = (o, lx, lz, mw, md, n = 0, ry = 0, y = 0) => { M(o, lx, (n ? P2 : 0) + y, lz, ry); if (mw) col(lx, lz, ry % Math.PI ? md : mw, ry % Math.PI ? mw : md, n, { m: .18 }); return o; };
-    const suelo = (x0, x1, z0, z1, y0, y1 = y0) => { const [wx, wz] = W((x0 + x1) / 2, (z0 + z1) / 2); SUELOS.push({ x: wx, z: wz, c: cR, s: sR, w: (x1 - x0) / 2, d: (z1 - z0) / 2, y0, y1, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 1 }); };
+    const suelo = (x0, x1, z0, z1, y0, y1 = y0) => { const [wx, wz] = W((x0 + x1) / 2, (z0 + z1) / 2); SUELOS.push({ x: wx, z: wz, c: cR, s: sR, w: (x1 - x0) / 2, d: (z1 - z0) / 2, y0, y1, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 1 });
+      if (anotar) PLANO.suelos.push([x0, x1, z0, z1, y0 - piso, y1 - piso]); };
     // texturas propias (sin azar)
     const estuco = lienzo(128, 128, (c, w, h) => { c.fillStyle = '#f6f1e8'; c.fillRect(0, 0, w, h); for (let i = 0; i < 400; i++) { const x = (i * 37) % w, y = (i * 61 + (i >> 3) * 17) % h; c.fillStyle = `rgba(150,130,100,${.03 + (i % 5) * .012})`; c.fillRect(x, y, 2 + i % 4, 1 + i % 2); } });
     const baldosa = lienzo(128, 128, (c, w, h) => { for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 32) { const k = ((x * 7 + y * 13) / 32) % 5; c.fillStyle = `rgb(${176 + k * 6},${96 + k * 4},${58 + k * 3})`; c.fillRect(x, y, 32, 32); c.fillStyle = 'rgba(80,40,20,.55)'; c.fillRect(x, y, 32, 2); c.fillRect(x, y, 2, 32); } });
@@ -1221,7 +1225,7 @@ let PISCINA = null; const MOTOS_FINCA = [];
       pieza(b, a1, 0, h); solido(bs, a1);
     };
     // ── estructura
-    M(cajaT(2 * X1 + .1, piso - bajo, ZV - ZB + .1, F.piedra, 0xb8b0a0, 2), 0, -(piso - bajo) / 2, (ZB + ZV) / 2); // base de piedra
+    PLANO.propias.add(M(cajaT(2 * X1 + .1, piso - bajo, ZV - ZB + .1, F.piedra, 0xb8b0a0, 2), 0, -(piso - bajo) / 2, (ZB + ZV) / 2)); // base de piedra
     M(cajaT(2 * CX - .3, .06, ZF - ZB - .3, baldosa, 0xffffff, 1.6), 0, .03, (ZB + ZF) / 2);                         // piso de baldosa
     for (const [x0, x1, z0, z1] of [[-X1, X1, ZF, ZV], [-X1, -CX, ZB, ZF], [CX, X1, ZB, ZF]]) M(cajaT(x1 - x0, .06, z1 - z0, TX.empedrado, 0xe0d4c0, 1.4), (x0 + x1) / 2, .03, (z0 + z1) / 2); // corredor de piedra
     suelo(-X1, X1, ZB, ZV, piso);
@@ -1231,7 +1235,7 @@ let PISCINA = null; const MOTOS_FINCA = [];
     M(cajaT(2 * X1 + .2, .3, .2, TX.madera, 0x8a5a36, 1), 0, H1 + .1, ZV); for (const sx of [-1, 1]) M(cajaT(.2, .3, ZV - ZB, TX.madera, 0x8a5a36, 1), sx * X1, H1 + .1, (ZB + ZV) / 2); // viga de borde
     // pilares: de piedra abajo y de madera arriba (mismo lugar, una sola colisión)
     const pilares = []; for (let k = 0; k <= 9; k++) pilares.push([-X1 + .25 + k * (2 * X1 - .5) / 9, ZV - .25]); // sin pilar al medio: ahí llegan las gradas for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) pilares.push([sx * (X1 - .25), ZB + .25 + k * (ZV - ZB - .5) / 4]);
-    for (const [lx, lz] of pilares) { M(cajaT(.45, H1, .45, F.piedra, 0xd8d0c0, 1.2), lx, H1 / 2, lz); M(cajaT(.24, H2, .24, TX.madera, 0x6a4024, 1), lx, P2 + H2 / 2, lz); const [wx, wz] = W(lx, lz); solidoM(wx, wz, .45, .45, rot, .12); }
+    for (const [lx, lz] of pilares) { M(cajaT(.45, H1, .45, F.piedra, 0xd8d0c0, 1.2), lx, H1 / 2, lz); M(cajaT(.24, H2, .24, TX.madera, 0x6a4024, 1), lx, P2 + H2 / 2, lz); const [wx, wz] = W(lx, lz); solidoM(wx, wz, .45, .45, rot, .12); PLANO.cols.push({ lx, lz, w: .45 / 2 + .12, d: .45 / 2 + .12 }); }
     // baranda del balcón: pasamanos y balaustres oscuros
     { const geos = [], tramo = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / .24), ang = Math.atan2(x1 - x0, z1 - z0);
         for (let k = 1; k < n; k++) { const t = k / n; geos.push(new THREE.BoxGeometry(.05, .85, .05).translate(x0 + (x1 - x0) * t, P2 + .45, z0 + (z1 - z0) * t)); }
@@ -1268,12 +1272,13 @@ let PISCINA = null; const MOTOS_FINCA = [];
       for (const [lx, lz, ry] of [[-1.3, -1.2 + md / 2 + .03, 0], [1.3, -1.2 + md / 2 + .03, 0], [-1.3, -1.2 - md / 2 - .03, 0], [1.3, -1.2 - md / 2 - .03, 0], [mw / 2 + .03, -1.2, Math.PI / 2], [-mw / 2 - .03, -1.2, Math.PI / 2]]) M(ventana(), lx, y0 + mh - 1.05, lz, ry);
       M(techoHip(mw + 1.2, md + 1.2, 1.7), 0, y0 + mh, -1.2); }
     // gradas de piedra al frente, hasta el camino
-    const [px, pz] = W(0, ZV + .9), salto = piso - altura(px, pz); let largo = 0;
+    const [px, pz] = W(0, ZV + .9), salto = piso - altura(px, pz); let largo = 0; anotar = false; // las gradas dependen del terreno de cada casa
     if (salto > .2) { const n = Math.min(9, Math.ceil(salto / .2)); largo = n * .32;
-      for (let k = 0; k < n; k++) { const top = -(k + 1) * salto / (n + 1), hb = top + salto + .2; M(cajaT(4.2, hb, .32, F.piedra, 0xb8b0a0, 2), 0, top - hb / 2, ZV + .16 + k * .32); }
+      for (let k = 0; k < n; k++) { const top = -(k + 1) * salto / (n + 1), hb = top + salto + .2; PLANO.propias.add(M(cajaT(4.2, hb, .32, F.piedra, 0xb8b0a0, 2), 0, top - hb / 2, ZV + .16 + k * .32)); }
       suelo(-2.1, 2.1, ZV, ZV + largo + .05, piso, piso - salto + .05); }
 
     // ── muebles ─────────────────────────────
+    PLANO.muebles = g.children.length; PLANO.g = g;
     const mesa = (w, d, alto = .78, color = 0xd8b890) => { const b = new THREE.Group(), tb = cajaT(w, .07, d, madera, color, 1); tb.position.y = alto; b.add(tb); for (const [px2, pz2] of [[-w / 2 + .08, -d / 2 + .08], [w / 2 - .08, -d / 2 + .08], [-w / 2 + .08, d / 2 - .08], [w / 2 - .08, d / 2 - .08]]) { const p = caja(.07, alto, .07, 0x5a3a22); p.position.set(px2, alto / 2, pz2); b.add(p); } return b; };
     const sofa = (w, color) => { const b = new THREE.Group(), ba = caja(w, .42, .85, color); ba.position.y = .21; const re = caja(w, .5, .2, color); re.position.set(0, .62, -.33); b.add(ba, re); for (const sx of [-1, 1]) { const br = caja(.18, .55, .85, color); br.position.set(sx * (w / 2 - .09), .3, 0); b.add(br); } for (let k = 0; k < Math.round(w / .7); k++) { const co = caja(.55, .14, .6, 0xf2ece0); co.position.set(-w / 2 + .45 + k * .7, .49, .02); if (Math.abs(co.position.x) < w / 2 - .3) b.add(co); } return b; };
     const cama = (w, colcha) => { const b = new THREE.Group(), ma = cajaT(w, .4, 2.1, madera, 0xffffff, 1); ma.position.y = .2; const co = caja(w - .08, .2, 2, 0xf2efe8); co.position.y = .5; const fz = caja(w - .06, .06, 1.3, colcha); fz.position.set(0, .62, .35); const ca = cajaT(w, 1.2, .1, madera, 0xffffff, 1); ca.position.set(0, .6, -1.02); b.add(ma, co, fz, ca); for (const sx of (w > 1.4 ? [-1, 1] : [0])) { const al = caja(.55, .14, .35, 0xffffff); al.position.set(sx * w / 4, .67, -.75); b.add(al); } return b; };
@@ -3022,7 +3027,7 @@ function cuadro(ahora) {
   blobs.update(); if (!window.__sinDinamica) resolucionDinamica(dt);
   if ((tAcum2 += dt) > .5) { tAcum2 = 0; const cp2 = camara.position; // LOD por distancia (también fuera del juego, p. ej. en la pantalla de inicio)
     for (const o of LEJANOS) o.visible = o.getWorldPosition(tmp).distanceTo(cp2) < 350;
-    H3D?.lod(cp2); if (jugando) pasoTycoon();
+    H3D?.lod(cp2, J.pos); if (jugando) pasoTycoon();
     { const lim = BAJA ? 2600 : NIVEL === 'media' ? 3800 : 6000; for (const m of FUSIONADAS) m.visible = m.geometry.boundingSphere.center.distanceTo(cp2) - m.geometry.boundingSphere.radius < lim; }
     for (const g of PIELES) TINTA.agregar(g);
     for (const n of NPCS) { const d = n.o.position.distanceTo(cp2), full = d < 60; n.o.visible = d < 150; if (n.o.userData.full !== full) { n.o.userData.full = full; for (const c of n.o.children) if (c !== n.etiqueta) c.visible = c === n.o.userData.simple ? !full : full; } } for (const a of FAUNA) a.g.visible = a.g.position.distanceTo(cp2) < (a.alto < .6 ? 45 : a.alto < 1 ? 110 : 180); for (const b of AVES) b.g.visible = b.g.position.distanceTo(cp2) < 1800; nivelar(cp2, BAJA ? 13 : NIVEL === 'media' ? 24 : 40); TINTA.repasar(cp2); $('#fps').textContent = Math.round(fpsProm) + ' FPS · ' + Math.round(CAL.escala * 100) + '%'; if (!$('#ajustes').hidden) pintarAjustes(); }
@@ -3062,7 +3067,7 @@ addEventListener('pagehide', guardarAhora); addEventListener('limphoria:guardar'
 requestAnimationFrame(cuadro);
 await texturasListas; PBR.hornear();
 // haciendas en 3D antes de la vegetación (así no crece pasto ni monte dentro de la casona); los animales con semilla guardada y restaurada
-try { H3D = crearHaciendas3d({ THREE, escena, TY, altura, marcarMascara, solido, lejos: BAJA ? 600 : 900, crearAnimal: t => { const s0 = semilla, n0 = animalN; try { return animal(t).g; } finally { semilla = s0; animalN = n0; } } }); } catch (e) { console.warn('haciendas 3D', e); }
+try { H3D = crearHaciendas3d({ THREE, escena, TY, altura, marcarMascara, plano: FINCA.plano, cajaT, piedra: F.piedra, PBR, luces: LUZ_CASA, COLISION, SUELOS, CASAS, lejos: BAJA ? 600 : 900, detalle: BAJA ? 60 : 110, crearAnimal: t => { const s0 = semilla, n0 = animalN; try { return animal(t).g; } finally { semilla = s0; animalN = n0; } } }); } catch (e) { console.warn('haciendas 3D', e); }
 VEG = crearVegetacion({ escena, renderer, H, F, datos: DATOS_MUNDO, nivel: NIVEL, terrenoColor: TERRENO_COL, tabla: n => TABLA[n], NR });
 /* puestos de mercado: uno junto a la plaza de El Papayo y otro en cada caserío.
    Usan su propia semilla para no mover nada del mundo que ya existía (casas, árboles, animales). */
@@ -3145,6 +3150,7 @@ function fusionarEstaticos() {
   return piezas;
 }
 const FUSION = fusionarEstaticos();
+H3D?.cerca(J.pos); // si guardaste dentro de una hacienda, sus pisos ya están al abrir
 // gente montada: en burro (piernas abiertas), en moto (manos al manubrio) o en la cabina de un camión (manos al timón)
 function poseSentado(o, modo) {
   const [a, b] = o.userData.piernas, [c, d] = o.userData.brazos;

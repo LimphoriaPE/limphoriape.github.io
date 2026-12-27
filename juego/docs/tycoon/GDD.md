@@ -66,7 +66,7 @@ El mapa real llega solo a 2 772 m, así que la jalca es la franja más alta y no
 ## Arte
 - Casona de adobe con zócalo de piedra que absorbe la pendiente, corredor, techo de teja y tendal sobre pirca.
 - Cultivo según el tipo: cafetos con guabas de sombra, caña con trapiche, naranjos, surcos de papa o corral con animales.
-- Letrero de color: gris abandonada (sin techo), rojo en venta, marrón con dueño, verde tuya.
+- Letrero de color: gris abandonada, rojo en venta, marrón con dueño, verde tuya.
 - 3 piezas por hacienda; se ocultan a más de 900 m (600 m en Baja).
 
 ## Fases siguientes
