@@ -50,3 +50,4 @@ Agrega una línea nueva cada vez que el dueño decida algo importante.
 - Juego: el dueño pidió que las haciendas esparcidas fuera de los caseríos queden «igual a mi casa»; las 18 usan la casona de la finca, por fuera y por dentro. Va en la 4.33 y se publica cuando él lo diga (27 dic 2026).
 - Juego: el dueño pidió «mapeo tonal»; se cambió la curva de color por una más natural (AgX) con brillo que se acomoda solo, en todas las calidades. Va en la 4.34 (27 dic 2026).
 - Juego: el dueño pidió que el balcón esté «alrededor de toda la casa»; vale para la casona de la finca y las 18 haciendas. Va en la 4.35 (27 dic 2026).
+- Juego: el dueño mandó una foto y pidió «Pon ese estilo de avioneta en mi juego»; la avioneta pasa a ser roja, de ala baja y larga con franjas claras, ruedas fijas y rueda de cola (reemplaza a la blanca). Va en la 4.36 y pidió publicarla apenas esté hecha (27 dic 2026).

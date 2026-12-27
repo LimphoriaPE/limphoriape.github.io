@@ -109,11 +109,11 @@ export function crearNubes({ renderer, FINCA, dom, puntos, off, texNiebla }) {
       float D = pD / pW; vec3 at = atPasoN(fogDensity, rd, D); L = L * at + atLuz(rd) * (1. - at) * (1. - ex); // el aire también tapa las nubes lejanas
       float lejos = smoothstep(13000., 8500., D); col = vec4(L * lejos, mix(1., ex, lejos));
     }`.replace('atPasoN(', 'atPaso(').replace(/cameraPosition/g, 'uCam');
-  const UT = { tAct: { value: null }, tHis: { value: null }, uPrev: { value: new THREE.Matrix4() }, uCamW: U.uCamW, uCam: U.uCam, uTan: U.uTan, uMez: { value: 0 }, uTx: { value: new THREE.Vector2() }, uAltN: { value: 0 } };
+  const UT = { tProf: U.tProf, uNF: U.uNF, tAct: { value: null }, tHis: { value: null }, uPrev: { value: new THREE.Matrix4() }, uCamW: U.uCamW, uCam: U.uCam, uTan: U.uTan, uMez: { value: 0 }, uTx: { value: new THREE.Vector2() }, uAltN: { value: 0 } };
   const escT = cuadroCompleto(new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: UT, depthTest: false, depthWrite: false, vertexShader: VERT.replace('varying', 'out'),
-    fragmentShader: `precision highp float; in vec2 vUv; out vec4 col; uniform sampler2D tAct, tHis; uniform mat4 uPrev, uCamW; uniform vec3 uCam; uniform vec2 uTan, uTx; uniform float uMez, uAltN;
-      void main(){ vec4 c = texture(tAct, vUv), mn = c, mx = c, s = c;
-        s *= 4.; for (int i = 0; i < 8; i++) { int k = i < 4 ? i : i + 1; vec2 o = vec2(k % 3 - 1, k / 3 - 1); vec4 q = texture(tAct, vUv + o * uTx); mn = min(mn, q); mx = max(mx, q); s += q * (o.x * o.y == 0. ? 2. : 1.); } s /= 16.; // campana 3×3
+    fragmentShader: `precision highp float; in vec2 vUv; out vec4 col; uniform sampler2D tAct, tHis, tProf; uniform vec2 uNF; float lin(vec2 u){ return uNF.x * uNF.y / (uNF.y - texture(tProf, u).r * (uNF.y - uNF.x)); } uniform mat4 uPrev, uCamW; uniform vec3 uCam; uniform vec2 uTan, uTx; uniform float uMez, uAltN;
+      void main(){ vec4 c = texture(tAct, vUv), mn = c, mx = c, s = c; float z0 = lin(vUv), sw = 4.; // lo que está cerca (tu avioneta) no se mezcla con la nube de atrás
+        s *= 4.; for (int i = 0; i < 8; i++) { int k = i < 4 ? i : i + 1; vec2 o = vec2(k % 3 - 1, k / 3 - 1); if (z0 < 80. && abs(lin(vUv + o * uTx) - z0) > .3 * z0) continue; vec4 q = texture(tAct, vUv + o * uTx); float k2 = o.x * o.y == 0. ? 2. : 1.; mn = min(mn, q); mx = max(mx, q); s += q * k2; sw += k2; } s /= sw; // campana 3×3
         vec3 v = vec3((vUv * 2. - 1.) * uTan, -1.), rd = normalize(mat3(uCamW) * v); float D = clamp(abs(uAltN - uCam.y) / max(abs(rd.y), .02), 500., 9000.);
         vec4 p = uPrev * vec4(uCam + rd * D, 1.); vec2 u = p.xy / p.w * .5 + .5; bool ok = p.w > 0. && all(greaterThan(u, vec2(0.))) && all(lessThan(u, vec2(1.)));
         vec4 h = clamp(texture(tHis, u), mn - .02, mx + .02); col = mix(mix(c, s, .85), h, ok ? uMez : 0.); }` }));
