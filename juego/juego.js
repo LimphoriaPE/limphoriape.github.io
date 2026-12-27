@@ -1173,12 +1173,12 @@ let PISCINA = null; const MOTOS_FINCA = [];
   const TECHO = {};
   const casona = (() => {
     const pc = P(0, 20), rot = rotF, cR = Math.cos(rot), sR = Math.sin(rot);
-    const X1 = 12.2, CX = 9.5, ZB = -6, ZF = 4.6, ZV = 7.6, H1 = 3.4, P2 = 3.7, H2 = 3.1, ALERO = P2 + H2, T = .25, TI = .15;
-    const HX0 = 2.15, HX1 = 3.45, HZ0 = -5.7, HZ1 = .9; // hueco de la escalera
+    const X1 = 12.2, CX = 9.5, ZB = -6, ZF = 4.6, ZV = 7.6, ZA = ZB - 2.7, H1 = 3.4, P2 = 3.7, H2 = 3.1, ALERO = P2 + H2, T = .25, TI = .15;
+    const HX0 = 2.15, HX1 = 3.45, HZ0 = -5.7, HZ1 = .9; // hueco de la escalera · ZB y ZF: paredes de atrás y de adelante · ZA y ZV: borde del balcón, que da toda la vuelta
     const W = (lx, lz) => aMundo(pc.x, pc.z, rot, lx, lz);
     // plano de la casa (medidas desde el piso): con él se levanta la misma casona en las haciendas (mundo/haciendas3d.js)
-    const PLANO = FINCA.plano = { g: null, cols: [], suelos: [], propias: new Set(), muebles: 0, X1, CX, ZB, ZF, ZV, H1, H2, P2 }; let anotar = true;
-    const esq = []; for (const lx of [-X1, 0, X1]) for (const lz of [ZB, (ZB + ZV) / 2, ZV]) esq.push(altura(...W(lx, lz)));
+    const PLANO = FINCA.plano = { g: null, cols: [], suelos: [], propias: new Set(), muebles: 0, X1, CX, ZA, ZB, ZF, ZV, H1, H2, P2 }; let anotar = true;
+    const esq = []; for (const lx of [-X1, 0, X1]) for (const lz of [ZA, (ZA + ZV) / 2, ZV]) esq.push(altura(...W(lx, lz)));
     const piso = Math.max(...esq) + .15, bajo = Math.min(...esq) - .4, g = new THREE.Group();
     const M = (o, lx, y, lz, ry = 0) => { o.position.set(lx, y, lz); o.rotation.y = ry; g.add(o); return o; };
     const crema = 0xf4ecdc, oscura = 0x4a2e1c;
@@ -1224,23 +1224,25 @@ let PISCINA = null; const MOTOS_FINCA = [];
       pieza(b, a1, 0, h); solido(bs, a1);
     };
     // ── estructura
-    PLANO.propias.add(M(cajaT(2 * X1 + .1, piso - bajo, ZV - ZB + .1, F.piedra, 0xb8b0a0, 2), 0, -(piso - bajo) / 2, (ZB + ZV) / 2)); // base de piedra
+    PLANO.propias.add(M(cajaT(2 * X1 + .1, piso - bajo, ZV - ZA + .1, F.piedra, 0xb8b0a0, 2), 0, -(piso - bajo) / 2, (ZA + ZV) / 2)); // base de piedra
     M(cajaT(2 * CX - .3, .06, ZF - ZB - .3, baldosa, 0xffffff, 1.6), 0, .03, (ZB + ZF) / 2);                         // piso de baldosa
-    for (const [x0, x1, z0, z1] of [[-X1, X1, ZF, ZV], [-X1, -CX, ZB, ZF], [CX, X1, ZB, ZF]]) M(cajaT(x1 - x0, .06, z1 - z0, TX.empedrado, 0xe0d4c0, 1.4), (x0 + x1) / 2, .03, (z0 + z1) / 2); // corredor de piedra
-    suelo(-X1, X1, ZB, ZV, piso);
+    for (const [x0, x1, z0, z1] of [[-X1, X1, ZF, ZV], [-X1, X1, ZA, ZB], [-X1, -CX, ZB, ZF], [CX, X1, ZB, ZF]]) M(cajaT(x1 - x0, .06, z1 - z0, TX.empedrado, 0xe0d4c0, 1.4), (x0 + x1) / 2, .03, (z0 + z1) / 2); // corredor de piedra
+    suelo(-X1, X1, ZA, ZV, piso);
     // losa del segundo piso (también es el balcón que rodea la casa) con el hueco de la escalera
-    const losas = [[-X1, HX0, ZB, ZV], [HX1, X1, ZB, ZV], [HX0, HX1, HZ1, ZV], [HX0, HX1, ZB, HZ0]];
+    const losas = [[-X1, HX0, ZA, ZV], [HX1, X1, ZA, ZV], [HX0, HX1, HZ1, ZV], [HX0, HX1, ZA, HZ0]];
     for (const [x0, x1, z0, z1] of losas) { M(cajaT(x1 - x0, P2 - H1, z1 - z0, F.deck, 0xffffff, 2), (x0 + x1) / 2, (H1 + P2) / 2, (z0 + z1) / 2); suelo(x0, x1, z0, z1, piso + P2); }
-    M(cajaT(2 * X1 + .2, .3, .2, TX.madera, 0x8a5a36, 1), 0, H1 + .1, ZV); for (const sx of [-1, 1]) M(cajaT(.2, .3, ZV - ZB, TX.madera, 0x8a5a36, 1), sx * X1, H1 + .1, (ZB + ZV) / 2); // viga de borde
+    for (const lz of [ZA, ZV]) M(cajaT(2 * X1 + .2, .3, .2, TX.madera, 0x8a5a36, 1), 0, H1 + .1, lz); for (const sx of [-1, 1]) M(cajaT(.2, .3, ZV - ZA, TX.madera, 0x8a5a36, 1), sx * X1, H1 + .1, (ZA + ZV) / 2); // viga de borde
     // pilares: de piedra abajo y de madera arriba (mismo lugar, una sola colisión)
-    const pilares = []; for (let k = 0; k <= 9; k++) pilares.push([-X1 + .25 + k * (2 * X1 - .5) / 9, ZV - .25]); // sin pilar al medio: ahí llegan las gradas for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) pilares.push([sx * (X1 - .25), ZB + .25 + k * (ZV - ZB - .5) / 4]);
+    const pilares = [], ladoP = k => ZA + .25 + k * (ZV - ZA - .5) / 6; // sin pilar al medio: ahí llegan las gradas
+    for (const lz of [ZV - .25, ZA + .25]) for (let k = 0; k <= 9; k++) pilares.push([-X1 + .25 + k * (2 * X1 - .5) / 9, lz]);
+    for (const sx of [-1, 1]) for (let k = 1; k < 6; k++) pilares.push([sx * (X1 - .25), ladoP(k)]);
     for (const [lx, lz] of pilares) { M(cajaT(.45, H1, .45, F.piedra, 0xd8d0c0, 1.2), lx, H1 / 2, lz); M(cajaT(.24, H2, .24, TX.madera, 0x6a4024, 1), lx, P2 + H2 / 2, lz); const [wx, wz] = W(lx, lz); solidoM(wx, wz, .45, .45, rot, .12); PLANO.cols.push({ lx, lz, w: .45 / 2 + .12, d: .45 / 2 + .12 }); }
     // baranda del balcón: pasamanos y balaustres oscuros
     { const geos = [], tramo = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / .24), ang = Math.atan2(x1 - x0, z1 - z0);
         for (let k = 1; k < n; k++) { const t = k / n; geos.push(new THREE.BoxGeometry(.05, .85, .05).translate(x0 + (x1 - x0) * t, P2 + .45, z0 + (z1 - z0) * t)); }
         for (const yy of [P2 + .08, P2 + .93]) geos.push(new THREE.BoxGeometry(.1, yy > P2 + .5 ? .09 : .06, L).rotateY(ang).translate((x0 + x1) / 2, yy, (z0 + z1) / 2));
         const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; col(mx, mz, Math.abs(x1 - x0) + .1, Math.abs(z1 - z0) + .1, 1, { m: .2 }); };
-      tramo(-X1 + .12, ZV - .12, X1 - .12, ZV - .12); for (const sx of [-1, 1]) { tramo(sx * (X1 - .12), ZB + .12, sx * (X1 - .12), ZV - .12); tramo(sx * CX, ZB + .12, sx * (X1 - .12), ZB + .12); }
+      for (const lz of [ZV - .12, ZA + .12]) tramo(-X1 + .12, lz, X1 - .12, lz); for (const sx of [-1, 1]) tramo(sx * (X1 - .12), ZA + .12, sx * (X1 - .12), ZV - .12);
       tramo(HX0 - .06, HZ0 + 1.6, HX0 - .06, HZ1 + .06); tramo(HX0 - .06, HZ1 + .06, HX1 + .1, HZ1 + .06); // alrededor del hueco de la escalera
       M(new THREE.Mesh(mergeGeometries(geos), mat(oscura)), 0, 0, 0); }
     // ── primer piso: paredes (cocina-comedor | sala | oficina del café y baño)
@@ -1266,7 +1268,7 @@ let PISCINA = null; const MOTOS_FINCA = [];
     { const n = 18, run = (HZ1 - HZ0) / n; for (let k = 0; k < n; k++) { const hT = (k + 1) * P2 / n; M(cajaT(HX1 - HX0, hT, run + .01, TX.madera, 0xb07a4a, 1), (HX0 + HX1) / 2, hT / 2, HZ1 - (k + .5) * run); }
       suelo(HX0, HX1, HZ0, HZ1, piso + P2, piso + .05); col(HX0 - .05, (HZ0 + HZ1) / 2 - .8, .1, HZ1 - HZ0 - 1.6, 0, { m: .2 }); }
     // ── techo rojo, viga y mirador con su propio techo
-    M(techoHip(2 * X1 + 1.8, ZV - ZB + 1.8, 3.4), 0, ALERO, (ZB + ZV) / 2);
+    M(techoHip(2 * X1 + 1.8, ZV - ZA + 1.8, 3.4), 0, ALERO, (ZA + ZV) / 2);
     { const mw = 5.6, md = 4.6, y0 = ALERO + 1.2, mh = 3.2; M(cajaT(mw, mh, md, estuco, 0xffffff, 2.5), 0, y0 + mh / 2, -1.2);
       for (const [lx, lz, ry] of [[-1.3, -1.2 + md / 2 + .03, 0], [1.3, -1.2 + md / 2 + .03, 0], [-1.3, -1.2 - md / 2 - .03, 0], [1.3, -1.2 - md / 2 - .03, 0], [mw / 2 + .03, -1.2, Math.PI / 2], [-mw / 2 - .03, -1.2, Math.PI / 2]]) M(ventana(), lx, y0 + mh - 1.05, lz, ry);
       M(techoHip(mw + 1.2, md + 1.2, 1.7), 0, y0 + mh, -1.2); }
@@ -1319,7 +1321,7 @@ let PISCINA = null; const MOTOS_FINCA = [];
     for (const lx of [-8.7, -6.5, 5.5, 7.7]) mueble(mecedora(0), lx, ZF + .95, .7, .9); // pegadas a la pared: el corredor queda libre
     for (const lx of [-7.6, 6.6]) mueble(mesa(.6, .6, .5, 0x9a6a40), lx, ZF + .95, .6, .6);
     for (const lx of [-11.7, -4, 4, 11.7]) M(planta(), lx, 0, ZV - .55);
-    for (const sx of [-1, 1]) for (const lz of [-4.6, -.6]) M(planta(), sx * 11.7, 0, lz);
+    for (const sx of [-1, 1]) for (const k of [1.5, 2.5]) M(planta(), sx * 11.7, 0, ladoP(k));
     { const x0 = -X1 + .25 + (2 * X1 - .5) / 9, x1 = -X1 + .25 + 2 * (2 * X1 - .5) / 9; const ha = hamaca(x1 - x0 - .4); g.add(ha); ha.position.set((x0 + x1) / 2, 1.5, ZV - .25); }
     for (let k = 0; k < 3; k++) M(saco(), 9.8 + k * .6, 0, ZF + .45);
     // SALA ALTA: rincón de lectura, mesa de juego y librero
@@ -1349,11 +1351,11 @@ let PISCINA = null; const MOTOS_FINCA = [];
     for (const lx of [-9.8, -8.2, -2.6, 2.6, 8.2, 9.8]) mueble(mecedora(0), lx, ZF + .95, .7, .9, 1);
     for (const lx of [-9, 9]) mueble(mesa(.55, .55, .5, 0x9a6a40), lx, ZF + .95, .55, .55, 1);
     for (const lx of [-4.5, 4.5]) M(planta(.7), lx, P2, ZV - .6);
-    { const z0 = ZB + .25 + 1 * (ZV - ZB - .5) / 4, z1 = ZB + .25 + 2 * (ZV - ZB - .5) / 4, ha = hamaca(z1 - z0 - .4, true); g.add(ha); ha.position.set(X1 - .25, P2 + 1.4, (z0 + z1) / 2); }
+    { const z0 = ladoP(2), z1 = ladoP(3), ha = hamaca(z1 - z0 - .4, true); g.add(ha); ha.position.set(X1 - .25, P2 + 1.4, (z0 + z1) / 2); }
 
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     g.position.set(pc.x, piso, pc.z); g.rotation.y = rot; escena.add(g);
-    { const [mx, mz] = W(0, (ZB + ZV) / 2 + largo / 2); marcarMascara(mx, mz, 2 * X1 + 2, ZV - ZB + largo + 2, rot, 2.5); }
+    { const [mx, mz] = W(0, (ZA + ZV) / 2 + largo / 2); marcarMascara(mx, mz, 2 * X1 + 2, ZV - ZA + largo + 2, rot, 2.5); }
     const [cx, cz] = W(0, (ZB + ZF) / 2), puerta = W(0, ZV + largo + 1.2);
     const abajo = { x: cx, z: cz, w: 2 * CX, d: ZF - ZB, c: cR, s: sR, piso, h: H1, rot, puerta, g, nombre: 'Casona de la finca' };
     CASAS.push(abajo, { ...abajo, piso: piso + P2, h: H2, nombre: 'Casona de la finca · segundo piso' });
@@ -2688,7 +2690,7 @@ function pasoJugador(dt) {
   } else { J.vel.x *= Math.exp(-dt * 12); J.vel.z *= Math.exp(-dt * 12); }
   J.aliento = clamp(J.aliento + (corre && m > .1 ? -(alto ? .22 : .1) : .12) * dt, 0, 1); $('#aliento').classList.toggle('ver', J.aliento < .98); $('#aliento i').style.width = J.aliento * 100 + '%';
   // pendiente > 45°: se resbala
-  const sl = pendiente(J.pos.x, J.pos.z); if (sl > .78 && J.suelo) { const e = 2, gx = altura(J.pos.x + e, J.pos.z) - altura(J.pos.x - e, J.pos.z), gz = altura(J.pos.x, J.pos.z + e) - altura(J.pos.x, J.pos.z - e); J.vel.x -= gx * 2 * dt * 6; J.vel.z -= gz * 2 * dt * 6; }
+  const sl = pendiente(J.pos.x, J.pos.z); if (sl > .78 && J.suelo && J.pos.y < altura(J.pos.x, J.pos.z) + .4) { /* en un piso o puente no resbalas */ const e = 2, gx = altura(J.pos.x + e, J.pos.z) - altura(J.pos.x - e, J.pos.z), gz = altura(J.pos.x, J.pos.z + e) - altura(J.pos.x, J.pos.z - e); J.vel.x -= gx * 2 * dt * 6; J.vel.z -= gz * 2 * dt * 6; }
   let W = AGUA.aguaEn(J.pos.x, J.pos.z), fondoW = altura(J.pos.x, J.pos.z);
   if (PISCINA?.dentro(J.pos.x, J.pos.z)) { W = { ...W, superficieY: PISCINA.sup, corriente: { x: 0, z: 0 } }; fondoW = sueloEn(J.pos.x, J.pos.z, J.pos.y); } // la piscina de la finca: se nada igual que en el río
   const honda = W.superficieY - fondoW;

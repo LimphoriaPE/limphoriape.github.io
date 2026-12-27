@@ -19,7 +19,7 @@ export function crearHaciendas3d({ THREE, escena, TY, altura, marcarMascara, pla
     const n = g.attributes.position.count, a = new Float32Array(n * 3); tmp.setHex(c); for (let i = 0; i < n; i++) { a[i * 3] = tmp.r; a[i * 3 + 1] = tmp.g; a[i * 3 + 2] = tmp.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
 
   /* ───── la casona de la finca, fundida por material: { fuera: paredes, techos y balcones · dentro: muebles y adornos } ───── */
-  const { X1, CX, ZB, ZF, ZV, H1, H2, P2 } = plano, DP = ZV - ZB, CASONA = { fuera: [], dentro: [] };
+  const { X1, CX, ZA, ZB, ZF, ZV, H1, H2, P2 } = plano, DP = ZV - ZA, CASONA = { fuera: [], dentro: [] };
   {
     plano.g.updateMatrixWorld(true);
     const inv = plano.g.matrixWorld.clone().invert(), m4 = new THREE.Matrix4(), grupos = new Map(), conColor = new Map();
@@ -37,7 +37,7 @@ export function crearHaciendas3d({ THREE, escena, TY, altura, marcarMascara, pla
   }
   const armar = (lista, g) => { for (const [geo, m] of lista) { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); } return g; };
   // hacia dónde mira la casa: el lado en que la ladera deja la base más baja y la entrada a nivel del suelo
-  const PUNTOS = []; for (let i = 0; i <= 12; i++) for (let j = 0; j <= 7; j++) PUNTOS.push([-X1 + i / 12 * 2 * X1, ZB + j / 7 * DP]);
+  const PUNTOS = []; for (let i = 0; i <= 12; i++) for (let j = 0; j <= 8; j++) PUNTOS.push([-X1 + i / 12 * 2 * X1, ZA + j / 8 * DP]);
   function asentar(h) {
     let mejor = null;
     for (let k = 0; k < 16; k++) { const rot = k * Math.PI / 8, c = Math.cos(rot), s = Math.sin(rot), Y = (u, v) => altura(h.x + u * c + v * s, h.z - u * s + v * c); let a = -1e9, b = 1e9;
@@ -55,7 +55,7 @@ export function crearHaciendas3d({ THREE, escena, TY, altura, marcarMascara, pla
       const caja = (u, v, y, w, alto, d, col, lista = piezas) => { const g = pintar(new THREE.BoxGeometry(w, alto, d), col); g.translate(u, y + alto / 2, v); lista.push(g); };
       // base de piedra que absorbe la pendiente y gradas hasta el suelo (iguales a las de la finca, con la altura de aquí)
       const base = [], bloque = (w, alto, d, v, y) => { const q = cajaT(w, alto, d, piedra, 0xb8b0a0, 2), g = q.geometry.toNonIndexed(); q.geometry.dispose(); g.translate(0, y, v); base.push(g); return q.material; };
-      const matP = bloque(2 * X1 + .1, piso - bajo, DP + .1, (ZB + ZV) / 2, -(piso - bajo) / 2);
+      const matP = bloque(2 * X1 + .1, piso - bajo, DP + .1, (ZA + ZV) / 2, -(piso - bajo) / 2);
       const salto = piso - Y(0, ZV + .9); let largo = 0;
       if (salto > .2) { const n = Math.min(24, Math.ceil(salto / .2)); largo = n * .32; for (let k = 0; k < n; k++) { const top = -(k + 1) * salto / (n + 1), hb = top + salto + .2 + k * .16; bloque(4.2, hb, .32, ZV + .16 + k * .32, top - hb / 2); } }
       // tendal de piedra (café) o patio de tierra
@@ -67,7 +67,7 @@ export function crearHaciendas3d({ THREE, escena, TY, altura, marcarMascara, pla
       const esfera = (u, v, y, rr, col, k = .8) => { const g = pintar(new THREE.IcosahedronGeometry(rr, 0), col); g.scale(1, k, 1); g.translate(u, y + rr * k, v); piezas.push(g); };
       const tronco = (u, v, y, alto) => caja(u, v, y - .2, .3, alto + .2, .3, COL.tronco);
       if (T.animal) { // corral de palos con pasto
-        const L = 34, P = 26, v0 = ZB - 6 - P / 2;
+        const L = 34, P = 26, v0 = ZA - 6 - P / 2;
         for (let i = 0; i <= 16; i++) { const t = i / 16, per = 2 * (L + P), d = t * per, [u, v] = d < L ? [-L / 2 + d, v0 - P / 2] : d < L + P ? [L / 2, v0 - P / 2 + (d - L)] : d < 2 * L + P ? [L / 2 - (d - L - P), v0 + P / 2] : [-L / 2, v0 + P / 2 - (d - 2 * L - P)];
           planta(u, v, (uu, vv, y) => caja(uu, vv, y - .3, .22, 1.6, .22, COL.poste)); }
         H3D.corral = H3D.corral || []; const animales = [];
@@ -78,7 +78,7 @@ export function crearHaciendas3d({ THREE, escena, TY, altura, marcarMascara, pla
       } else {
         const filas = 6, cols = 9;
         for (let i = 0; i < filas; i++) for (let j = 0; j < cols; j++) {
-          const u = -18 + j * 4.5 + (r() - .5), v = ZB - 7 - i * 4 + (r() - .5);
+          const u = -18 + j * 4.5 + (r() - .5), v = ZA - 7 - i * 4 + (r() - .5);
           planta(u, v, (uu, vv, y) => {
             if (cafe && (i + j) % 7 === 3) { tronco(uu, vv, y, 3.4); esfera(uu, vv, y + 3, 2.2, COL.guaba, .55); }          // guaba de sombra
             else if (h.tipo === 'mixta' && j % 3 === 0) { tronco(uu, vv, y, 2.2); esfera(uu, vv, y + 2, 1.4, COL.platano, 1.1); }
@@ -102,14 +102,14 @@ export function crearHaciendas3d({ THREE, escena, TY, altura, marcarMascara, pla
       // choques, pisos y cuartos de la casona: los mismos de la finca. Entran al juego solo cuando estás cerca (activar)
       const yr = n => n ? [piso + P2 - .6, piso + P2 + H2] : [bajo - 1.5, piso + H1 - .3];
       const cols = plano.cols.map(q => { const [x, z] = W(q.lx, q.lz), o = { x, z, w: q.w, d: q.d, c, s }; if (q.n === undefined) return o; const [y0, y1] = yr(q.n); return Object.assign(o, { m: q.m, y0, y1 }, q.top !== undefined ? { casa: true, top: piso + q.top } : {}); });
-      { const [x, z] = W(0, (ZB + ZV) / 2); cols.push({ x, z, w: X1, d: DP / 2, c, s, m: 0, y0: bajo - 6, y1: piso - .75 }); } // la base de piedra no se atraviesa desde abajo
+      { const [x, z] = W(0, (ZA + ZV) / 2); cols.push({ x, z, w: X1, d: DP / 2, c, s, m: 0, y0: bajo - 6, y1: piso - .75 }); } // la base de piedra no se atraviesa desde abajo
       const suelos = [...plano.suelos, ...(largo ? [[-2.1, 2.1, ZV, ZV + largo + .05, 0, -salto + .05]] : [])].map(([x0, x1, z0, z1, y0, y1]) => { const [x, z] = W((x0 + x1) / 2, (z0 + z1) / 2); return { x, z, c, s, w: (x1 - x0) / 2, d: (z1 - z0) / 2, y0: piso + y0, y1: piso + y1, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 1 }; });
       const [cx, cz] = W(0, (ZB + ZF) / 2), puerta = W(0, ZV + largo + 1.2), abajo = { x: cx, z: cz, w: 2 * CX, d: ZF - ZB, c, s, piso, h: H1, rot, puerta, g: casa, nombre: `Hacienda ${h.nombre}` };
       H3D.grupos.set(h.id, { g: g0, dentro, tabla, activa: false, cols, suelos, casas: [abajo, { ...abajo, piso: piso + P2, h: H2 }] });
       // puerta para interactuar, sin pasto ni árboles encima
       H3D.puertas.push({ id: h.id, pos: new THREE.Vector3(puerta[0], piso, puerta[1]) });
-      const [mx, mz] = W(0, -9); marcarMascara?.(mx, mz, 56, 60, rot, 3);
-      H3D.exclusiones.push({ x: mx, z: mz, w: 28, d: 30, c, s });
+      const [mx, mz] = W(0, -10.5); marcarMascara?.(mx, mz, 56, 63, rot, 3);
+      H3D.exclusiones.push({ x: mx, z: mz, w: 28, d: 31.5, c, s });
     } catch (e) { console.warn('hacienda 3D', h.id, e); }
   }
   const sacar = (lista, fuera) => { let k = 0; for (const q of lista) if (!fuera.has(q)) lista[k++] = q; lista.length = k; };

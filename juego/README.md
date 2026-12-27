@@ -229,6 +229,12 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.35: balcón alrededor de toda la casa
+
+- El balcón del segundo piso **da toda la vuelta**, en la casona de la finca y en las 18 haciendas. Antes no había por atrás. Abajo, el corredor de piedra también rodea la casa y el techo cubre los cuatro lados.
+- **Columnas en los cuatro lados**: las de los costados estaban escritas pero no salían (habían quedado dentro de un comentario del código).
+- En una casa sobre una ladera muy empinada ya no resbalas al caminar por su piso.
+
 ## Versión 4.34: mapeo tonal
 - El juego ya tenía una curva de tono (ACES), pero luego se le subía el color y el contraste con la imagen ya recortada: el techo y el pasto salían chillones y las sombras, negras. Ahora hay un solo mapeo tonal, en `graficos/tono.js`, igual en Baja, Media, Alta y Ultra.
 - **Curva AgX**: las luces fuertes (nubes, paredes al sol, lámparas) se van al blanco sin quemarse. Antes de la curva se abren las sombras y se calman los verdes y rojos de neón.
