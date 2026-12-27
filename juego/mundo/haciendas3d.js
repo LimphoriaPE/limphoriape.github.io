@@ -117,8 +117,9 @@ export function crearHaciendas3d({ THREE, escena, TY, altura, marcarMascara, pla
   // el letrero dice el estado: abandonada (gris), en venta (rojo), con dueño (marrón), tuya (verde)
   H3D.actualizar = () => { for (const [id, o] of H3D.grupos) o.tabla.material = matL[TY.ficha(id)?.estado || 'venta'] || matL.venta; };
   // de lejos no se dibuja; los muebles, solo de cerca; los choques, solo alrededor de la cámara o del jugador
-  H3D.lod = (cam, yo = cam) => { for (const o of H3D.grupos.values()) { const p = o.g.position, d = Math.hypot(p.x - cam.x, p.z - cam.z), dy = Math.min(d, Math.hypot(p.x - yo.x, p.z - yo.z));
-    o.g.visible = d < lejos; o.dentro.visible = d < detalle; if (o.activa ? dy > 220 : dy < 170) activar(o, !o.activa); } };
+  const dist = (o, q) => Math.hypot(o.g.position.x - q.x, o.g.position.z - q.z);
+  H3D.cerca = (yo, cam = yo) => { for (const o of H3D.grupos.values()) { const d = Math.min(dist(o, yo), dist(o, cam)); if (o.activa ? d > 220 : d < 170) activar(o, !o.activa); } };
+  H3D.lod = (cam, yo = cam) => { for (const o of H3D.grupos.values()) { const d = dist(o, cam); o.g.visible = d < lejos; o.dentro.visible = d < detalle; } H3D.cerca(yo, cam); };
   H3D.actualizar();
   return H3D;
 }

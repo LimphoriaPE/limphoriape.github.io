@@ -3150,6 +3150,7 @@ function fusionarEstaticos() {
   return piezas;
 }
 const FUSION = fusionarEstaticos();
+H3D?.cerca(J.pos); // si guardaste dentro de una hacienda, sus pisos ya están al abrir
 // gente montada: en burro (piernas abiertas), en moto (manos al manubrio) o en la cabina de un camión (manos al timón)
 function poseSentado(o, modo) {
   const [a, b] = o.userData.piernas, [c, d] = o.userData.brazos;

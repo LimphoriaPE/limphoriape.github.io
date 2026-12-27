@@ -33,7 +33,7 @@ Hacienda típica: 2–8 ha (o 4–15 vacas). Ganancia esperada de una hacienda c
 ## 2. Estados de hacienda
 | Estado | Se ve en el mundo | Precio | Qué puede hacer el jugador |
 |---|---|---|---|
-| **Abandonada** | Casa sin techo, maleza, letrero caído | S/ 600–2 500 (≈ 30 % del valor) | Comprar. Luego **rehabilitar**: S/ 80/ha + 2 días de juego con peones; hasta entonces rinde 0. |
+| **Abandonada** | Casona como la de la finca, letrero gris | S/ 600–2 500 (≈ 30 % del valor) | Comprar. Luego **rehabilitar**: S/ 80/ha + 2 días de juego con peones; hasta entonces rinde 0. |
 | **En venta** | Letrero «SE VENDE» rojo, casa sana | Valor = ha × precio_ha(piso) × (1 + mejoras) | Comprar al precio. Regatear 1 vez: −5 % a −15 % según reputación. |
 | **Con dueño NPC** | Casa con humo, peones NPC, letrero con nombre («Don Eusebio») | Oferta mínima = valor × 1,3 | Ofertar (acepta si oferta ≥ valor × (1,3 − 0,05 × reputación/20)); o esperar: cada día 3 % de probabilidad de que pase a «En venta», 10 % tras una mala cosecha por evento. |
 | **Tuya** | Letrero verde con tu nombre, bandera Limphoria | — | Panel completo (§4). Vender a un NPC: 80 % del valor. |
