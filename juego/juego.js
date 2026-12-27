@@ -912,7 +912,7 @@ const LUGAR_TIENDA = {
   panaderia: { oficio: 'Panadería', vende: ['pan', 'bizcocho'], compra: ['panela'], trueque: [['panela', 1, 'pan', 2]], dialogo: ['El pan de piso sale calientito a las seis, ¿ya probó?', 'Pase nomás, con confianza.'], humor: .8 },
   cafeteria: { oficio: 'Cafetería Limphoria', vende: ['taza', 'cafe'], compra: ['cafe'], trueque: [], dialogo: ['Bienvenido a Limphoria. Del descanso profundo a la energía que transforma la rutina.', 'Este café nace aquicito, en las laderas de Lalaquiz.'], humor: .9 },
   bodega: { oficio: 'Bodega', vende: ['gaseosa', 'velas', 'arroz'], compra: ['cafe', 'naranja'], trueque: [['cafe', 1, 'arroz', 5]], dialogo: ['¿Qué le falta, caserito?', 'Hay velas pa la fiesta del Carmen, no se olvide.'], humor: .5 },
-  frutas: { oficio: 'Puesto de frutas', vende: ['platano', 'naranja', 'chirimoya'], compra: ['cafe', 'pan'], trueque: [['pan', 1, 'naranja', 1]], dialogo: ['Chirimoya bien dulcecita, de la bajada del río.', 'Las naranjas de Ullma son las mejores, oiga.'], humor: .6 },
+  frutas: { oficio: 'Puesto de frutas', vende: ['platano', 'naranja', 'chirimoya'], compra: ['cafe', 'pan'], trueque: [['pan', 4, 'naranja', 3]], dialogo: ['Chirimoya bien dulcecita, de la bajada del río.', 'Las naranjas de Ullma son las mejores, oiga.'], humor: .6 },
   panela: { oficio: 'Puesto de panela', vende: ['panela', 'rompope'], compra: ['cafe', 'queso_f'], trueque: [['cafe', 1, 'panela', 3], ['queso_f', 1, 'panela', 1]], dialogo: ['La panela es del trapiche de mi compadre, puro jugo de caña.', '¿Me cambia su cafecito por panela? Le hago buen trato.'], humor: .6 },
 };
 const NOMBRES = [['Don Eusebio', 'Arriero', 0], ['Doña Rosa', 'Quesera', 1], ['Don Faustino', 'Caficultor', 0], ['Doña Celinda', 'Vendedora de panela', 1], ['Don Aurelio', 'Caficultor', 0], ['Doña Herminia', 'Tejedora de ponchos', 1], ['Juanito', 'Escolar', 0], ['Don Teodoro', 'Trapichero', 0], ['Doña Nelly', 'Frutera', 1], ['Don Wilmer', 'Mototaxista', 0], ['Doña Fidelia', 'Caficultora', 1], ['Don Segundo', 'Rezador', 0], ['Doña Maruja', 'Comerciante', 1], ['Don Policarpo', 'Ganadero', 0]];
@@ -2220,10 +2220,27 @@ function cercano() {
   if (!best && !J.burro) for (const a of FAUNA) if (a.tipo === 'burro' && a.g.position.distanceTo(J.pos) < 3.2) { best = { tipo: 'burro', a }; break; }
   return best;
 }
+// trueque justo entre dos bienes cualquiera: las cantidades más chicas en que recibes entre el 80 % y el 100 % de lo que vale lo que das
+function tratoParejo(a, b) {
+  let mejor = null; for (let qa = 1; qa <= 12; qa++) for (let qb = 1; qb <= 12; qb++) { const v = qb * ITEMS[b].p / (qa * ITEMS[a].p); if (v < .8 || v > 1) continue; const suma = qa + qb; if (!mejor || suma < mejor.suma || (suma === mejor.suma && v > mejor.v)) mejor = { qa, qb, suma, v }; }
+  return [a, mejor?.qa ?? 1, b, mejor?.qb ?? 1];
+}
+// lo que impide un trueque ('' si se puede): que no te alcance lo que das o que lo que recibes no entre en tu carga
+function faltaTrueque([a, qa, b, qb]) {
+  if ((E.inv[a] || 0) < qa) return 'Te falta'; const mas = qb * ITEMS[b].kg - qa * ITEMS[a].kg; return mas > 0 && pesoCarga() + mas > capacidad().kg + 1e-6 ? 'No entra' : '';
+}
+function hacerTrueque(t) {
+  const [a, qa, b, qb] = t, no = faltaTrueque(t); if (no) return pintarTienda(no === 'No entra' ? 'Eso ya no te entra. Trae un vehículo o vende algo primero.' : `Te falta ${ITEMS[a].n[0].toLowerCase() + ITEMS[a].n.slice(1)} para ese trueque.`);
+  // lo recibido cuesta lo que te costó lo que diste: así el mercado calcula bien tu ganancia al venderlo
+  const dado = (E.costo[a] ?? ITEMS[a].p * .8) * qa, antes = E.inv[b] || 0; E.costo[b] = ((antes ? E.costo[b] ?? ITEMS[b].p * .8 : 0) * antes + dado) / (antes + qb);
+  agregar(a, -qa); agregar(b, qb); if (!E.inv[a]) delete E.costo[a];
+  E.rep = clamp(E.rep + 2, 0, 100); if (a === 'cafe' && b === 'panela') cumplir('trueque'); actualizarHUD(); guardar();
+  pintarTienda(`Trato hecho: diste ${nombreBien(a, qa)} y recibiste ${nombreBien(b, qb)}.`);
+}
 function conversar(c) {
   if (c.tipo === 'caminante') return charlaCaminante(c.a);
   if (c.tipo === 'viajero') { const v = c.v, quien = v.tipo === 'moto' ? 'Comerciante en moto' : v.tipo === 'arriero' ? 'Arriero' : 'Comerciante en burro';
-    socio = { nombre: v.nombre, oficio: `${quien} · va a ${v.a}`, vende: [v.vende], compra: [v.compra], trueque: [[v.compra, 1, v.vende, 2]], humor: .7, id: 'npc',
+    socio = { nombre: v.nombre, oficio: `${quien} · va a ${v.a}`, vende: [v.vende], compra: [v.compra], trueque: [tratoParejo(v.compra, v.vende)], humor: .7, id: 'npc',
       dialogo: [`Llevo ${ITEMS[v.vende].n.toLowerCase()} para ${v.a}. Si me compra aquí, le dejo a buen precio.`, `En ${v.a} me piden ${ITEMS[v.compra].n.toLowerCase()}: si tiene, se lo compro.`, '¿Hacemos trueque, caserito? Es pa no viajar con la carga vacía.'][Math.floor(Math.random() * 3)] };
     return abrir('#tienda', pintarTienda); }
   if (c.tipo === 'mercado') return abrirMercado(c.m);
@@ -2241,7 +2258,7 @@ function pintarTienda(msg = '') {
   $('#t-vende').innerHTML = s.vende.map(id => { const it = ITEMS[id], p = ofertas[id] ?? it.p * f; return `<li><span>${it.i} ${it.n}</span><em>${fmt(p)}</em><button data-comprar="${id}">Comprar</button><button class="reg" data-regatear="${id}">Regatear</button></li>`; }).join('') || '<li><span>Hoy no vende nada.</span></li>';
   $('#t-compra').innerHTML = s.compra.map(id => { const it = ITEMS[id], p = it.p * .8 / f; return `<li><span>${it.i} ${it.n} <small>(tienes ${E.inv[id] || 0})</small></span><em>${fmt(p)}</em><button data-vender="${id}" ${E.inv[id] ? '' : 'disabled'}>Vender</button></li>`; }).join('') || '<li><span>No compra nada.</span></li>';
   $('#t-trueque-sec').hidden = !s.trueque.length;
-  $('#t-trueque').innerHTML = s.trueque.map(([a, qa, b, qb], i) => `<li><span>${qa} ${ITEMS[a].u} ${ITEMS[a].i} ${ITEMS[a].n} → ${qb} ${ITEMS[b].i} ${ITEMS[b].n}</span><button data-trueque="${i}" ${(E.inv[a] || 0) >= qa ? '' : 'disabled'}>Cambiar</button></li>`).join('');
+  $('#t-trueque').innerHTML = s.trueque.map((t, i) => { const [a, qa, b, qb] = t, no = faltaTrueque(t); return `<li><span>${ITEMS[a].i} ${nombreBien(a, qa)} → ${ITEMS[b].i} ${nombreBien(b, qb)} <small>(tienes ${E.inv[a] || 0})</small></span><button data-trueque="${i}" ${no ? 'disabled' : ''}>${no || 'Cambiar'}</button></li>`; }).join('');
   $('#t-msg').textContent = msg; $('#t-rep').textContent = E.rep;
   $('#t-hora-mercado').textContent = E.hora >= 6 && E.hora < 10 ? 'Mercado de la mañana: mejores precios' : '';
 }
@@ -2249,7 +2266,7 @@ $('#tienda').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !socio) return; const f = factorPrecio();
   if (b.dataset.comprar) { const id = b.dataset.comprar, p = ofertas[id] ?? ITEMS[id].p * f; if (E.dinero < p) return pintarTienda('No te alcanza la plata.'); E.dinero -= p; agregar(id, 1); delete ofertas[id]; E.rep = clamp(E.rep + 1, 0, 100); if (id === 'queso_m') cumplir('queso'); actualizarHUD(); guardar(); return pintarTienda(`Compraste ${ITEMS[id].n}. ¡Gracias, vuelva pronto!`); }
   if (b.dataset.vender) { const id = b.dataset.vender, p = ITEMS[id].p * .8 / f; agregar(id, -1); E.dinero += p; actualizarHUD(); guardar(); return pintarTienda(`Vendiste ${ITEMS[id].n} por ${fmt(p)}.`); }
-  if (b.dataset.trueque) { const [a, qa, c, qc] = socio.trueque[+b.dataset.trueque]; agregar(a, -qa); agregar(c, qc); E.rep = clamp(E.rep + 2, 0, 100); if ((a === 'cafe' && c === 'panela')) cumplir('trueque'); guardar(); return pintarTienda(`Trato hecho: ${qc} ${ITEMS[c].n} por tu ${ITEMS[a].n}.`); }
+  if (b.dataset.trueque) return hacerTrueque(socio.trueque[+b.dataset.trueque]);
   if (b.dataset.regatear) {
     const id = b.dataset.regatear, base = ITEMS[id].p * f, actual = ofertas[id] ?? base, propuesta = actual * .82, tolerancia = .1 + socio.humor * .15;
     if (propuesta >= base * (1 - tolerancia)) { ofertas[id] = propuesta; return pintarTienda(`«Ya, ya, por ser usted: ${fmt(propuesta)}.»`); }
@@ -2271,7 +2288,7 @@ function capacidad() {
 const pesoCarga = () => Object.keys(E.inv).reduce((s, id) => s + (ITEMS[id]?.kg || 0) * E.inv[id], 0) + ECO.estado.carga.reduce((s, c) => s + c.kg, 0);
 const UNIDADES = { u: ['unidad', 'unidades'], kg: ['kg', 'kg'], paq: ['paquete', 'paquetes'] };
 const unidad = (id, q) => { const u = ITEMS[id].u, [uno, varios] = UNIDADES[u] || [u, u + 's']; return `${q} ${q === 1 ? uno : varios}`; };
-const nombreBien = (id, q) => `${unidad(id, q)} de ${ITEMS[id].n.toLowerCase().replace(' (6)', '')}`;
+const nombreBien = (id, q) => `${unidad(id, q)} de ${(ITEMS[id].n[0].toLowerCase() + ITEMS[id].n.slice(1)).replace(' (6)', '')}`;
 let mercadoAqui = null;
 function abrirMercado(m) { mercadoAqui = m.nombre; ECO.anotar(m.nombre); abrir('#mercado', pintarMercado); }
 function pintarMercado(msg = '') {
@@ -3476,4 +3493,4 @@ function irA(x, y, z) { // aparecer junto a un amigo
 import('./multiplayer.js').then(m => { MP = m.iniciarMultijugador({ THREE, escena, estado: estadoRed, irA, aviso, entrar: () => empezar(), enJuego: () => jugando, guardar: () => { guardarAhora(); return jugando; } }); pintarModoRed(); }).catch(e => console.warn('Multijugador no disponible', e));
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
-window.__juego = { TINTA, usarTinta, REFLEJO, PIELES, TY, get H3D() { return H3D; }, abrirHacienda, pintarHacienda, pintarCatastro, renderer, RIBERAS, llevarTigre, soltarTigre, subirAvion: () => subir(), avion, jugador, montar, ponerSilvestre, SILV_INFO, SILVESTRES, FAUNA, AVES, NPCS, persona, animal, bajar, CAMINANTES, CAMIONES, VIAJEROS, cargarViajero, enVia, cercano, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, ATMOS, NUBES3D, PBR, get PART() { return PART; }, get MONTE() { return MONTE; }, MOJADO, solDir, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
+window.__juego = { conversar, tratoParejo, arrieroComo, ITEMS, LUGAR_TIENDA, TINTA, usarTinta, REFLEJO, PIELES, TY, get H3D() { return H3D; }, abrirHacienda, pintarHacienda, pintarCatastro, renderer, RIBERAS, llevarTigre, soltarTigre, subirAvion: () => subir(), avion, jugador, montar, ponerSilvestre, SILV_INFO, SILVESTRES, FAUNA, AVES, NPCS, persona, animal, bajar, CAMINANTES, CAMIONES, VIAJEROS, cargarViajero, enVia, cercano, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, ATMOS, NUBES3D, PBR, get PART() { return PART; }, get MONTE() { return MONTE; }, MOJADO, solDir, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };

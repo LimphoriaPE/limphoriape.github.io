@@ -229,6 +229,13 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.29.1: trueque corregido
+
+- Arrieros y comerciantes viajeros cambiaban 1 por 2 sin mirar el valor (2 paquetes de velas daban 4 kg de café). Ahora el trato se calcula por el precio de cada bien (`tratoParejo`): recibes entre el 80 % y el 100 % de lo que das.
+- El puesto de frutas cambia 4 bolsas de pan por 3 docenas de naranjas (antes 1 por 1 daba ganancia sin fin).
+- El trueque respeta lo que puedes cargar, dice «Te falta» o «No entra», y muestra la unidad de lo que recibes.
+- Lo que recibes guarda el costo de lo que diste, para que la ganancia del mercado y el encargo del mercader salgan bien.
+
 ## Versión 4.29: gráficos nuevos
 
 Todo está en la carpeta `graficos/`, sin descargas nuevas ni servicios de pago, y se ajusta solo a la calidad del equipo (tabla `graf` de `core/calidad.js`).
