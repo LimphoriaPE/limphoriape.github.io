@@ -21,7 +21,7 @@ export class PaseMovimiento extends Pass {
         #if NUBES
         vec4 nubeEn(vec2 uv, float zl){ // ampliación que respeta los bordes: entre los 4 vecinos pesa más el que tiene la misma profundidad
           // campana de 3×3 puntos (spline cuadrática): sin cuadritos en el filo de las nubes
-          vec2 p = uv * uTn, b = floor(p) + .5, f = p - b, e = 1. / uTn; vec3 wx = vec3(.5 * (.5 - f.x) * (.5 - f.x), .75 - f.x * f.x, .5 * (.5 + f.x) * (.5 + f.x)), wy = vec3(.5 * (.5 - f.y) * (.5 - f.y), .75 - f.y * f.y, .5 * (.5 + f.y) * (.5 + f.y)); vec4 s = vec4(0.); float w = 1e-5;
+          vec2 p = uv * uTn, b = floor(p) + .5, f = p - b, e = 1. / uTn; vec3 wx = vec3(.5 * (.5 - f.x) * (.5 - f.x), .75 - f.x * f.x, .5 * (.5 + f.x) * (.5 + f.x)), wy = vec3(.5 * (.5 - f.y) * (.5 - f.y), .75 - f.y * f.y, .5 * (.5 + f.y) * (.5 + f.y)); float cl = 2. * step(zl, 60.); vec4 s = vec4(0., 0., 0., cl); float w = 1e-5 + cl; // piezas finas y cercanas: si ningún vecino coincide, van limpias
           for (int i = 0; i < 9; i++) { ivec2 o = ivec2(i % 3, i / 3); vec2 q = (b + vec2(o - 1)) * e; float d = abs(lineal(texture2D(tProf, q).r) - zl) / max(zl, 1.), k = wx[o.x] * wy[o.y] / (.012 + smoothstep(.04, .3, d)); s += texture2D(tNubes, q) * k; w += k; } return s / w; }
         #endif
         void main(){

@@ -26,7 +26,7 @@ Se juega en https://limphoriape.github.io/juego/
   Altitudes de 315 m a 2 772 m. Los ríos se calculan con acumulación de flujo (Overpass/OSM no respondió desde el servidor de trabajo).
 - **Pisos ecológicos por altitud**: valle cálido con plátanos, cafetales con árboles de sombra y eucaliptos, bosque de neblina, pajonal en las cumbres.
 - **Pista de tierra** y **pueblo (Tunal)** colocados donde el relieve es más llano, cerca del agua y entre 1 100 y 1 700 m.
-- **Avioneta** detallada (fuselaje torneado, franja dorada con LIMPHORIA, ala alta con tirantes, hélice) y física arcade: Shift o ↑ acelera, nivelado automático de alas y nariz, límites de alabeo y cabeceo, aterrizaje y choque.
+- **Avioneta** roja de ala baja (franjas claras, LIMPHORIA en los costados, cabina con piloto, ruedas fijas y rueda de cola) y física arcade: Shift o ↑ acelera, nivelado automático de alas y nariz, límites de alabeo y cabeceo, aterrizaje y choque.
 - **A pie**: caminar, correr (con aliento), saltar, agacharse, 1ª/3ª persona, subir a la cumbre (cruz y logro).
 - **Comercio**: 6 tiendas (quesería, panadería, cafetería Limphoria, bodega, frutas, panela), NPC que comercian en la calle, trueque, regateo, reputación y precios de mercado por la mañana.
 - **Mundo vivo**: 14 NPC con sombrero y poncho o pollera, vacas, burros, perros, gallinas, gavilanes; día y noche (1 día = 24 min), mar de nubes al amanecer, nubes en las cumbres.
@@ -228,6 +228,14 @@ Se juega en https://limphoriape.github.io/juego/
 - **Al bajarlo** salta del hombro al suelo en arco y luego juega contigo.
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
+
+## Versión 4.36: avioneta roja de alas largas
+
+- La avioneta toma el estilo de la foto del dueño: roja, ala baja, larga y recta con una franja clara cerca de cada punta, cabina de burbuja con el piloto a la vista, ruedas fijas con carenado a los lados, cola ancha y una ruedita atrás en una pata fina. Diseño propio, con LIMPHORIA en los costados.
+- En tierra se sienta sobre la rueda de cola y la levanta al tomar velocidad. Es solo a la vista: **el manejo, las velocidades, los choques y las partidas no cambian**.
+- Desde adentro se mira por la cabina, con el marco y la nariz delante. Tus amigos del multijugador vuelan en la misma avioneta, con su color en la franja de las alas.
+- Modelo en `mundo/avioneta3d.js`: 6 piezas de dibujo en vez de unas 25.
+- Nubes (Media, Alta y Ultra): el filo de lo que está cerca ya no se mancha con la nube de atrás.
 
 ## Versión 4.35: balcón alrededor de toda la casa
 

@@ -26,6 +26,7 @@ import { crearCaminos, mascaraCaminos } from './mundo/caminos.js';
 import { crearRiberas } from './mundo/riberas.js';
 import { crearPeces } from './fauna/peces.js';
 import { crearMoto, motorMoto, DATOS_MOTO } from './mundo/motos.js';
+import { crearAvioneta, repintar, INCLINA, EJE_RUEDAS } from './mundo/avioneta3d.js';
 import { ronronear } from './fauna/tigre.js';
 import { crearTigreCachorro } from './fauna/tigreCachorro.js';
 import { crearRaptor, motorRaptor } from './mundo/camioneta.js';
@@ -77,7 +78,7 @@ const CAMINOS_OSM = await fetch('terreno/caminos.json').then(r => r.json()).catc
 const CASERIOS_OSM = [['Tunal', 'village', -3867, -1317], ['La Laguna', 'village', -189, -3368], ['Los Ranchos', 'village', 1, 0], ['San Martín de Pajonal', 'village', -3265, 4960],
   ['Papayal Bajo', 'hamlet', 120, 650], ['Sapse', 'hamlet', 1247, -2083], ['Chacchacal', 'hamlet', 3948, -2051], ['Shuturume', 'hamlet', 1164, -4888], ['La Santísima Cruz', 'hamlet', -1118, -5582],
   ['Maray', 'hamlet', -4246, -4532], ['Maray Chico', 'hamlet', -4764, -4197], ['San Juan de los Guayaquiles', 'hamlet', -5446, 853]];
-const LARGO_PISTA = 320, ANCHO_PISTA = 13.5, FINCA_V = 74; // la avioneta mide 11,4 m de punta a punta: la pista le queda justa
+const LARGO_PISTA = 320, ANCHO_PISTA = 13.5, FINCA_V = 74; // la avioneta mide 12,1 m de punta a punta: la pista le queda justa
 const PISTA = (() => {
   const celG = 40, nG = Math.ceil(MITAD * 2 / celG), via = new Uint8Array(nG * nG);
   for (const c of CAMINOS_OSM.caminos) for (let i = 0; i < c.p.length - 2; i += 2) { const ax = c.p[i], az = c.p[i + 1], bx = c.p[i + 2], bz = c.p[i + 3], L = Math.hypot(bx - ax, bz - az) || 1;
@@ -1657,46 +1658,9 @@ const camAng = { yaw: Math.PI, pitch: .25, dist: 6.5 }; let camManual = 0;
 
 /* ───────────── avioneta ───────────── */
 const avion = new THREE.Group();
-{
-  const PINT = { roughness: .28, metalness: .15, envMapIntensity: 1 }, ph = { simple: 'MeshPhongMaterial', borde: true }; // pintura de avión: refleja el cielo
-  const pintura = c => PBR.par({ color: c, shininess: 70, specular: 0x555555 }, PINT, ph);
-  const blanco = pintura(0xf4f4f0), oro = 0xd9b46a, vidrio = PBR.par({ color: 0x18242c, shininess: 120, specular: 0x99aabb }, { roughness: .04, metalness: .2, envMapIntensity: 1.4 }, ph), negro = pintura(0x1a1a1a);
-  // fuselaje torneado con la franja dorada y la palabra LIMPHORIA pintadas
-  const perfil = [[.02, -6], [.16, -5.6], [.38, -4.2], [.6, -2.4], [.72, -.6], [.76, .8], [.72, 2.2], [.62, 3.2], [.5, 3.75], [.38, 4.05], [.02, 4.2]].map(([r, y]) => new THREE.Vector2(r, y));
-  const fuseG = new THREE.LatheGeometry(perfil, 28); fuseG.rotateX(Math.PI / 2); fuseG.scale(1, 1.12, 1);
-  const pint = lienzo(1024, 512, (g, w, h) => {
-    g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, w, h); g.fillStyle = '#c9c9c4'; g.fillRect(0, 0, w * .06, h); g.fillRect(w * .94, 0, w * .06, h);
-    for (const u of [.25, .75]) { g.fillStyle = '#d9b46a'; g.fillRect(u * w - 22, h * .12, 44, h * .74); g.fillStyle = '#0d0d0d'; g.fillRect(u * w - 30, h * .12, 4, h * .74); g.fillRect(u * w + 26, h * .12, 4, h * .74);
-      g.save(); g.translate(u * w + 64, h * .5); g.rotate(u < .5 ? -Math.PI / 2 : Math.PI / 2); g.fillStyle = '#0d0d0d'; g.font = '700 46px Overlock, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LIMPHORIA', 0, 0); g.restore(); }
-    g.fillStyle = 'rgba(0,0,0,.25)'; for (const v of [.42, .62]) g.fillRect(0, h * v, w, 2);
-  }, false);
-  const fus = new THREE.Mesh(fuseG, PBR.par({ map: pint, shininess: 70, specular: 0x555555 }, PINT, ph)); fus.position.y = 1.7;
-  // cabina: parabrisas y ventanas laterales
-  const parab = new THREE.Mesh(new THREE.SphereGeometry(.74, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.3), vidrio); parab.scale.set(.98, .7, 1.7); parab.position.set(0, 2.15, 1.1);
-  const lat = []; for (const s of [-1, 1]) { const v = new THREE.Mesh(new THREE.BoxGeometry(.04, .5, 1.6), vidrio); v.position.set(s * .76, 2.15, .25); lat.push(v); }
-  // ala alta con perfil, puntas de color y tirantes
-  const alaG = new THREE.BoxGeometry(11.4, .16, 1.7, 10, 1, 4), ap = alaG.attributes.position; for (let k = 0; k < ap.count; k++) { const z = ap.getZ(k); ap.setY(k, ap.getY(k) + (1 - Math.pow(z / .85, 2)) * .08); }
-  alaG.computeVertexNormals(); const ala = new THREE.Mesh(alaG, blanco); ala.position.set(0, 2.62, .6);
-  const puntaR = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3020 })); puntaR.position.set(-5.72, 2.62, .6);
-  const puntaV = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0x20ff60 })); puntaV.position.set(5.72, 2.62, .6);
-  const tir = []; for (const s of [-1, 1]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 3.1, 6), blanco); t.position.set(s * 1.8, 1.9, .6); t.rotation.z = s * 1.05; tir.push(t); }
-  // empenaje: deriva en flecha y estabilizador
-  const deriva = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(1.9, 0), new THREE.Vector2(1.1, 1.7), new THREE.Vector2(.25, 1.7)]), { depth: .1, bevelEnabled: false }), blanco);
-  deriva.rotation.y = -Math.PI / 2; deriva.position.set(.05, 2.05, -5.9);
-  const franjaD = new THREE.Mesh(new THREE.BoxGeometry(.12, .2, 1.3), PBR.par({ color: oro, shininess: 90 }, { roughness: .3, metalness: .7, envMapIntensity: 1.1 }, ph)); franjaD.position.set(0, 3.1, -5.05);
-  const estab = new THREE.Mesh(new THREE.BoxGeometry(3.8, .1, 1.1), blanco); estab.position.set(0, 1.95, -5.35);
-  // morro, hélice y tren de aterrizaje con carenados
-  const capot = new THREE.Mesh(new THREE.CylinderGeometry(.52, .66, .9, 20), pintura(0x2b2b2b)); capot.rotation.x = Math.PI / 2; capot.position.set(0, 1.7, 3.85);
-  const helice = new THREE.Group(); const cono = new THREE.Mesh(new THREE.ConeGeometry(.22, .5, 16), pintura(0xd9b46a)); cono.rotation.x = Math.PI / 2; cono.position.z = .25;
-  for (const s of [-1, 1]) { const pala = new THREE.Mesh(new THREE.BoxGeometry(.16, 1.15, .05), negro); pala.position.y = s * .62; pala.rotation.y = s * .25; helice.add(pala); }
-  const disco = new THREE.Mesh(new THREE.CircleGeometry(1.25, 32), new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0, depthWrite: false })); helice.add(cono, disco); helice.position.set(0, 1.7, 4.35);
-  const ruedas = []; for (const [x, z, y] of [[-1.15, .55, .32], [1.15, .55, .32], [0, 3.3, .3]]) {
-    const r = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .18, 16), negro); r.rotation.z = Math.PI / 2; r.position.set(x, y, z);
-    const car = new THREE.Mesh(new THREE.SphereGeometry(.34, 12, 8), blanco); car.scale.set(.6, .75, 1.6); car.position.set(x, y + .1, z);
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, 1.2, 6), pintura(0x777777)); p.position.set(x * .6, y + .55, z); p.rotation.z = x ? Math.sign(x) * -.6 : 0; ruedas.push(r, car, p);
-  }
-  avion.add(fus, parab, ...lat, ala, puntaR, puntaV, ...tir, deriva, franjaD, estab, capot, helice, ...ruedas); avion.traverse(o => { if (o.isMesh && o !== disco) o.castShadow = true; });
-  avion.userData.helice = helice; avion.userData.disco = disco; escena.add(avion);
+{ // el modelo (rojo, ala baja, ruedas fijas) está en mundo/avioneta3d.js
+  const m = crearAvioneta({ fino: !BAJA }), ojo = new THREE.Object3D(); ojo.position.set(0, 2.76, -EJE_RUEDAS + .2); m.cuerpo.add(ojo); // desde dónde mira el piloto
+  avion.add(m.g); Object.assign(avion.userData, m, { ojo }); escena.add(avion); document.fonts?.load?.('700 34px Overlock').then(repintar, () => {});
 }
 const A = { vel: 0, acel: 0, enSuelo: true, caida: 0, cam: 0, oy: 0, op: 0, rota: 0 }; // rota: segundos que faltan para que el mecánico la repare
 const EJE_Y = new THREE.Vector3(0, 1, 0);
@@ -1705,6 +1669,10 @@ function avionEnPista() {
   const x = PISTA.x - Math.cos(PISTA.ang) * (PISTA.largo / 2 - 30), z = PISTA.z - Math.sin(PISTA.ang) * (PISTA.largo / 2 - 30);
   avion.position.set(x, altura(x, z), z); avion.quaternion.setFromEuler(new THREE.Euler(0, Math.PI / 2 - PISTA.ang, 0)); A.vel = 0; A.acel = 0; A.enSuelo = true; A.caida = 0;
 }
+
+// solo a la vista (el manejo no cambia): en tierra se sienta sobre la rueda de cola y levanta la cola al tomar velocidad; el piloto se ve al volar
+function posarAvion(dt) { const u = avion.userData, meta = A.enSuelo && !(A.rota > 0) ? -INCLINA * (1 - clamp((A.vel - 9) / 13, 0, 1)) : 0;
+  u.cuerpo.rotation.x = lerp(u.cuerpo.rotation.x, meta, 1 - Math.exp(-dt * 5)); u.piloto.visible = E.modo === 'avion' && A.cam === 0; }
 
 /* ───────────── entrada (teclado, mouse, táctil, gamepad) ───────────── */
 const T = {}; const pulsado = k => !!T[k];
@@ -2022,7 +1990,7 @@ function pasoCarro(dt) {
 }
 
 /* ───────────── el tigrecito ───────────── */
-// Socio de paseo: va echado sobre tu hombro derecho, en la moto detrás tuyo, en la Raptor de copiloto y en la avioneta asomado a la ventana
+// Socio de paseo: va echado sobre tu hombro derecho, en la moto detrás tuyo, en la Raptor de copiloto y en la avioneta adentro, sin verse
 const POSE_TIGRE = { // dónde va según quién lo lleva: [x, y, z, giro, escala]
   espalda: [.19, 1.22, -.05, -.08, .75], // en el hombro: la panza sobre el hombro, la cabeza junto a tu cara
   moto: [0, 1.04, -.86, Math.PI / 2, .85], carro: [-.35, 1.44, -.74, 0, 1.1], avion: [0, 1.4, -.3, 0, 1] };
@@ -2116,7 +2084,7 @@ function acariciarTigre() { const T = TIGRE; T.juega = 2.2; T.dest.copy(T.g.posi
 
 /* ───────────── garaje: sacar tus vehículos donde estés ───────────── */
 const MIAS = () => MOTOS.slice(0, MOTOS_FINCA.length); // las de la finca son tuyas
-const COLOR_AVION = 0xf1ede2;
+const COLOR_AVION = 0xc8141c;
 function pintarGaraje(msg = '') {
   const lejos = o => { const d = Math.round(Math.hypot(o.position.x - J.pos.x, o.position.z - J.pos.z)); return d < 1000 ? d + ' m' : (d / 1000).toFixed(1) + ' km'; };
   const lista = [
@@ -2865,8 +2833,9 @@ function pasoAvion(dt) {
   // cámara de persecución o cabina
   if (!arrastre && VISTA.id === null) { const k = Math.exp(-dt * 1.4); A.oy *= k; A.op *= k; } // al soltar, la vista vuelve sola detrás de la avioneta
   const giroVista = Math.min(1, Math.abs(A.oy) / 1.2 + Math.abs(A.op));
+  posarAvion(dt);
   if (A.cam === 0) { tmp.copy(fwd).setY(0).normalize().applyAxisAngle(EJE_Y, A.oy); objetivoCam.copy(avion.position).addScaledVector(tmp, -16 * Math.cos(A.op)).add(new THREE.Vector3(0, 4.5 + 16 * Math.sin(A.op), 0)); objetivoCam.y = Math.max(objetivoCam.y, altura(objetivoCam.x, objetivoCam.z) + 1); camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * 5)); camara.up.set(0, 1, 0).lerp(arriba, .35 * (1 - giroVista)).normalize(); tmp.copy(avion.position).addScaledVector(fwd, 12 * (1 - giroVista)); camara.lookAt(tmp); }
-  else { camara.position.copy(avion.position).addScaledVector(arriba, 2.6).addScaledVector(fwd, 1.1); camara.quaternion.copy(avion.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-A.op * .8, Math.PI + A.oy, 0, 'YXZ'))); }
+  else { avion.userData.ojo.getWorldPosition(camara.position); camara.quaternion.copy(avion.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-A.op * .8, Math.PI + A.oy, 0, 'YXZ'))); }
   if (A.enSuelo && A.vel < 3) aviso(TACTIL ? 'Toca «Bajar» para salir de la avioneta' : 'Presiona E para bajar');
   else if (/[Bb]ajar/.test($('#aviso').textContent) && !/[Aa]teriza/.test($('#aviso').textContent)) $('#aviso').hidden = true;
 }
@@ -2964,11 +2933,11 @@ function emitirParticulas(dt) {
     else soltar(id, Math.min(vv, 22) * (enCamino(p.x, p.z) > .2 ? 2.6 : 1.1), dt, { tipo: TIPO.polvo, pos: p, vel: vE, radio: ancho, dispersa: .8, tam: .42 + vv * .012, sube: .5 }); };
   if (E.modo === 'avion') {
     const p = avion.position, sobre = p.y - altura(p.x, p.z); pE[1].set(0, 0, 1).applyQuaternion(avion.quaternion); vE.copy(pE[1]);
-    if (A.rota > 0) soltar('rota', 26, dt, { tipo: TIPO.humo, pos: pE[2].set(0, 2, 3.4).applyMatrix4(avion.matrixWorld), radio: .5, dispersa: .6, tam: 1.1, sube: 1.6 });
-    else if (A.enSuelo && A.vel > 4) { for (const [i, x, z] of [[0, -1.15, .3], [1, 1.15, .3]]) soltar('ll' + i, Math.min(A.vel, 30) * (mojado ? 1.6 : 1.3), dt, { tipo: mojado ? TIPO.agua : TIPO.polvo, pos: pE[2 + i].set(x, .1, z).applyMatrix4(avion.matrixWorld), vel: vE.clone().multiplyScalar(-1.5), radio: .3, dispersa: .8, tam: mojado ? .1 : .6, sube: mojado ? 1.5 : .5 }); }
+    if (A.rota > 0) soltar('rota', 26, dt, { tipo: TIPO.humo, pos: pE[2].set(0, 2, 3).applyMatrix4(avion.matrixWorld), radio: .5, dispersa: .6, tam: 1.1, sube: 1.6 });
+    else if (A.enSuelo && A.vel > 4) { for (const [i, x, z] of [[0, -1.5, 1.1], [1, 1.5, 1.1]]) soltar('ll' + i, Math.min(A.vel, 30) * (mojado ? 1.6 : 1.3), dt, { tipo: mojado ? TIPO.agua : TIPO.polvo, pos: pE[2 + i].set(x, .1, z).applyMatrix4(avion.matrixWorld), vel: vE.clone().multiplyScalar(-1.5), radio: .3, dispersa: .8, tam: mojado ? .1 : .6, sube: mojado ? 1.5 : .5 }); }
     else if (sobre < 9 && A.vel > 15) { const a = AGUA.aguaEn(p.x, p.z), ag = a.profundidad > .1; pE[2].set(p.x, ag ? a.superficieY + .1 : altura(p.x, p.z) + .1, p.z); soltar('rasante', (9 - sobre) * (ag ? 16 : 6), dt, { tipo: ag ? TIPO.agua : TIPO.polvo, pos: pE[2], vel: vE.clone().multiplyScalar(-4), radio: 2.4, dispersa: 2, tam: ag ? .2 : .9, sube: ag ? 3 : 1 }); }
     if (!A.enSuelo && !(A.rota > 0)) { const der = pE[4].set(1, 0, 0).applyQuaternion(avion.quaternion), g = Math.abs(der.y) * .9 + clamp((A.vel - 58) / 20, 0, .7); // aire húmedo que se condensa en las puntas al virar fuerte
-      if (g > .5) for (const x of [-5.7, 5.7]) soltar('ala' + x, 70 * g, dt, { tipo: TIPO.vapor, pos: pE[3].set(x, 2.62, .1).applyMatrix4(avion.matrixWorld), vel: vE.clone().multiplyScalar(A.vel * .06), radio: .1, dispersa: .12, tam: .34 }); }
+      if (g > .5) for (const x of [-6.05, 6.05]) soltar('ala' + x, 70 * g, dt, { tipo: TIPO.vapor, pos: pE[3].set(x, 1.48, .2).applyMatrix4(avion.matrixWorld), vel: vE.clone().multiplyScalar(A.vel * .06), radio: .1, dispersa: .12, tam: .34 }); }
   } else if (J.carro) { for (const x of [-.85, .85]) if (J.carro.suelo) rueda('c' + x, J.carro.g, x, .1, -1.9, J.carro.v, J.carro.yaw, .3); }
   else if (J.moto) { if (J.moto.suelo) rueda('m', J.moto.g, 0, .08, -.75, J.moto.v * 1.3, J.moto.yaw, .16); }
   else if (!J.burro) { const v = Math.hypot(J.vel.x, J.vel.z); if (J.agua === 'nado' && v > .8) { const a = AGUA.aguaEn(J.pos.x, J.pos.z); soltar('nado', v * 9, dt, { tipo: TIPO.agua, pos: pE[2].set(J.pos.x, a.superficieY, J.pos.z), radio: .4, dispersa: .7, tam: .09, sube: 1.3 }); }
@@ -2994,7 +2963,7 @@ function cuadro(ahora) {
   fpsProm = lerp(fpsProm, 1 / Math.max(dt, .001), .05);
   if (jugando && !panelAbierto() && !modoFoto) {
     E.hora = (E.hora + dt / 60) % 24; // 1 día = 24 minutos reales
-    if (E.modo === 'pie') pasoJugador(dt); else pasoAvion(dt);
+    if (E.modo === 'pie') { pasoJugador(dt); posarAvion(dt); } else pasoAvion(dt);
     npcs(dt); motosLOD(); pasoTigre(dt); pasoAveria(dt); pasoAudio(); ECO.paso(dt); TY.paso(dt); caravanas(dt); trafico(dt); silvestres(dt);
     pasoFisica(dt);
     tAcum += dt; if (tAcum > .25) { tAcum = 0; actualizarHUD(); dibujarMapa($('#minimapa'), true); cielos(); }
@@ -3455,7 +3424,7 @@ if (!forzada() && guardada() === 'auto') { // prueba de 3 s con la escena de ini
     moviles: [ // [medio ancho, medio alto, medio largo, x, y, z] en metros
       { g: RAP.g, activo: () => true, caja: [[1.05, .55, 2.95, 0, .78, 0], [.95, .4, 1.5, 0, 1.7, -.2]] },
       ...MOTOS.map(m => ({ g: m.g, activo: () => m.g.visible, caja: [[.3, .42, .98, 0, .6, 0]] })),
-      { g: avion, activo: () => !(A.rota > 0), caja: [[.75, .85, 4.2, 0, 1.35, -.4], [5.6, .1, .8, 0, 2.62, .1], [1.25, .3, .4, 0, .35, .3]] },
+      { g: avion, activo: () => !(A.rota > 0), caja: [[.68, .72, 4.6, 0, 1.65, -1.15], [6, .1, .7, 0, 1.33, .5], [1.65, .3, .5, 0, .35, 1.2]] },
       ...CAMIONES.flatMap(c => [{ g: c.g, activo: () => c.g.visible, caja: c.tipo === 'trailer' ? [[1.2, 1.2, 2.9, 0, 1.55, -.4]] : [[1.2, 1.1, 4.1, 0, 1.4, -1.2]] }, ...(c.remolque ? [{ g: c.remolque, activo: () => c.remolque.visible, caja: [[1.25, 1.7, 5.5, 0, 2.05, -5.5]] }] : [])]),
       ...VIAJEROS.map(v => ({ g: v.g, activo: () => v.g.visible, caja: [[.4, .55, .95, 0, .75, 0]] }))] });
   const libre = (x, z, r, inc) => { if (pendiente(x, z) > inc || enPista(x, z) || PISCINA?.dentro(x, z, -r - 3)) return false;
