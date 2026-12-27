@@ -229,6 +229,16 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.32: llama a Socio desde donde sea
+
+- **Un silbido y viene**: en el celular, el botón de la huella (a la izquierda de «Usar»; en la avioneta, encima de «Frenos» o «Turbo»); en PC, la tecla **R**. Sirve en cualquier parte del mapa.
+- **A pie** llega corriendo desde detrás de la cámara. Dentro de una casa, en un segundo piso o en un puente aparece de un salto donde quepa; si no hay sitio, salta a tu hombro.
+- **En la moto, la Raptor, el burro o la avioneta** se sube contigo sin que pares (en la avioneta va adentro, sin verse).
+- **En el agua** no entra: te espera en la orilla más cercana y te sigue cuando sales.
+- **Se queda contigo**: ya no vuelve a la casona. Si te subes a un vehículo, sube; si se traba o te vas lejos, reaparece cerca. Al bajarlo con «Bajar a Socio» vuelve a lo de antes (te sigue de cerca y, si te alejas, regresa solo a la casona). No se guarda en la partida.
+- Mientras te acompaña no le quita el botón «Usar» a las tiendas, la gente ni los vehículos.
+- El botón se mueve o se quita en Ajustes → Custom HUD. Código: «llamar a Socio» en `juego.js`; el silbido, en `fauna/tigre.js`. No usa `azar()`.
+
 ## Versión 4.31: objetos con física
 
 Motor **Jolt Physics** (`lib/jolt/`, licencia MIT, gratis) y todo lo demás en `mundo/fisica.js`. La 4.30 (Play Store) va aparte.

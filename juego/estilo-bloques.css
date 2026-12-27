@@ -124,6 +124,8 @@ body.pc #hud-camara,body.pc #hud-ajustes{display:none!important}
 #tactil .a-pie .b-salto{right:82px;bottom:6px}#tactil .a-pie .b-agachar{right:62px;bottom:62px}
 #tactil .a-pie .b-vista{right:2px;bottom:116px}#tactil .a-pie .b-inv{right:52px;bottom:116px}#tactil .a-pie .b-mapa{right:118px;bottom:66px}
 #tactil .en-vuelo .b-usar{right:82px;bottom:6px}#tactil .en-vuelo .b-camara{right:62px;bottom:62px}#tactil .en-vuelo .b-mapa{right:4px;bottom:84px}
+/* huella para llamar a Socio: a la izquierda de «Usar» y siguiéndolo (el acomodo del dueño lo corre en % de pantalla); en vuelo, encima del botón grande */
+#tactil .a-pie .b-socio{right:calc(97px + 10.35vw);bottom:calc(8.4vh - 5px)}#tactil .en-vuelo .b-socio{right:8px;bottom:92px}
 
 /* ── Custom HUD (core/hud.js) ── */
 .hud-oculto{visibility:hidden!important;pointer-events:none!important}
