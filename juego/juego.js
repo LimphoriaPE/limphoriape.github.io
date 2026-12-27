@@ -919,7 +919,7 @@ const NOMBRES = [['Don Eusebio', 'Arriero', 0], ['Doña Rosa', 'Quesera', 1], ['
 const LINEAS = ['Buenas, buenas. ¿De dónde nos visita?', 'Arriba en la cumbre las nubes se tocan con la mano, dicen.', 'Este año la cosecha ha venido buena, gracias a Dios.', 'En septiembre es la fiesta de la Virgen del Carmen, venga nomás.', 'Cuidado en la bajada al río, que resbala.', 'El café se seca tres días en el tendal, si el sol acompaña.', 'Usted vino en esa avioneta, ¿no? Qué bonito se ha de ver todo de arriba.'];
 const COMERCIA = [['cafe', 'panela'], ['queso_f', 'chirimoya'], ['panela', 'platano'], ['cafe', 'queso_f']];
 
-const estadoInicial = () => ({ dinero: 50, inv: { cafe: 2 }, rep: 50, hora: 7.2, modo: 'avion', pos: null, encargos: {}, logros: {}, ganancia: 0, costo: {}, tycoon: null });
+const estadoInicial = () => ({ dinero: 50, inv: { cafe: 2 }, rep: 50, hora: 7.2, modo: 'avion', pos: null, encargos: {}, logros: {}, ganancia: 0, costo: {}, comprado: {}, tycoon: null });
 // partida guardada (core/guardado.js): null si es la primera vez que se juega en este celular
 const GUARDADO = cargarPartida(estadoInicial);
 const E = GUARDADO ? GUARDADO.partida : estadoInicial();
@@ -2227,12 +2227,19 @@ function tratoParejo(a, b) {
 }
 // lo que impide un trueque ('' si se puede): que no te alcance lo que das o que lo que recibes no entre en tu carga
 function faltaTrueque([a, qa, b, qb]) {
-  if ((E.inv[a] || 0) < qa) return 'Te falta'; const mas = qb * ITEMS[b].kg - qa * ITEMS[a].kg; return mas > 0 && pesoCarga() + mas > capacidad().kg + 1e-6 ? 'No entra' : '';
+  if ((E.inv[a] || 0) < qa) return 'Te falta'; const mas = qb * ITEMS[b].kg - qa * ITEMS[a].kg; return entraEnCarga(mas) ? '' : 'No entra';
 }
+// lo que compras en las tiendas del pueblo y vuelves a vender ahí mismo se paga al 90 % de lo que te costó: para ganar hay que llevarlo a otro lado
+function compradoAqui(id) { const c = (E.comprado ||= {})[id], q = Math.min(c?.q || 0, E.inv[id] || 0); if (!q) { delete E.comprado[id]; return null; } c.q = q; return c; }
+function anotarComprado(id, q, total) { const c = compradoAqui(id); E.comprado[id] = { q: (c?.q || 0) + q, p: ((c ? c.q * c.p : 0) + total) / ((c?.q || 0) + q) }; } // va antes de agregar lo nuevo a la alforja
+function gastarComprado(id, q) { const c = compradoAqui(id); if (!c) return 0; const n = Math.min(q, c.q), pagado = n * c.p; c.q -= n; if (!c.q) delete E.comprado[id]; return pagado; }
+function pagoTienda(id) { const p = ITEMS[id].p * .8 / factorPrecio(), c = socio.local && compradoAqui(id); return c ? Math.min(p, c.p * .9) : p; }
+const entraEnCarga = kg => kg <= 0 || pesoCarga() + kg <= capacidad().kg + 1e-6;
 function hacerTrueque(t) {
   const [a, qa, b, qb] = t, no = faltaTrueque(t); if (no) return pintarTienda(no === 'No entra' ? 'Eso ya no te entra. Trae un vehículo o vende algo primero.' : `Te falta ${ITEMS[a].n[0].toLowerCase() + ITEMS[a].n.slice(1)} para ese trueque.`);
   // lo recibido cuesta lo que te costó lo que diste: así el mercado calcula bien tu ganancia al venderlo
   const dado = (E.costo[a] ?? ITEMS[a].p * .8) * qa, antes = E.inv[b] || 0; E.costo[b] = ((antes ? E.costo[b] ?? ITEMS[b].p * .8 : 0) * antes + dado) / (antes + qb);
+  const pagado = gastarComprado(a, qa); if (pagado) anotarComprado(b, qb, pagado); // lo comprado aquí sigue contando después del cambio
   agregar(a, -qa); agregar(b, qb); if (!E.inv[a]) delete E.costo[a];
   E.rep = clamp(E.rep + 2, 0, 100); if (a === 'cafe' && b === 'panela') cumplir('trueque'); actualizarHUD(); guardar();
   pintarTienda(`Trato hecho: diste ${nombreBien(a, qa)} y recibiste ${nombreBien(b, qb)}.`);
@@ -2245,9 +2252,9 @@ function conversar(c) {
     return abrir('#tienda', pintarTienda); }
   if (c.tipo === 'mercado') return abrirMercado(c.m);
   if (c.tipo === 'hacienda') return abrirHacienda(c.h.id);
-  if (c.tipo === 'tienda') { const L = LUGAR_TIENDA[c.t.id]; socio = { nombre: c.t.nombre, oficio: L.oficio, vende: L.vende, compra: L.compra, trueque: L.trueque, dialogo: L.dialogo[Math.floor(azar() * L.dialogo.length)], humor: L.humor, id: c.t.id }; }
+  if (c.tipo === 'tienda') { const L = LUGAR_TIENDA[c.t.id]; socio = { nombre: c.t.nombre, oficio: L.oficio, vende: L.vende, compra: L.compra, trueque: L.trueque, dialogo: L.dialogo[Math.floor(azar() * L.dialogo.length)], humor: L.humor, id: c.t.id, local: true }; }
   else { const n = c.n; n.o.lookAt(J.pos.x, n.o.position.y, J.pos.z);
-    socio = n.comercio ? { nombre: n.nombre, oficio: n.oficio + ' · comercia', vende: [n.comercio[1]], compra: [n.comercio[0]], trueque: [[n.comercio[0], 1, n.comercio[1], n.comercio[1] === 'panela' ? 3 : 2]], dialogo: LINEAS[Math.floor(azar() * LINEAS.length)] + ' ¿Hacemos un trato?', humor: n.humor, id: 'npc' }
+    socio = n.comercio ? { nombre: n.nombre, oficio: n.oficio + ' · comercia', vende: [n.comercio[1]], compra: [n.comercio[0]], trueque: [[n.comercio[0], 1, n.comercio[1], n.comercio[1] === 'panela' ? 3 : 2]], dialogo: LINEAS[Math.floor(azar() * LINEAS.length)] + ' ¿Hacemos un trato?', humor: n.humor, id: 'npc', local: true }
       : { nombre: n.nombre, oficio: n.oficio, vende: [], compra: [], trueque: [], dialogo: LINEAS[Math.floor(azar() * LINEAS.length)], humor: n.humor, id: 'npc' }; }
   abrir('#tienda', pintarTienda);
 }
@@ -2255,8 +2262,8 @@ const ofertas = {};
 function pintarTienda(msg = '') {
   const s = socio, f = factorPrecio();
   $('#t-nombre').textContent = s.nombre; $('#t-oficio').textContent = s.oficio; $('#t-dialogo').textContent = '«' + s.dialogo + '»';
-  $('#t-vende').innerHTML = s.vende.map(id => { const it = ITEMS[id], p = ofertas[id] ?? it.p * f; return `<li><span>${it.i} ${it.n}</span><em>${fmt(p)}</em><button data-comprar="${id}">Comprar</button><button class="reg" data-regatear="${id}">Regatear</button></li>`; }).join('') || '<li><span>Hoy no vende nada.</span></li>';
-  $('#t-compra').innerHTML = s.compra.map(id => { const it = ITEMS[id], p = it.p * .8 / f; return `<li><span>${it.i} ${it.n} <small>(tienes ${E.inv[id] || 0})</small></span><em>${fmt(p)}</em><button data-vender="${id}" ${E.inv[id] ? '' : 'disabled'}>Vender</button></li>`; }).join('') || '<li><span>No compra nada.</span></li>';
+  $('#t-vende').innerHTML = s.vende.map(id => { const it = ITEMS[id], p = ofertas[id] ?? it.p * f; return `<li><span>${it.i} ${it.n}</span><em>${fmt(p)}</em><button data-comprar="${id}" ${entraEnCarga(it.kg) ? '' : 'disabled'}>${entraEnCarga(it.kg) ? 'Comprar' : 'No entra'}</button><button class="reg" data-regatear="${id}">Regatear</button></li>`; }).join('') || '<li><span>Hoy no vende nada.</span></li>';
+  $('#t-compra').innerHTML = s.compra.map(id => { const it = ITEMS[id], p = pagoTienda(id), menos = p < it.p * .8 / f - .005; return `<li><span>${it.i} ${it.n} <small>(tienes ${E.inv[id] || 0}${menos ? ', comprado aquí: paga menos' : ''})</small></span><em>${fmt(p)}</em><button data-vender="${id}" ${E.inv[id] ? '' : 'disabled'}>Vender</button></li>`; }).join('') || '<li><span>No compra nada.</span></li>';
   $('#t-trueque-sec').hidden = !s.trueque.length;
   $('#t-trueque').innerHTML = s.trueque.map((t, i) => { const [a, qa, b, qb] = t, no = faltaTrueque(t); return `<li><span>${ITEMS[a].i} ${nombreBien(a, qa)} → ${ITEMS[b].i} ${nombreBien(b, qb)} <small>(tienes ${E.inv[a] || 0})</small></span><button data-trueque="${i}" ${no ? 'disabled' : ''}>${no || 'Cambiar'}</button></li>`; }).join('');
   $('#t-msg').textContent = msg; $('#t-rep').textContent = E.rep;
@@ -2264,8 +2271,8 @@ function pintarTienda(msg = '') {
 }
 $('#tienda').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !socio) return; const f = factorPrecio();
-  if (b.dataset.comprar) { const id = b.dataset.comprar, p = ofertas[id] ?? ITEMS[id].p * f; if (E.dinero < p) return pintarTienda('No te alcanza la plata.'); E.dinero -= p; agregar(id, 1); delete ofertas[id]; E.rep = clamp(E.rep + 1, 0, 100); if (id === 'queso_m') cumplir('queso'); actualizarHUD(); guardar(); return pintarTienda(`Compraste ${ITEMS[id].n}. ¡Gracias, vuelva pronto!`); }
-  if (b.dataset.vender) { const id = b.dataset.vender, p = ITEMS[id].p * .8 / f; agregar(id, -1); E.dinero += p; actualizarHUD(); guardar(); return pintarTienda(`Vendiste ${ITEMS[id].n} por ${fmt(p)}.`); }
+  if (b.dataset.comprar) { const id = b.dataset.comprar, p = ofertas[id] ?? ITEMS[id].p * f; if (E.dinero < p) return pintarTienda('No te alcanza la plata.'); if (!entraEnCarga(ITEMS[id].kg)) return pintarTienda('Ya no te entra más carga. Trae un vehículo o vende algo primero.'); E.dinero -= p; if (socio.local) anotarComprado(id, 1, p); agregar(id, 1); delete ofertas[id]; E.rep = clamp(E.rep + 1, 0, 100); if (id === 'queso_m') cumplir('queso'); actualizarHUD(); guardar(); return pintarTienda(`Compraste ${ITEMS[id].n}. ¡Gracias, vuelva pronto!`); }
+  if (b.dataset.vender) { const id = b.dataset.vender; if (!E.inv[id]) return pintarTienda(`Ya no te queda ${ITEMS[id].n}.`); const p = pagoTienda(id); if (socio.local) gastarComprado(id, 1); agregar(id, -1); E.dinero += p; actualizarHUD(); guardar(); return pintarTienda(`Vendiste ${ITEMS[id].n} por ${fmt(p)}.`); }
   if (b.dataset.trueque) return hacerTrueque(socio.trueque[+b.dataset.trueque]);
   if (b.dataset.regatear) {
     const id = b.dataset.regatear, base = ITEMS[id].p * f, actual = ofertas[id] ?? base, propuesta = actual * .82, tolerancia = .1 + socio.humor * .15;
