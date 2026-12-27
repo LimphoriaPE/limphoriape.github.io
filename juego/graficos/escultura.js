@@ -18,8 +18,8 @@ export function ruido3(x, y, z) { const X = Math.floor(x), Y = Math.floor(y), Z 
   return m(m(m(h3(X, Y, Z), h3(X + 1, Y, Z), u), m(h3(X, Y + 1, Z), h3(X + 1, Y + 1, Z), u), v), m(m(h3(X, Y, Z + 1), h3(X + 1, Y, Z + 1), u), m(h3(X, Y + 1, Z + 1), h3(X + 1, Y + 1, Z + 1), u), v), w); }
 // piel y pelaje: el color viene en los vértices; su canal alfa dice qué es (1 pelo o tela · 0,5 piel · 0 ojo brillante)
 const obcPiel = sh => { bordear(sh);
-  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPo = position;');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPo; float gPelo = 0., gRz = 0., gA = 0.;\n${GLSL_RUIDO3}`).replace('#include <color_fragment>', `diffuseColor.rgb *= vColor.rgb;
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPo; attribute vec4 mancha; varying vec4 vMan;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPo = position; vMan = mancha;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPo; varying vec4 vMan; float gPelo = 0., gRz = 0., gA = 0.;\n${GLSL_RUIDO3}`).replace('#include <color_fragment>', `{ vec3 base = vColor.rgb; if (vMan.a < .25) { float d = vMan.a + (ruido3(vPo * 13.) - .5) * .05, w = max(fwidth(d), .004); base = mix(base, vMan.rgb, smoothstep(w, -w, d)); } diffuseColor.rgb *= base; } // manchas con borde nítido y redondeado (sin manchas, el atributo vale 1)
       { float px = length(fwidth(vPo)), cerca = smoothstep(.02, .004, px); gPelo = smoothstep(.6, .95, vColor.a);
         if (cerca > 0.) { float a = ruido3(vPo * vec3(150., 46., 150.)), b = ruido3(vPo * 34. + 7.); gRz = (a * .6 + b * .4 - .5) * cerca; gA = a; diffuseColor.rgb *= 1. + gRz * mix(.12, .62, gPelo) * step(.2, vColor.a); } }`)
     .replace('#include <normal_fragment_maps>', `#ifdef STANDARD
@@ -52,7 +52,7 @@ function campo(vols, H, ruga) { // distancia a la piel; cada hueso funde lo suyo
     for (let b = 0; b < nb; b++) { let q = 1e3; for (const P of act[b]) { const cx = x - P.x, cy = y - P.y, cz = z - P.z; if (Math.sqrt(cx * cx + cy * cy + cz * cz) - P.R > q + P.k) continue; q = smin(q, dVol(P, x, y, z), P.k); } dB[b] = q;
       if (q > 900) continue; if (!b || d > 900) d = Math.min(d, q); else { const a = J[b], l = Math.sqrt((x - a.x) ** 2 + (y - a.y) ** 2 + (z - a.z) ** 2) / a.al; d = smin(d, q, a.k * Math.max(0, 1 - l * l)); } }
     for (const P of rAct) d = -smin(-d, dVol(P, x, y, z), P.k * .6);
-    return ruga ? d + (ruido3(x * ruga[0], y * ruga[0], z * ruga[0]) - .5) * ruga[1] : d; };
+    const c = ruga ? suave(ruga[2], ruga[2] + .08, y) * suave(ruga[3] + .06, ruga[3], x) : 0; return c ? d + (ruido3(x * ruga[0], y * ruga[0], z * ruga[0]) - .5) * ruga[1] * c : d; }; // la lana solo arruga el cuerpo, no las patas ni la cara
   return { f, dB, J, por, activar };
 }
 
@@ -84,17 +84,17 @@ function tallar(clave, vols, H, { celda, zonas, ruga, suelo = true }) { // malla
   S.nor = nor; S.sk = sk; S.sw = sw; S.ao = ao; CACHE.set(k, S); globalThis.__tEsc?.push([k, reloj() - t0, n]); return S;
 }
 function pintarPiel(S, vols, { pelo = 1, contra = .1, vetas = .16 }) { // color: el volumen más cercano, manchas con borde irregular, lomo y panza, vetas de ruido
-  const n = S.pos.length / 3, col = new Float32Array(n * 4), P = S.pos, base = vols.filter(v => !v.resta && !v.mancha), man = vols.filter(v => v.mancha);
+  const n = S.pos.length / 3, col = new Float32Array(n * 4), M = vols.some(v => v.mancha) ? new Float32Array(n * 4) : null, P = S.pos, base = vols.filter(v => !v.resta && !v.mancha), man = vols.filter(v => v.mancha);
   if (!S.top) { const T = S.top = new Uint8Array(n * 3), W = S.pesoT = new Float32Array(n * 3), N = S.ruido = new Float32Array(n), D = new Float32Array(base.length); // a qué volúmenes se parece cada vértice: se calcula una vez por tipo
     for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; let dm = 1e3; for (let q = 0; q < base.length; q++) { const v = base[q]; D[q] = Math.sqrt((x - v.x) ** 2 + (y - v.y) ** 2 + (z - v.z) ** 2) - v.R > dm + .04 ? 9 : dVol(v, x, y, z); if (D[q] < dm) dm = D[q]; }
       let s = 0; for (let k = 0; k < 3; k++) { let m = -1, md = dm + .035; for (let q = 0; q < D.length; q++) if (D[q] < md) { md = D[q]; m = q; } if (m < 0) break; D[m] = 9; T[i * 3 + k] = m; s += W[i * 3 + k] = Math.exp((dm - md) / .007); } for (let k = 0; k < 3; k++) W[i * 3 + k] /= s;
       N[i] = ruido3(x * 9 + 3, y * 9, z * 9) * .6 + ruido3(x * 23, y * 23, z * 23 + 5) * .4; } }
   const T = S.top, W = S.pesoT, N = S.ruido;
   for (let i = 0; i < n; i++) { let r = 0, g = 0, b = 0, a = 0; for (let k = i * 3; k < i * 3 + 3; k++) { const w = W[k]; if (!w) continue; const v = base[T[k]], c = v.color; r += c.r * w; g += c.g * w; b += c.b * w; a += (v.pelo ?? pelo) * w; }
-    if (man.length) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; for (const v of man) { if ((x - v.x) ** 2 + (y - v.y) ** 2 + (z - v.z) ** 2 > (v.R + .1) ** 2) continue; const t = suave(.012, -.012, dVol(v, x, y, z) + (N[i] - .5) * .16); r += (v.color.r - r) * t; g += (v.color.g - g) * t; b += (v.color.b - b) * t; } }
     const lisa = a > .2 && a < .7, k = (lisa ? .35 + S.ao[i] * .65 : S.ao[i]) * (1 - S.nor[i * 3 + 1] * contra) * (1 + (N[i] - .5) * vetas * (lisa ? .8 : 2)); // la piel lisa se sombrea menos: un mentón oscuro parecería barba
-    col[i * 4] = r * k; col[i * 4 + 1] = g * k; col[i * 4 + 2] = b * k; col[i * 4 + 3] = a; }
-  return col;
+    col[i * 4] = r * k; col[i * 4 + 1] = g * k; col[i * 4 + 2] = b * k; col[i * 4 + 3] = a;
+    if (M) { let d = 1e3, c = null; for (const v of man) { const q = dVol(v, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); if (q < d) { d = q; c = v.color; } } M[i * 4] = c.r * k; M[i * 4 + 1] = c.g * k; M[i * 4 + 2] = c.b * k; M[i * 4 + 3] = d - .012; } }
+  return [col, M];
 }
 
 /* ── tela que cae con pliegues (poncho, pollera, manta) ── */
@@ -122,27 +122,31 @@ const DUROS = new Set(['ConeGeometry', 'TorusGeometry', 'BoxGeometry']);
 /** Convierte un muñeco de piezas sueltas en una sola piel con esqueleto. opc: { clave, celda, corte: [eje, dónde, finura], ruga, pelo, contra, lejos, sombra } */
 export function esculpir(g, opc) {
   const pg = g.position.clone(), qg = g.quaternion.clone(); g.position.set(0, 0, 0); g.quaternion.identity(); g.updateMatrixWorld(true);
-  const raiz = hueso('raiz'), H = [raiz], vols = [], duras = [], telas = [], quitar = []; g.traverse(o => { if (o.isBone) H.push(o); }); g.add(raiz);
-  const fina = opc.celda * Math.min(1, ...(opc.zonas || []).map(z => z[3])), de = o => { for (let p = o.parent; p && p !== g; p = p.parent) if (p.isBone) return H.indexOf(p); return 0; };
+  const raiz = hueso('raiz'), H = [raiz], piezas = [], telas = [], quitar = []; g.traverse(o => { if (o.isBone) H.push(o); }); g.add(raiz);
+  const de = o => { for (let p = o.parent; p && p !== g; p = p.parent) if (p.isBone) return H.indexOf(p); return 0; };
   g.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; const u = o.userData; if (u.pano) { telas.push(o); return; } if (o.material.map || u.suelta) return; quitar.push(o); const p = o.geometry.parameters;
-    if (u.dura || DUROS.has(o.geometry.type) || (p.thetaLength && p.thetaLength < 3 && o.geometry.type === 'SphereGeometry')) duras.push([o, de(o)]); else { const v = volumen(o, de(o)), sc = V().setFromMatrixScale(o.matrixWorld); !u.resta && !u.mancha && Math.max(p.radius || 0, p.radiusTop || 0) * Math.min(sc.x, sc.y, sc.z) < fina * .6 ? duras.push([o, de(o)]) : vols.push(v); } }); // lo que es más delgado que la malla va como pieza dura
-  const vestir = (S, duras) => { // une la piel con las piezas duras (ojos, cachos, pezuñas, dedos), pegadas a su hueso en la misma malla
+    const fija = u.dura || DUROS.has(o.geometry.type) || (p.thetaLength && p.thetaLength < 3 && o.geometry.type === 'SphereGeometry'), sc = V().setFromMatrixScale(o.matrixWorld);
+    piezas.push({ o, b: de(o), v: fija ? null : volumen(o, de(o)), r: u.resta || u.mancha ? 9 : Math.max(p.radius || 0, p.radiusTop || 0) * Math.min(sc.x, sc.y, sc.z) }); });
+  /** separa lo que se esculpe de lo que va como pieza dura: lo más delgado que la malla de su zona (patas finas, colas) se rompería al esculpirlo */
+  const partir = (celda, zonas) => { const vols = [], duras = [], fin = v => (zonas || []).reduce((c, [eje, en, sg, f]) => (v[eje] - en) * sg > 0 ? Math.min(c, celda * f) : c, celda); for (const { o, b, v, r } of piezas) !v || r < fin(v) * .72 ? duras.push([o, b]) : vols.push(v); return { vols, duras }; };
+  const vestir = (S, vols, duras) => { // une la piel con las piezas duras (ojos, cachos, pezuñas, dedos), pegadas a su hueso en la misma malla
     const nS = S.pos.length / 3, tinte = vols.some(v => v.mancha) ? null : [...vols.map(v => v.color.getHex()), ...duras.map(d => d[0].material.color.getHex())].join(); S.tintes ??= new Map(); let geo = S.tintes.get(tinte); if (geo) return geo; // mismo tipo y mismos colores: la misma malla
-    if (!S.geo) { const pos = [...S.pos], nor = [...S.nor], idx = [...S.idx], sk = [...S.sk], sw = [...S.sw], v = V(), nm = new THREE.Matrix3(); S.duras = [];
-      for (const [o, b] of duras) { const q = o.geometry, a = q.attributes, i0 = pos.length / 3, neg = o.matrixWorld.determinant() < 0; nm.getNormalMatrix(o.matrixWorld); for (let i = 0; i < a.position.count; i++) { v.fromBufferAttribute(a.position, i).applyMatrix4(o.matrixWorld); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(a.normal, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); sk.push(b, 0, 0, 0); sw.push(1, 0, 0, 0); }
+    if (!S.geo) { const pos = [...S.pos], nor = [...S.nor], idx = [...S.idx], sk = [...S.sk], sw = [...S.sw], v = V(), nm = new THREE.Matrix3(); S.duras = []; let campoOjos = null; const sale = V();
+      for (const [o, b] of duras) { const q = o.geometry, a = q.attributes, i0 = pos.length / 3, neg = o.matrixWorld.determinant() < 0; nm.getNormalMatrix(o.matrixWorld); if (o.userData.aflora) { const { f } = campoOjos ??= campo(vols, H, opc.ruga), c = V().setFromMatrixPosition(o.matrixWorld), r0 = q.parameters.radius, e = r0 * .5, n = V(f(c.x + e, c.y, c.z) - f(c.x - e, c.y, c.z), f(c.x, c.y + e, c.z) - f(c.x, c.y - e, c.z), f(c.x, c.y, c.z + e) - f(c.x, c.y, c.z - e)).normalize(); sale.copy(n).multiplyScalar(-r0 * .15 - f(c.x, c.y, c.z)); } else if (!o.userData.conOjo) sale.set(0, 0, 0); // el ojo asoma justo de la piel y su brillo va con él
+        for (let i = 0; i < a.position.count; i++) { v.fromBufferAttribute(a.position, i).applyMatrix4(o.matrixWorld).add(sale); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(a.normal, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); sk.push(b, 0, 0, 0); sw.push(1, 0, 0, 0); }
         const I = q.index ? q.index.array : Array.from({ length: a.position.count }, (_, i) => i); for (let i = 0; i < I.length; i += 3) neg ? idx.push(i0 + I[i], i0 + I[i + 2], i0 + I[i + 1]) : idx.push(i0 + I[i], i0 + I[i + 1], i0 + I[i + 2]); S.duras.push(a.position.count); }
       S.geo = { position: new THREE.Float32BufferAttribute(pos, 3), normal: new THREE.Float32BufferAttribute(nor, 3), skinIndex: new THREE.Uint8BufferAttribute(sk, 4), skinWeight: new THREE.Float32BufferAttribute(sw, 4) }; S.ind = new THREE.BufferAttribute(new (pos.length / 3 > 65535 ? Uint32Array : Uint16Array)(idx), 1);
       const q = new THREE.BufferGeometry(); q.setAttribute('position', S.geo.position); q.computeBoundingSphere(); S.esf = q.boundingSphere; S.esf.radius *= 1.25; }
     geo = new THREE.BufferGeometry(); for (const k in S.geo) geo.setAttribute(k, S.geo[k]); geo.setIndex(S.ind); geo.boundingSphere = S.esf.clone();
-    const C = new Float32Array(S.geo.position.count * 4); C.set(pintarPiel(S, vols, opc)); let i = nS; duras.forEach(([o], q) => { const c = o.material.color, a = o.userData.brillo ? 0 : o.userData.pelo ?? .5; for (let k = 0; k < S.duras[q]; k++, i++) { C[i * 4] = c.r; C[i * 4 + 1] = c.g; C[i * 4 + 2] = c.b; C[i * 4 + 3] = a; } }); geo.setAttribute('color', new THREE.BufferAttribute(C, 4)); if (tinte) S.tintes.set(tinte, geo); return geo; };
-  const S = tallar(opc.clave, vols, H, opc), geo = vestir(S, duras);
+    const C = new Float32Array(S.geo.position.count * 4), [col, M] = pintarPiel(S, vols, opc); C.set(col); if (M) { const m = new Float32Array(C.length).fill(1); m.set(M); geo.setAttribute('mancha', new THREE.BufferAttribute(m, 4)); } let i = nS; duras.forEach(([o], q) => { const c = o.material.color, a = o.userData.brillo ? 0 : o.userData.pelo ?? .5; for (let k = 0; k < S.duras[q]; k++, i++) { C[i * 4] = c.r; C[i * 4 + 1] = c.g; C[i * 4 + 2] = c.b; C[i * 4 + 3] = a; } }); geo.setAttribute('color', new THREE.BufferAttribute(C, 4)); if (tinte) S.tintes.set(tinte, geo); return geo; };
+  const { vols, duras } = partir(opc.celda, opc.zonas), S = tallar(opc.clave, vols, H, opc), geo = vestir(S, vols, duras);
   const esq = new THREE.Skeleton(H), piel = (ge, m) => { const o = new THREE.SkinnedMesh(ge, m); o.bind(esq, new THREE.Matrix4()); o.boundingSphere = (ge.boundingSphere || S.esf).clone(); o.castShadow = o.receiveShadow = opc.sombra !== false; g.add(o); return o; };
   const cuerpo = piel(geo, matPiel()), pieles = [cuerpo];
   for (const o of telas) { const ck = o.userData.clave + o.matrixWorld.elements.map(e => e.toFixed(3)).join(); let ge = PANOS.get(ck);
     if (!ge) { PANOS.set(ck, ge = o.geometry.clone().applyMatrix4(o.matrixWorld)); const p = ge.attributes.position, sk = [], sw = []; for (let q = 0; q < p.count; q++) { const L = Object.entries(o.userData.pano(p.getX(q), p.getY(q), p.getZ(q))).filter(e => e[1] > .001).slice(0, 4), s = L.reduce((a, e) => a + e[1], 0); for (let k = 0; k < 4; k++) { sk.push(L[k] ? Math.max(0, H.findIndex(h => h.name === L[k][0])) : 0); sw.push(L[k] ? L[k][1] / s : 0); } }
       ge.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(sk, 4)); ge.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); ge.boundingSphere = S.esf.clone(); }
     pieles.push(piel(ge, o.material)); o.parent.remove(o); }
-  if (opc.lejos) { const L = vestir(tallar(opc.clave + '~', vols, H, { celda: opc.lejos, zonas: opc.zonasLejos, ruga: opc.ruga }), duras.filter(([o]) => !o.userData.brillo && !o.userData.fino)); cuerpo.userData.lejos = L; g.userData.niveles = [geo, L]; } // versión liviana, con los mismos huesos, para verla de lejos
+  if (opc.lejos) { const P = partir(opc.lejos, opc.zonasLejos), L = vestir(tallar(opc.clave + '~', P.vols, H, { celda: opc.lejos, zonas: opc.zonasLejos, ruga: opc.ruga }), P.vols, P.duras.filter(([o]) => !o.userData.brillo && !o.userData.fino)); cuerpo.userData.lejos = L; g.userData.niveles = [geo, L]; } // versión liviana, con los mismos huesos, para verla de lejos
   for (const o of quitar) { o.parent.remove(o); o.geometry.dispose(); }
   g.position.copy(pg); g.quaternion.copy(qg); g.userData.pieles = pieles; g.userData.esqueleto = esq; PIELES.add(g); return g;
 }

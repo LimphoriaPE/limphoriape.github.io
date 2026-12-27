@@ -993,7 +993,7 @@ function animal(tipo) { let xCue = null, var2 = ''; // los animales miran hacia 
     p.userData.k = g1 * 1.1; p.userData.alcance = g1 * 4.6; articular(p, ro, 'z', { doblez: -1 }); g.add(p); return p; };
   const tronco = (r, l, color, sy = 1, sz = 1) => { const m = capsula(r, l, color, 14); m.rotation.z = Math.PI / 2; m.scale.set(sy, 1, sz); return m; }; // cápsula acostada a lo largo de x
   const eje = (m, ang) => { m.rotation.z = ang; return m; }; // inclina una cápsula (0 = vertical, + = punta hacia atrás)
-  const ojos = (cu, x, y, z, r = .018) => { for (const s of [-1, 1]) { cu.add(en(bola(r, 0x0d0a08, 10), x, y, s * z, 1, 1, 1, { dura: true, brillo: true }), en(bola(r * .3, 0xffffff, 5), x + r * .45, y + r * .5, s * (z + r * .7), 1, 1, 1, { dura: true, brillo: true }), en(bola(r * 1.7, cu.children[0]?.material.color.getHex() ?? 0x3a2a22, 8), x - r * .5, y + r * .5, s * (z - r * .55))); } }; // ojo con brillo y arco de la ceja
+  const ojos = (cu, x, y, z, r = .018) => { for (const s of [-1, 1]) { cu.add(en(bola(r, 0x0d0a08, 10), x, y, s * z, 1, 1, 1, { dura: true, brillo: true, aflora: true }), en(bola(r * .3, 0xffffff, 5), x + r * .45, y + r * .5, s * (z + r * .7), 1, 1, 1, { dura: true, brillo: true, conOjo: true }), en(bola(r * 1.7, cu.children[0]?.material.color.getHex() ?? 0x3a2a22, 8), x - r * .6, y + r * .75, s * (z - r * .9), 1, 1, 1, { k: .4 })); } }; // ojo con brillo y arco de la ceja
   const cuelloDe = (x, y, baja) => { const c = hueso('cuello', x, y, 0); c.userData.baja = baja; xCue = x; g.add(c); g.userData.cuello = c; return c; };
   if (tipo === 'vaca') { // vaca criolla de la sierra: marrón, overa (blanca y negra), bayo o negra, con cachos
     const pel = [[0x7a4a2a, 0x5a341c], [0xf2efe8, 0x1e1e1e], [0xc8a878, 0x9a7a52], [0x3a2a22, 0x2a1e18]][Math.floor(azar() * 4)], R = Array.from({ length: 12 }, () => azar()), c0 = pel[0];
@@ -1007,7 +1007,7 @@ function animal(tipo) { let xCue = null, var2 = ''; // los animales miran hacia 
     cv.add(eje(capsula(.17, .28, c0), -1.05)); cv.children[0].position.set(.17, .0, 0);
     const cab = eje(capsula(.125, .3, c0), .9); cab.position.set(.42, -.04, 0); const hocico = bola(.1, 0x6a4a44, 10); hocico.scale.set(.9, .8, 1.1); hocico.position.set(.58, -.2, 0);
     const cachos = [-1, 1].map(s => { const c = new THREE.Mesh(new THREE.TorusGeometry(.1, .022, 5, 10, 2), matS(0xe8e0c8)); c.position.set(.33, .14, s * .11); c.rotation.set(s * 1.4, 0, .5); return c; });
-    const or = [-1, 1].map(s => { const o = bola(.07, c0, 8); o.scale.set(.5, .35, 1.3); o.position.set(.3, .06, s * .18); return o; });
+    const or = [-1, 1].map(s => { const o = bola(.07, c0, 8); o.userData.k = .22; o.scale.set(.6, .42, 1.45); o.position.set(.3, .07, s * .19); return o; });
     cv.add(cab, hocico, ...cachos, ...or); ojos(cv, .46, .03, .1, .02);
     g.userData.patas = [pata(.55, .17, .74, .075, .042, c0), pata(.55, -.17, .74, .075, .042, c0), pata(-.6, .17, .74, .08, .042, c0), pata(-.6, -.17, .74, .08, .042, c0)]; alto = 1.5; }
   if (tipo === 'cerdo') { // chancho criollo: rosado, negro o manchado
@@ -1024,7 +1024,7 @@ function animal(tipo) { let xCue = null, var2 = ''; // los animales miran hacia 
     const cu = tronco(.3, .95, c0, 1.12, .82); cu.position.y = 1.2; const anca = bola(.33, c0, 14); anca.scale.set(1, 1, .8); anca.position.set(-.55, 1.24, 0); const pecho = bola(.31, c0, 14); pecho.scale.set(1, 1.05, .78); pecho.position.set(.58, 1.2, 0);
     const cola = eje(capsula(.07, .55, col[1], 8), -.35); cola.position.set(-.98, .98, 0); g.add(cu, anca, pecho, cola);
     const cv = cuelloDe(.7, 1.38, -1.0);
-    const cue = eje(capsula(.14, .42, c0), -.5); cue.position.set(.15, .22, 0); const crin = eje(capsula(.045, .48, col[1], 6), -.5); crin.position.set(.08, .3, 0); crin.scale.z = .7;
+    const cue = eje(capsula(.14, .42, c0), -.5); cue.position.set(.15, .22, 0); const crin = eje(capsula(.045, .48, col[1], 6), -.5); crin.position.set(.055, .335, 0); crin.scale.z = .8; crin.userData.k = .3;
     const cab = eje(capsula(.1, .4, c0), .68); cab.position.set(.4, .46, 0); const boca = bola(.085, col[1], 10); boca.scale.set(1.1, .9, .95); boca.position.set(.58, .27, 0);
     const or = [-1, 1].map(s => { const o = new THREE.Mesh(new THREE.ConeGeometry(.035, .14, 5), matS(c0)); o.position.set(.3, .72, s * .055); return o; });
     cv.add(cue, crin, cab, boca, ...or); ojos(cv, .42, .55, .075, .02);
@@ -1038,7 +1038,7 @@ function animal(tipo) { let xCue = null, var2 = ''; // los animales miran hacia 
     g.add(cu, panza, anca, cola, ...bolsas, manta);
     const cv = cuelloDe(.42, 1.0, -.7);
     const cue = eje(capsula(.1, .26, c0), -.65); cue.position.set(.1, .14, 0); const cab = eje(capsula(.095, .3, c0), .75); cab.position.set(.3, .23, 0); const boca = bola(.08, cla, 10); boca.position.set(.42, .1, 0);
-    const or = [-1, 1].map(s => { const o = capsula(.03, .22, c0, 6); o.scale.z = .5; o.position.set(.2, .5, s * .07); o.rotation.x = s * .25; return o; });
+    const or = [-1, 1].map(s => { const o = capsula(.03, .22, c0, 6); o.userData.k = .22; o.scale.z = .5; o.position.set(.2, .5, s * .07); o.rotation.x = s * .25; return o; });
     cv.add(cue, cab, boca, ...or); ojos(cv, .33, .3, .07, .017);
     g.userData.patas = [pata(.36, .12, .62, .055, .03, c0), pata(.36, -.12, .62, .055, .03, c0), pata(-.38, .12, .62, .06, .03, c0), pata(-.38, -.12, .62, .06, .03, c0)]; alto = 1.3; }
   if (tipo === 'garza') { const bl = 0xf4f2ec;
@@ -1056,27 +1056,27 @@ function animal(tipo) { let xCue = null, var2 = ''; // los animales miran hacia 
   if (tipo === 'gallina') { // gallina de corral
     const col = azar() < .5 ? 0xf2efe8 : 0x8a4a2a, c = bola(.14, col, 10); c.scale.set(1.3, 1, .9); c.position.y = .3;
     const cola = new THREE.Mesh(new THREE.ConeGeometry(.08, .2, 6), matS(col === 0xf2efe8 ? 0xe8e2d6 : 0x2a2a22)); cola.position.set(-.16, .42, 0); cola.rotation.z = .6;
-    const ca = bola(.065, col, 10); ca.position.set(.14, .46, 0); const cr = bola(.03, 0xc02a2a, 6); cr.scale.set(1.4, 1, .4); cr.position.set(.15, .53, 0);
+    const ca = bola(.065, col, 10); ca.position.set(.14, .46, 0); const cr = bola(.03, 0xc02a2a, 6); cr.scale.set(1.5, 1.2, .5); cr.position.set(.15, .545, 0); cr.userData.dura = true;
     const pico = new THREE.Mesh(new THREE.ConeGeometry(.018, .05, 5), matS(0xe0a020)); pico.rotation.z = -Math.PI / 2; pico.position.set(.21, .45, 0);
     g.add(c, cola, ca, cr, pico); for (const z of [-.04, .04]) { const p = tubo(.01, .01, .18, 0xe0a020, 4); p.position.set(0, .09, z); g.add(p); } ojos(g, .18, .48, .035, .009); alto = .5; }
   if (tipo === 'oveja') { // oveja criolla de las lomas (alguna negra)
     const lana = v % 6 === 0 ? 0x3a3430 : 0xe9e2d0, cara = v % 6 === 0 ? 0x2a2420 : [0xe8e0cc, 0x2a2420][v % 2];
     for (const [x, y, z, r] of [[0, .62, 0, .26], [.2, .64, 0, .22], [-.2, .62, 0, .24], [0, .7, .1, .2], [0, .7, -.1, .2], [-.12, .74, 0, .2]]) { const b = bola(r, lana, 10); b.position.set(x, y, z); g.add(b); }
     const cv = cuelloDe(.33, .72, -.6); const cab = eje(capsula(.075, .14, cara, 8), .9); cab.position.set(.1, -.02, 0); const top = bola(.085, lana, 8); top.position.set(.04, .06, 0);
-    const or = [-1, 1].map(s => { const o = bola(.04, cara, 6); o.scale.set(.5, .35, 1.5); o.position.set(.06, .02, s * .1); return o; });
+    const or = [-1, 1].map(s => { const o = bola(.04, cara, 6); o.userData.k = .22; o.scale.set(.5, .35, 1.5); o.position.set(.06, .02, s * .1); return o; });
     cv.add(cab, top, ...or); ojos(cv, .15, .02, .055, .012);
     g.userData.patas = [pata(.16, .09, .45, .03, .022, cara), pata(.16, -.09, .45, .03, .022, cara), pata(-.18, .09, .45, .03, .022, cara), pata(-.18, -.09, .45, .03, .022, cara)]; alto = .9; }
   if (tipo === 'cuy') { // cuy criollo
     const col = [[0x8a5a30, 0xf2efe8], [0xf2efe8, 0xc8a070], [0x2a2420, 0xe8e2d6]][v % 3];
     const c = bola(.1, col[0], 10); c.scale.set(1.5, .85, 1); c.position.y = .085; const m = bola(.07, col[1], 8); m.scale.set(1, .8, 1); m.position.set(-.05, .11, .03); m.userData.mancha = true;
-    const ca = bola(.065, col[0], 8); ca.position.set(.13, .1, 0); const or = [-1, 1].map(s => { const o = bola(.025, 0xd89a88, 6); o.scale.set(.4, 1, 1); o.position.set(.12, .16, s * .04); return o; });
+    const ca = bola(.065, col[0], 8); ca.position.set(.13, .1, 0); const or = [-1, 1].map(s => { const o = bola(.025, 0xd89a88, 6); o.userData.k = .22; o.scale.set(.4, 1, 1); o.position.set(.12, .16, s * .04); return o; });
     g.add(c, m, ca, ...or); ojos(g, .17, .12, .035, .008); alto = .2; }
   if (tipo === 'venado') { // venado de cola blanca (los machos con cuernos)
     const c0 = 0x8a6a48, bl = 0xe8e2d6;
     const cu = tronco(.2, .55, c0, 1.12, .8); cu.position.y = .98; const panza = bola(.17, bl, 10); panza.scale.set(1.9, .5, .85); panza.position.y = .82;
     const cola = bola(.07, bl, 8); cola.scale.set(.6, 1.2, .8); cola.position.set(-.5, 1.06, 0); g.add(cu, panza, cola);
     const cv = cuelloDe(.4, 1.1, -1.0); const cue = eje(capsula(.08, .34, c0), -.45); cue.position.set(.1, .2, 0); const cab = eje(capsula(.075, .2, c0), .8); cab.position.set(.28, .4, 0);
-    const hoc = bola(.04, 0x1a1410, 6); hoc.position.set(.4, .31, 0); const or = [-1, 1].map(s => { const o = bola(.06, c0, 8); o.scale.set(.4, 1.1, .7); o.position.set(.18, .53, s * .09); o.rotation.x = s * .6; return o; });
+    const hoc = bola(.04, 0x1a1410, 6); hoc.position.set(.4, .31, 0); const or = [-1, 1].map(s => { const o = bola(.06, c0, 8); o.userData.k = .22; o.scale.set(.4, 1.1, .7); o.position.set(.18, .53, s * .09); o.rotation.x = s * .6; return o; });
     cv.add(cue, cab, hoc, ...or); ojos(cv, .3, .45, .06, .016);
     if (v % 2 === 0) var2 = 'c'; if (v % 2 === 0) for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.TorusGeometry(.14, .014, 4, 10, 2.2), matS(0xd8c8a8)); a.position.set(.18, .62, s * .06); a.rotation.set(s * 1.2, 0, 1.1); const p = tubo(.008, .012, .12, 0xd8c8a8, 4); p.position.set(.2, .74, s * .12); cv.add(a, p); }
    
@@ -1084,11 +1084,11 @@ function animal(tipo) { let xCue = null, var2 = ''; // los animales miran hacia 
   if (tipo === 'oso') { // oso de anteojos: negro con la cara crema
     const c0 = 0x1a1714, cr = 0xe0c890;
     const cu = tronco(.36, .5, c0, 1.05, .95); cu.position.y = .72; const anca = bola(.36, c0, 14); anca.position.set(-.32, .74, 0); const lomo = bola(.34, c0, 14); lomo.position.set(.25, .82, 0); g.add(cu, anca, lomo);
-    const pechera = bola(.14, cr, 8); pechera.scale.set(.4, 1, 1.4); pechera.position.set(.55, .72, 0); pechera.userData.mancha = true; g.add(pechera);
+    const pechera = bola(.14, cr, 8); pechera.scale.set(.9, 1, 1.4); pechera.position.set(.57, .68, 0); pechera.userData.mancha = true; g.add(pechera);
     const cv = cuelloDe(.58, .86, -.3); const cab = bola(.2, c0, 14); cab.scale.set(1.05, .95, 1); cab.position.set(.12, .05, 0);
     const hoc = eje(capsula(.08, .08, cr, 10), -Math.PI / 2); hoc.position.set(.3, -.02, 0); const nar = bola(.035, 0x0d0a08, 8); nar.position.set(.4, .0, 0);
-    const lentes = [-1, 1].map(s => { const l = bola(.06, cr, 10); l.scale.set(.4, 1, 1.1); l.position.set(.27, .08, s * .07); l.userData.mancha = true; return l; });
-    const or = [-1, 1].map(s => { const o = bola(.06, c0, 8); o.scale.set(.6, 1, 1); o.position.set(.05, .22, s * .13); return o; });
+    const lentes = [-1, 1].map(s => { const l = bola(.06, cr, 10); l.scale.set(.9, 1, .95); l.position.set(.3, .085, s * .085); l.userData.mancha = true; return l; });
+    const or = [-1, 1].map(s => { const o = bola(.06, c0, 8); o.userData.k = .22; o.scale.set(.6, 1, 1); o.position.set(.05, .22, s * .13); return o; });
     cv.add(cab, hoc, nar, ...lentes, ...or); ojos(cv, .31, .1, .07, .016);
     g.userData.patas = [pata(.36, .2, .5, .12, .1, c0, c0), pata(.36, -.2, .5, .12, .1, c0, c0), pata(-.36, .2, .5, .13, .1, c0, c0), pata(-.36, -.2, .5, .13, .1, c0, c0)]; alto = 1.2; }
   if (tipo === 'tapir') { // tapir de montaña (pinchaque): lanudo, oscuro, labios y orejas con borde blanco
@@ -1096,7 +1096,7 @@ function animal(tipo) { let xCue = null, var2 = ''; // los animales miran hacia 
     const cu = tronco(.34, .7, c0, 1.05, .82); cu.position.y = .78; const anca = bola(.34, c0, 14); anca.scale.set(1, 1.05, .82); anca.position.set(-.45, .82, 0); g.add(cu, anca);
     const cv = cuelloDe(.55, .86, -.4); const cab = eje(capsula(.16, .28, c0), -1.2); cab.position.set(.2, -.02, 0); const trompa = eje(capsula(.06, .14, c0, 8), -1.9); trompa.position.set(.44, -.14, 0);
     const labio = bola(.06, bl, 8); labio.scale.set(1, .5, 1.2); labio.position.set(.44, -.22, 0);
-    const or = [-1, 1].map(s => { const o = bola(.06, bl, 8); o.scale.set(.4, 1, .8); o.position.set(.08, .2, s * .11); return o; });
+    const or = [-1, 1].map(s => { const o = bola(.06, bl, 8); o.userData.k = .22; o.scale.set(.4, 1, .8); o.position.set(.08, .2, s * .11); return o; });
     cv.add(cab, trompa, labio, ...or); ojos(cv, .26, .07, .11, .014);
     g.userData.patas = [pata(.45, .17, .52, .08, .06, c0), pata(.45, -.17, .52, .08, .06, c0), pata(-.48, .17, .52, .09, .06, c0), pata(-.48, -.17, .52, .09, .06, c0)]; alto = 1.2; }
   if (tipo === 'zorro') { // zorro andino (atoq)
@@ -1108,7 +1108,7 @@ function animal(tipo) { let xCue = null, var2 = ''; // los animales miran hacia 
     g.userData.patas = [pata(.2, .08, .36, .03, .02, 0x3a3028, 0x1a1714), pata(.2, -.08, .36, .03, .02, 0x3a3028, 0x1a1714), pata(-.22, .08, .36, .033, .02, 0x3a3028, 0x1a1714), pata(-.22, -.08, .36, .033, .02, 0x3a3028, 0x1a1714)]; alto = .7; }
   const pl = g.userData.patas?.[0].position.y, cel = TAM_PIEL[tipo] * [1.4, 1, .8][DET];
   const zonas = f => [...(pl ? [['y', pl * .78, -1, f]] : []), ...(xCue !== null ? [['x', xCue + (tipo === 'vaca' ? .2 : .08), 1, f - .04]] : [])];
-  esculpir(g, { clave: tipo + var2, celda: cel, lejos: TAM_PIEL[tipo] * 1.9, zonasLejos: zonas(.72), zonas: zonas(.62), ruga: tipo === 'oveja' ? [17, .045] : null, contra: tipo === 'oveja' ? .05 : .13, vetas: tipo === 'oveja' ? .1 : .17 });
+  esculpir(g, { clave: tipo + var2, celda: cel, lejos: TAM_PIEL[tipo] * 1.9, zonasLejos: zonas(.72), zonas: zonas(.62), ruga: tipo === 'oveja' ? [17, .045, .4, .3] : null, contra: tipo === 'oveja' ? .05 : .13, vetas: tipo === 'oveja' ? .1 : .17 });
   g.traverse(o => o.castShadow = true); return { g, tipo, alto };
 }
 for (const [tipo, n, rmin, rmax] of [['vaca', 8, 120, 320], ['burro', 4, 60, 260], ['perro', 4, 10, 80], ['gallina', 14, 15, 90], ['cerdo', 3, 60, 160]]) for (let i = 0; i < n; i++) {
@@ -1632,7 +1632,7 @@ function protagonista() {
   for (let k = 0; k < 7; k++) { const a = k * 2.4, y = k / 3 - 1; enC(bola(.026, 0xf2efe8, 8), Math.cos(a) * .024, .384 + y * .02, -.043 + Math.sin(a) * .024, 1, 1, 1, { pelo: 1, k: .5 }); }
   // bufanda dorada con su punta, bolsa de café cruzada
   const orof = tela('lana', 0xd9b46a), buf = pano([[.07, -.05], [.128, -.045], [.146, -.01], [.138, .028], [.1, .046], [.066, .03]], orof, { pliegues: 5, hondo: .13, detalle: DET, pesos: () => ({ pecho: 1 }) }); buf.scale.z = .95; buf.position.y = 1.422; g.add(buf);
-  for (let k = 0; k < 5; k++) enP(bola(.036, 0xd9b46a), .075 + k * .004, 1.4 - k * .046, .13 + k * .017, 1.05, 1.2, .5, { pelo: 1, k: .6 });
+  for (let k = 0; k < 5; k++) enP(bola(.036, 0xd9b46a), .075 + k * .004, 1.4 - k * .046, .124 + k * .017, 1.05, 1.2, .74, { pelo: 1, k: .8 });
   enP(bola(.11, tela('manta', 0x1a1a1a, 0xd9b46a), 18), .12, 1.0, -.27, 1, 1.15, .5); enP(caja(.09, .03, .01, 0xd9b46a), .12, 1.04, -.326, 1, 1, 1, { dura: true }); enP(tubo(.012, .012, .62, 0x2a1e14, 6), 0, 1.28, -.235, 1, 1, 1, { dura: true }).rotation.set(.35, 0, -.75);
   g.userData.terminar('duende', { pelo: .5, vetas: .05, contra: .06 });
   // su entorno: chispitas verdes que flotan a su alrededor (una sola llamada de dibujo)
