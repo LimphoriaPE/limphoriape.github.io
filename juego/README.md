@@ -229,6 +229,14 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.33: las haciendas son como tu casa
+
+- **Las 18 haciendas** de fuera de los caseríos usan la misma casona de la Finca Limphoria: dos pisos, techo rojo con mirador, balcón, muebles, y se entra por la puerta y se sube por la escalera.
+- Están en el mismo lugar y conservan su cultivo o corral, su letrero de estado y su panel (que se abre desde la puerta). Solo cambia hacia dónde miran: el lado en que la entrada queda a nivel del suelo. Las abandonadas ya no salen sin techo; su letrero gris lo dice.
+- La casa sale del plano que `juego.js` anota al construir la de la finca (`FINCA.plano`): si cambias la casona, cambian también las haciendas. La malla se funde una vez y la comparten todas (`mundo/haciendas3d.js`).
+- De lejos no se dibujan, los muebles aparecen de cerca, y los choques y pisos entran al juego solo cuando estás a menos de 170 m. No usa `azar()`.
+- La piscina, el establo, las palmeras y la pista siguen siendo solo de la finca.
+
 ## Versión 4.31: objetos con física
 
 Motor **Jolt Physics** (`lib/jolt/`, licencia MIT, gratis) y todo lo demás en `mundo/fisica.js`. La 4.30 (Play Store) va aparte.
