@@ -34,6 +34,7 @@ import { dialogo } from './core/app.js';
 import { crearEconomia } from './mundo/economia.js';
 import { crearTycoon } from './mundo/tycoon.js';
 import { crearHaciendas3d } from './mundo/haciendas3d.js';
+import { crearFisica } from './mundo/fisica.js';
 import { crearHud } from './core/hud.js';
 let MP = null, HUD = null; // multijugador (multiplayer.js); null mientras no se cargue
 
@@ -2607,7 +2608,7 @@ function aplicarCalidad(n) {
   if (renderer.shadowMap.enabled !== sombras) { renderer.shadowMap.enabled = sombras; sol.castShadow = sombras; escena.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); }
   if (sol.shadow.mapSize.x !== Q.sombra.mapa) { sol.shadow.mapSize.set(Q.sombra.mapa, Q.sombra.mapa); sol.shadow.map?.dispose(); sol.shadow.map = null; }
   { const e = Q.sombra.extension; Object.assign(sol.shadow.camera, { left: -e, right: e, top: e, bottom: -e }); sol.shadow.camera.updateProjectionMatrix(); abrirSombra(sol, e); }
-  blobs.malla.visible = !sombras;
+  blobs.malla.visible = !sombras; FISICA?.sombras(!sombras);
   nubesAltas.malla.geometry.instanceCount = Math.min(Q.nubes, nubesAltas.puntos.length);
   NUBES3D.preparar(Q.graf.nubes); if (NUBES3D.mapa()) SOMBRA_NUBE.uMapaN.value = NUBES3D.mapa(); PBR.usar(Q.graf.pbr); for (const c of CAPAS_NUBE) c.malla.visible = !Q.graf.nubes;
   PART?.preparar(Q.graf.particulas, Q.graf.ambiente); REFLEJO.preparar(Q.graf.espejo); MONTE?.armar(Q.graf);
@@ -2663,7 +2664,7 @@ function pintarAjustes() {
 }
 
 /* ───────────── bucle ───────────── */
-let AGUA_EST = { bajo: false }, VEG = null, HUMO = null;
+let AGUA_EST = { bajo: false }, VEG = null, HUMO = null, FISICA = null;
 let jugando = false, ultimo = performance.now(), fpsProm = 60, tAcum = 0, tGuardar = 0, tiempo = 0;
 const reloj = new THREE.Vector3(), tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
 const objetivoCam = new THREE.Vector3();
@@ -2728,7 +2729,8 @@ function pasoJugador(dt) {
   if (PISCINA) { // salir de la piscina: nadando se sube al borde; desde el fondo hay que usar la escalera
     if (J.enPiscina && !PISCINA.dentro(J.pos.x, J.pos.z) && J.pos.y < PISCINA.top - .6) { if (J.pos.y > PISCINA.sup - 1.6) { J.pos.y = PISCINA.top + .02; J.vel.y = 0; } else PISCINA.limitar(J.pos); }
     J.enPiscina = PISCINA.dentro(J.pos.x, J.pos.z); }
-  const suelo = sueloEn(J.pos.x, J.pos.z, J.pos.y); if (J.pos.y <= suelo) { J.pos.y = suelo; J.vel.y = 0; J.suelo = true; }
+  const suelo = Math.max(sueloEn(J.pos.x, J.pos.z, J.pos.y), FISICA ? FISICA.apoyo(J.pos.x, J.pos.z, J.pos.y) : -1e9); if (J.pos.y <= suelo) { // también te paras sobre cajones y barriles
+    J.pos.y = suelo; J.vel.y = 0; J.suelo = true; }
   CASA_ACTUAL = dentroDeCasa(J.pos.x, J.pos.z, J.pos.y);
   if (CASA_ACTUAL) { luzCasa.position.set(CASA_ACTUAL.x, CASA_ACTUAL.piso + CASA_ACTUAL.h - .7, CASA_ACTUAL.z); luzCasa.intensity = lerp(luzCasa.intensity, 14 + 10 * HALO.U.uNoche.value, 1 - Math.exp(-dt * 4)); }
   else luzCasa.intensity = Math.max(0, luzCasa.intensity - dt * 30);
@@ -2988,6 +2990,7 @@ function cuadro(ahora) {
     E.hora = (E.hora + dt / 60) % 24; // 1 día = 24 minutos reales
     if (E.modo === 'pie') pasoJugador(dt); else pasoAvion(dt);
     npcs(dt); motosLOD(); pasoTigre(dt); pasoAveria(dt); pasoAudio(); ECO.paso(dt); TY.paso(dt); caravanas(dt); trafico(dt); silvestres(dt);
+    pasoFisica(dt);
     tAcum += dt; if (tAcum > .25) { tAcum = 0; actualizarHUD(); dibujarMapa($('#minimapa'), true); cielos(); }
     tGuardar += dt; if (tGuardar > 30) guardarAhora(); // autoguardado cada 30 s
   } else if (!jugando && $('#inicio').hidden === false) {
@@ -3437,6 +3440,58 @@ if (!forzada() && guardada() === 'auto') { // prueba de 3 s con la escena de ini
   const r = ajustarPorPrueba(NIVEL, CAL.muestras, MOVIL); CAL.muestras = null; CAL.prueba = r; if (r.nivel !== NIVEL) aplicarCalidad(r.nivel);
 }
 // precompila todos los shaders (también de lo que aún está oculto) para que girar la cámara no congele el juego al aparecer algo nuevo
+/* ───────────── objetos sueltos con física (mundo/fisica.js): cajones, barriles, costales, pacas, zapallos y pelotas ─────────────
+   Se colocan con cuentas propias, sin la semilla del mundo, y solo donde no estorban: ni en caminos, ni en puertas, ni en la pista. */
+{
+  FISICA = crearFisica({ escena, baja: BAJA, sombraBaja: blobs.malla, tex: { madera: TX.madera }, normales: { madera: NR.tablas }, alGolpear: golpeObjeto,
+    mundo: { altura, celda: () => CELDA, mitad: MITAD, COLISION, SUELOS, CASAS, PUENTES: CAMINOS.PUENTES, aguaEn: AGUA.aguaEn, piscina: () => PISCINA, salpicar: AGUA.salpicar },
+    moviles: [ // [medio ancho, medio alto, medio largo, x, y, z] en metros
+      { g: RAP.g, activo: () => true, caja: [[1.05, .55, 2.95, 0, .78, 0], [.95, .4, 1.5, 0, 1.7, -.2]] },
+      ...MOTOS.map(m => ({ g: m.g, activo: () => m.g.visible, caja: [[.3, .42, .98, 0, .6, 0]] })),
+      { g: avion, activo: () => !(A.rota > 0), caja: [[.75, .85, 4.2, 0, 1.35, -.4], [5.6, .1, .8, 0, 2.62, .1], [1.25, .3, .4, 0, .35, .3]] },
+      ...CAMIONES.flatMap(c => [{ g: c.g, activo: () => c.g.visible, caja: c.tipo === 'trailer' ? [[1.2, 1.2, 2.9, 0, 1.55, -.4]] : [[1.2, 1.1, 4.1, 0, 1.4, -1.2]] }, ...(c.remolque ? [{ g: c.remolque, activo: () => c.remolque.visible, caja: [[1.25, 1.7, 5.5, 0, 2.05, -5.5]] }] : [])]),
+      ...VIAJEROS.map(v => ({ g: v.g, activo: () => v.g.visible, caja: [[.4, .55, .95, 0, .75, 0]] }))] });
+  const libre = (x, z, r, inc) => { if (pendiente(x, z) > inc || enPista(x, z) || PISCINA?.dentro(x, z, -r - 3)) return false;
+    for (let k = 0; k < 9; k++) { const a = k * .785, d = k < 8 ? r : 0, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d; if (enCamino(px, pz) > .02 || AGUA.aguaEn(px, pz).profundidad > -.2 || CAMINOS.sueloPuente(px, pz) !== null) return false; }
+    return !COLISION.some(c => enCaja(c, x, z, r + .3)) && !CASAS.some(c => Math.hypot(c.puerta[0] - x, c.puerta[1] - z) < r + 2.2 || (Math.abs(c.x - x) < c.w && Math.abs(c.z - z) < c.w && dentroDeCasa(x, z, c.piso + 1)))
+      && !SUELOS.some(s => { const dx = x - s.x, dz = z - s.z; return Math.abs(dx * s.c - dz * s.s) < s.w + r && Math.abs(dx * s.s + dz * s.c) < s.d + r; }) && !TIENDAS.some(t => Math.hypot(t.pos.x - x, t.pos.z - z) < r + 2.5) && !MERCADOS.some(m => Math.hypot(m.pos.x - x, m.pos.z - z) < r + 1.6)
+      && !FISICA.OBJ.some(o => Math.hypot(o.x - x, o.z - z) < r + 1.2) && !MOTOS.some(m => Math.hypot(m.g.position.x - x, m.g.position.z - z) < r + 1.8); };
+  const cerca = (x, z, r, inc = .1, max = 26) => { for (let d = 0; d <= max; d += 1.5) for (let k = 0, n = d ? 10 : 1; k < n; k++) { const a = k / n * 6.283 + d, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d; if (libre(px, pz, r, inc)) return [px, pz]; } return null; };
+  const piramide = (tipo, base, paso, alto, y0, tumbado) => { const l = []; for (let f = 0; f < base; f++) for (let k = 0; k < base - f; k++) l.push([tipo, (k - (base - f - 1) / 2) * paso, y0 + f * alto, 0, 0, tumbado]); return l; };
+  const poner = (x, z, r, rot, piezas, inc) => { const p = cerca(x, z, r, inc) || cerca(x, z, r, inc * 1.7, 40); if (!p) return; FISICA.grupo(p[0], p[1], rot, piezas); EXCL.push({ x: p[0], z: p[1], w: r + .4, d: r + .4, c: 1, s: 0 }); };
+  // en tu finca: una pelota en el camino de la entrada y pilas para derribar
+  { const rot = -PISTA.ang, F = (u, v, r, piezas, inc = .1, giro = 0) => poner(...enFinca(u, v), r, rot + giro, piezas, inc), [px, pz] = enFinca(1.1, -56); FISICA.grupo(px, pz, 0, [['pelota', 0, .19, 0]]);
+    F(-10, -16, 1.7, piramide('cajon', 5, .64, .605, .3));
+    F(11, -15, 1.6, [0, 1, 2, 3].flatMap(f => Array.from({ length: f + 1 }, (_, k) => ['barril', (k - f / 2) * .78, .45, f * .7 - 1])));
+    F(-34, 5, 1.6, [...piramide('paca', 3, 1.03, .485, .24), ['paca', .1, .24, 1.1, .4]]);
+    F(-27, 7, 1.5, [['zapallo', 0, .23, 0], ['zapallo', .52, .23, .1], ['zapallo', .24, .23, .5], ['zapallo', -.3, .23, .52], ['zapallo', -.5, .23, 0], ['zapallo', .05, .6, .25]]);
+    F(17, 24, 1.3, [['costal', 0, .15, 0], ['costal', 0, .15, .6], ['costal', 0, .455, .3], ['costal', 1, .15, .2, .3], ['cajon', -1, .3, .2, .2]]);
+    F(24, -20, 1.6, piramide('barril', 4, .605, .525, .3, true)); }
+  // junto al mercado de cada pueblo: la mercadería de los comerciantes
+  MERCADOS.forEach((m, i) => { const g = i * 2.4, L = [
+    [['cajon', -.35, .3, 0], ['cajon', .32, .3, .05, .1], ['cajon', 0, .905, 0, .3], ['barril', 1.05, .45, -.1], ['costal', -.2, .15, .85, .1], ['costal', -.15, .455, .82, -.1], ['zapallo', .8, .23, .8], ['zapallo', 1.25, .23, .65]],
+    [['barril', -.4, .45, 0], ['barril', .3, .45, .1], ['cajon', 1.05, .3, 0, .15], ['cajon', 1.05, .905, .02, .5], ['costal', -.3, .15, .85], ['costal', .7, .15, .8, .2], ['zapallo', -1, .23, .3]],
+    [['costal', -.5, .15, 0], ['costal', .5, .15, .04], ['costal', 0, .455, .02], ['cajon', -.4, .3, .8, .2], ['cajon', .35, .3, .85], ['cajon', 0, .905, .82, .1], ['paca', 1.4, .24, .4, 1.4], ['zapallo', -1.1, .23, .5]]][i % 3];
+    poner(m.pos.x + Math.sin(g) * 5, m.pos.z + Math.cos(g) * 5, 1.6, g, L, .22); });
+  // una pelota en la plaza de El Papayo y en los caseríos grandes
+  for (const [x, z] of [[PUEBLO.x + 9, PUEBLO.z + 12], ...CASERIOS.filter(c => c.tipo === 'village').map(c => [c.x + 11, c.z + 9])]) { const p = cerca(x, z, .6, .2); if (p) FISICA.grupo(p[0], p[1], 0, [['pelota', 0, .19, 0]]); }
+  renovarExclusiones(camara.position, 1); FISICA.armar(); FISICA.sombras(BAJA);
+}
+// golpe seco, con el timbre de cada material (sintetizado, sin archivos), y su polvito
+function golpeObjeto(o, dv) {
+  const f = clamp((dv - 1.2) / 9, 0, 1), d = Math.hypot(o.x - camara.position.x, o.y - camara.position.y, o.z - camara.position.z); if (d > 70) return;
+  if (dv > 3.2 && PART && !o.mojado) { const costal = o.tipo === 'costal' || o.tipo === 'paca'; PART.emitir({ tipo: TIPO.polvo, n: (BAJA ? 3 : 7) + f * 8, pos: new THREE.Vector3(o.x, o.y - .1, o.z), vel: new THREE.Vector3(o.vx * .08, .2, o.vz * .08), radio: .3, dispersa: .9 + f, tam: costal ? .5 : .32, sube: .5 }); }
+  if (!AU || document.hidden || AGUA_EST.bajo) return; const [hz, cae, ruido] = o.T.tono, ac = AU.ac, clave = 'gol' + o.tipo;
+  if (!AU[clave]) { const n = Math.floor(ac.sampleRate * .3), b = AU[clave] = ac.createBuffer(1, n, ac.sampleRate), q = b.getChannelData(0); let lp = 0; for (let i = 0; i < n; i++) { const t = i / ac.sampleRate; lp += ((Math.random() * 2 - 1) - lp) * .35; q[i] = (Math.sin(6.283 * hz * t * (1 - t * .5)) * (1 - ruido) + Math.sin(6.283 * hz * 2.7 * t) * .3 * (1 - ruido) + lp * ruido * 2) * Math.exp(-t * cae) * Math.min(1, t * 900); } }
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = AU[clave]; s.playbackRate.value = .88 + Math.random() * .26; g.gain.value = (.12 + f * .75) * (1 - d / 70) ** 2; s.connect(g).connect(AU.maestro); s.start();
+}
+const VEH = { masa: 1, v: 0, dir: [0, 0], radio: 3, x: 0, y: 0, z: 0, frenar(dv) { const o = VEH.o; if (o === A) A.vel = Math.max(0, A.vel - dv); else o.v -= Math.sign(o.v) * Math.min(Math.abs(o.v), dv); } }, YO_F = { pos: J.pos, vel: J.vel, pie: false, veh: null };
+function pasoFisica(dt) { // los pesos: camioneta 2 500 kg, moto con jinete 190 kg, avioneta 1 100 kg
+  if (!FISICA?.listo) return; const vuela = E.modo === 'avion', r = J.carro, m = J.moto, foco = vuela ? avion.position : J.pos; YO_F.veh = null; YO_F.pie = !vuela && !r && !m && (J.agua === 'tierra' || J.agua === 'vadeo');
+  if (vuela || r || m) { const o = vuela ? A : r || m, v = vuela ? A.vel : o.v, s = Math.sign(v) || 1; if (vuela) { VEH.dir[0] = fwd.x; VEH.dir[1] = fwd.z; } else { VEH.dir[0] = Math.sin(o.yaw) * s; VEH.dir[1] = Math.cos(o.yaw) * s; }
+    VEH.o = o; VEH.v = v; VEH.masa = vuela ? 1100 : r ? 2500 : 190; VEH.radio = vuela ? 7 : r ? 5 : 2.6; VEH.x = foco.x; VEH.y = foco.y; VEH.z = foco.z; YO_F.veh = VEH; }
+  FISICA.paso(dt, foco, YO_F, camara.position);
+}
 { const ocultos = []; escena.traverse(o => { if (!o.visible) { ocultos.push(o); o.visible = true; } });
   const ant = luzCasa.intensity; luzCasa.intensity = 1;
   try { await (renderer.compileAsync ? Promise.race([renderer.compileAsync(escena, camara), new Promise(r => setTimeout(r, 8000))]) : renderer.compile(escena, camara)); } catch {}
@@ -3444,6 +3499,7 @@ if (!forzada() && guardada() === 'auto') { // prueba de 3 s con la escena de ini
 // si el celular libera la memoria gráfica (otra app, poca memoria), se guarda la partida y se recarga en vez de quedar la pantalla congelada
 lienzoEl.addEventListener('webglcontextlost', e => { e.preventDefault(); guardarAhora(); aviso('Recuperando gráficos…'); });
 lienzoEl.addEventListener('webglcontextrestored', () => location.reload());
+FISICA.cargar(); // el motor de física se descarga aparte, sin demorar la entrada
 const btn = $('#despegar'); btn.disabled = false; btn.textContent = GUARDADO ? 'Continuar partida' : 'Jugar';
 if (GUARDADO) { // al abrir: "Continuar partida" o "Nueva partida"
   const info = $('#continuar-info'), lugar = GUARDADO.lugar || lugarActual(); info.textContent = (lugar ? (lugar === 'tu finca' || lugar === 'la pista' || lugar === 'la cumbre' ? 'En ' : 'Cerca de ') + lugar + ' · ' : '') + fmt(E.dinero); info.hidden = false;
@@ -3453,7 +3509,7 @@ if (GUARDADO) { // al abrir: "Continuar partida" o "Nueva partida"
 }
 function nuevaPartida() {
   borrarPartida(); for (const k of Object.keys(E)) delete E[k]; Object.assign(E, estadoInicial(), { mundo: 4 }); ECO.usar(E); TY.usar(E, {}); H3D?.actualizar();
-  avionEnPista(); ponerEnFinca(); pintarEncargos(); actualizarHUD(); cielos(); $('#continuar-info').hidden = true; $('#nueva-partida').hidden = true;
+  FISICA?.alInicio(); avionEnPista(); ponerEnFinca(); pintarEncargos(); actualizarHUD(); cielos(); $('#continuar-info').hidden = true; $('#nueva-partida').hidden = true;
 }
 /* pantalla «¿Cómo quieres jugar?»: va después de la portada (solo o con amigos) */
 const modoEl = $('#modo');
@@ -3500,4 +3556,4 @@ function irA(x, y, z) { // aparecer junto a un amigo
 import('./multiplayer.js').then(m => { MP = m.iniciarMultijugador({ THREE, escena, estado: estadoRed, irA, aviso, entrar: () => empezar(), enJuego: () => jugando, guardar: () => { guardarAhora(); return jugando; } }); pintarModoRed(); }).catch(e => console.warn('Multijugador no disponible', e));
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
-window.__juego = { conversar, tratoParejo, arrieroComo, ITEMS, LUGAR_TIENDA, TINTA, usarTinta, REFLEJO, PIELES, TY, get H3D() { return H3D; }, abrirHacienda, pintarHacienda, pintarCatastro, renderer, RIBERAS, llevarTigre, soltarTigre, subirAvion: () => subir(), avion, jugador, montar, ponerSilvestre, SILV_INFO, SILVESTRES, FAUNA, AVES, NPCS, persona, animal, bajar, CAMINANTES, CAMIONES, VIAJEROS, cargarViajero, enVia, cercano, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, ATMOS, NUBES3D, PBR, get PART() { return PART; }, get MONTE() { return MONTE; }, MOJADO, solDir, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
+window.__juego = { get FISICA() { return FISICA; }, pasoFisica, conversar, tratoParejo, arrieroComo, ITEMS, LUGAR_TIENDA, TINTA, usarTinta, REFLEJO, PIELES, TY, get H3D() { return H3D; }, abrirHacienda, pintarHacienda, pintarCatastro, renderer, RIBERAS, llevarTigre, soltarTigre, subirAvion: () => subir(), avion, jugador, montar, ponerSilvestre, SILV_INFO, SILVESTRES, FAUNA, AVES, NPCS, persona, animal, bajar, CAMINANTES, CAMIONES, VIAJEROS, cargarViajero, enVia, cercano, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, ATMOS, NUBES3D, PBR, get PART() { return PART; }, get MONTE() { return MONTE; }, MOJADO, solDir, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };

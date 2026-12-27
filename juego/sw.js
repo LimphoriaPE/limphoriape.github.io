@@ -2,12 +2,12 @@
 // IMPORTANTE: cada vez que publiques cambios en el juego, sube el número de VERSION (limphoria-v7, v3…).
 // Así los jugadores ven "Hay una actualización — Toca para recargar" y reciben la versión nueva completa.
 // Si agregas un archivo nuevo (textura, sonido, módulo .js), agrégalo también a ARCHIVOS.
-const VERSION = 'limphoria-v32';
+const VERSION = 'limphoria-v34';
 const FUENTES = 'limphoria-fuentes'; // Google Fonts: se guardan aparte y sobreviven a las actualizaciones
 const CSS_FUENTES = 'https://fonts.googleapis.com/css2?family=Overlock:wght@400;700;900&family=Jost:wght@300;400;500&family=Bodoni+Moda:ital@1&family=Jersey+10&display=swap';
 const ARCHIVOS = [
   './', 'index.html', 'juego.css', 'estilo-bloques.css', 'juego.js', 'manifest.webmanifest', 'core/app.js', 'core/calidad.js', 'core/hud.js', 'core/guardado.js', 'mundo/agua.js',
-  'mundo/bioma.js', 'mundo/caminos.js', 'mundo/riberas.js', 'mundo/camioneta.js', 'mundo/economia.js', 'mundo/tycoon.js', 'mundo/haciendas3d.js', 'mundo/motos.js', 'mundo/vegetacion.js', 'mundo/vegetacion.worker.js', 'multiplayer.js',
+  'mundo/bioma.js', 'mundo/caminos.js', 'mundo/riberas.js', 'mundo/camioneta.js', 'mundo/economia.js', 'mundo/fisica.js', 'mundo/tycoon.js', 'mundo/haciendas3d.js', 'mundo/motos.js', 'mundo/vegetacion.js', 'mundo/vegetacion.worker.js', 'multiplayer.js',
   'graficos/acabado.js', 'graficos/atmosfera.js', 'graficos/borde.js', 'graficos/escultura.js', 'graficos/geometria.js', 'graficos/movimiento.js', 'graficos/nubes.js', 'graficos/particulas.js', 'graficos/pbr.js',
   'fauna/peces.js', 'fauna/tigre.js', 'fauna/tigreCachorro.js', 'terreno/caminos.json', 'terreno/heightmap.json', 'terreno/heightmap.png', 'texturas/adobe.jpg',
   'texturas/adobe_n.jpg', 'texturas/cafe.webp', 'texturas/cal.jpg', 'texturas/camino.jpg', 'texturas/corteza.jpg', 'texturas/corteza_eucalipto.jpg',
@@ -16,7 +16,7 @@ const ARCHIVOS = [
   'texturas/piedra.jpg', 'texturas/piedra_n.jpg', 'texturas/platano.webp', 'texturas/roca.jpg', 'texturas/tablas.jpg', 'texturas/teja.jpg',
   'texturas/teja_n.jpg', 'texturas/tierra.jpg', 'sonidos/cerdo.mp3', 'sonidos/motor-avioneta.mp3', 'sonidos/vaca.mp3', 'iconos/apple-touch-icon.png',
   'iconos/favicon-32.png', 'iconos/favicon-48.png', 'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/icono-maskable-512.png',
-  'lib/n8ao/dist/N8AO.js', 'lib/postprocessing/build/index.js', 'lib/three/build/three.module.js',
+  'lib/jolt/jolt-physics.wasm.js', 'lib/jolt/jolt-physics.wasm.wasm', 'lib/n8ao/dist/N8AO.js', 'lib/postprocessing/build/index.js', 'lib/three/build/three.module.js',
   'lib/three/examples/jsm/postprocessing/EffectComposer.js', 'lib/three/examples/jsm/postprocessing/MaskPass.js',
   'lib/three/examples/jsm/postprocessing/OutputPass.js', 'lib/three/examples/jsm/postprocessing/Pass.js',
   'lib/three/examples/jsm/postprocessing/RenderPass.js', 'lib/three/examples/jsm/postprocessing/SMAAPass.js',
