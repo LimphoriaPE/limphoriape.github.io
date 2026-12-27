@@ -122,3 +122,9 @@ export function ronronear(ac, destino, vol = .25) {
   for (let i = 0; i < d.length; i++) { const tt = i / ac.sampleRate, pulso = Math.pow(.5 + .5 * Math.sin(tt * 2 * Math.PI * 24), 3), env = Math.min(1, tt * 4, (dur - tt) * 3); d[i] = (Math.random() * 2 - 1) * pulso * env; }
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = n; f.type = 'lowpass'; f.frequency.value = 320; g.gain.value = vol; s.connect(f).connect(g).connect(destino); s.start(t);
 }
+// el silbido para llamarlo: dos notas que suben, hechas aquí mismo (sin archivo de sonido)
+export function silbar(ac, destino, vol = .16) {
+  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; g.gain.setValueAtTime(0, t);
+  for (const [t0, f0, f1, d] of [[0, 1500, 2100, .16], [.24, 1700, 2900, .34]]) { o.frequency.setValueAtTime(f0, t + t0); o.frequency.exponentialRampToValueAtTime(f1, t + t0 + d); g.gain.setValueAtTime(0, t + t0); g.gain.linearRampToValueAtTime(vol, t + t0 + .03); g.gain.linearRampToValueAtTime(0, t + t0 + d); }
+  o.connect(g).connect(destino); o.start(t); o.stop(t + .65);
+}
