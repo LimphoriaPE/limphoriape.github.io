@@ -11,12 +11,12 @@ Se juega en https://limphoriape.github.io/juego/
 | `juego.js` | El juego principal: mundo, jugador, avioneta, vehículos, pueblos, tiendas, mapa y HUD |
 | `core/` | Arranque de la app (instalar, actualizar), calidad gráfica y guardado de la partida |
 | `graficos/` | Cielo, nubes, materiales PBR, partículas, desenfoque y formas procedurales |
-| `mundo/` | Agua, biomas, caminos, vegetación, motos, camioneta y la economía de los pueblos |
+| `mundo/` | Agua, biomas, caminos, vegetación, motos, camioneta, física de objetos y la economía de los pueblos |
 | `fauna/` | Peces y Socio, el tigrecito |
 | `multiplayer.js` | Jugar con amigos (salas por link) |
 | `terreno/` | Relieve real y caminos de Lalaquiz |
 | `texturas/`, `sonidos/`, `iconos/`, `img/` | Gráficos, sonidos, íconos de la app y logos |
-| `lib/` | Three.js y PeerJS guardados aquí para que funcione sin internet |
+| `lib/` | Three.js, PeerJS y Jolt Physics guardados aquí para que funcione sin internet |
 | `sw.js`, `manifest.webmanifest` | Funcionamiento sin conexión e instalación en el celular |
 | `herramientas/` | Scripts para regenerar el terreno, los íconos y las texturas |
 | `docs/` | Mediciones de rendimiento y capturas |
@@ -228,6 +228,18 @@ Se juega en https://limphoriape.github.io/juego/
 - **Al bajarlo** salta del hombro al suelo en arco y luego juega contigo.
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
+
+## Versión 4.31: objetos con física
+
+Motor **Jolt Physics** (`lib/jolt/`, licencia MIT, gratis) y todo lo demás en `mundo/fisica.js`. La 4.30 (Play Store) va aparte.
+
+- **Objetos sueltos** que se empujan, caen, ruedan, se apilan y chocan entre sí: cajones, barriles, costales de café, pacas de pasto, zapallos y pelotas. Hay pilas en tu finca y mercadería junto al mercado de cada pueblo; una pelota en el camino de la entrada, en la plaza de El Papayo y en los caseríos grandes.
+- **A pie**: los empujas al caminar (los pesados te frenan), pateas la pelota al correr y te puedes parar sobre cajones, barriles, costales y pacas. Un cajón trabado contra una pared no se atraviesa.
+- **Camioneta, moto y avioneta** los hacen volar y pierden velocidad según el peso de cada uno. Los camiones del camino también los empujan. El manejo y el vuelo no cambian.
+- **En el agua** flotan los cajones, barriles, pacas, zapallos y pelotas, y se los lleva la corriente. Los costales se hunden.
+- Suenan distinto según el material (sonido sintetizado) y levantan polvo. Si te alejas más de 220 m vuelven a su sitio. No se guardan en la partida y en multijugador cada quien ve los suyos.
+- **Rendimiento**: solo se calcula lo que está a menos de 100 m (75 en Baja). Sin objetos cerca no gasta nada. El motor pesa 3 MB (0,9 MB al descargar), se baja una sola vez y sin demorar «Jugar». Si un equipo no puede con él, el juego sigue como antes, sin estos objetos.
+- Para agregar objetos: `FISICA.grupo(x, z, giro, piezas)` en `juego.js`; pesos y formas en `TIPOS`. No usar `azar()`.
 
 ## Versión 4.29.3: ventanas que respondían mal
 - **Viajeros, tiendas y vecinos**: la frase del vendedor usaba la misma clase que la capa de avisos (`.dialogo`), así que se extendía sobre toda la ventana y tapaba «Comprar», «Vender», «Regatear», «Cambiar» y la ×. Ahora tiene su propia clase, `.t-dialogo`.
