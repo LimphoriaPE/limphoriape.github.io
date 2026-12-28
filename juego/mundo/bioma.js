@@ -27,7 +27,7 @@ const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t 
 const banda = (h, a, b, borde = 120) => suave(a - borde, a + borde, h) * (1 - suave(b - borde, b + borde, h));
 
 export function crearBioma(P) {
-  const { N, CELDA, MITAD, ALT, PROF, ORILLA, EXC } = P;
+  const { N, CELDA, MITAD, ALT, PROF, ORILLA, EXC, CLIMA_V } = P, ox = CLIMA_V?.ox || 0, oz = CLIMA_V?.oz || 0, verde = CLIMA_V?.verde ?? 1; // en los mundos generados: manchas de bosque propias y qué tan verde es
   const muestra = (arr, x, z) => {
     const fx = clamp((x + MITAD) / CELDA, 0, N - 1.001), fz = clamp((z + MITAD) / CELDA, 0, N - 1.001), c = Math.floor(fx), r = Math.floor(fz), u = fx - c, v = fz - r, i = r * N + c;
     return arr[i] * (1 - u) * (1 - v) + arr[i + 1] * u * (1 - v) + arr[i + N] * (1 - u) * v + arr[i + N + 1] * u * v;
@@ -44,11 +44,12 @@ export function crearBioma(P) {
     return false;
   };
   // probabilidad de que una planta de la especie crezca aquí (0–1)
-  function probabilidad(id, x, z, h, sl, p) {
+  function probabilidad(id, x, z, h, sl, p) { const q = probabilidad0(id, x, z, h, sl, p); return verde === 1 || id === 'pajonal' ? q : q * (id === 'arbusto' ? Math.min(1, verde * 2.4) : verde); }
+  function probabilidad0(id, x, z, h, sl, p) {
     if (p > -.4) return 0; // agua y orillas mojadas
     const o = orilla(x, z); if (o === 2) return 0; // el cauce queda limpio
     if (o === 1) return id === 'helecho' ? .55 : id === 'arbusto' ? .6 : 0; // en la orilla solo flora de río
-    const bosque = ruido(x / 420, z / 420), claro = ruido(x / 140 + 7, z / 140);
+    const bosque = ruido(x / 420 + ox, z / 420 + oz), claro = ruido(x / 140 + 7 + ox, z / 140 + oz);
     switch (id) {
       case 'arbol': return sl > .9 ? 0 : banda(h, 650, 2650, 150) * (h > 1850 ? .95 : .62 + .4 * bosque) * (claro > .72 ? .25 : 1);
       case 'eucalipto': return sl > .65 ? 0 : banda(h, 1150, 2250, 120) * (bosque < .5 ? .9 : .25);
@@ -56,7 +57,7 @@ export function crearBioma(P) {
       case 'platano': return sl > .6 ? 0 : banda(h, 320, 1300, 120) * (ruido(x / 200 + 3, z / 200) > .45 ? 1 : .2);
       case 'naranjo': return sl > .55 ? 0 : banda(h, 320, 1350, 100) * .8;
       case 'mango': return sl > .55 ? 0 : banda(h, 320, 1050, 100) * .8;
-      case 'cafe': { if (sl > .6) return 0; const parcela = ruido(x / 260 + 11, z / 260 - 4); return banda(h, 950, 1850, 80) * (parcela > .56 ? 1 : 0); }
+      case 'cafe': { if (sl > .6) return 0; const parcela = ruido(x / 260 + 11 + ox, z / 260 - 4 + oz); return banda(h, 950, 1850, 80) * (parcela > .56 ? 1 : 0); }
       case 'arbusto': return sl > 1 ? 0 : banda(h, 420, 2600, 150) * (.55 + .45 * claro);
       case 'pajonal': return sl > 1 ? 0 : suave(2380, 2520, h);
     }

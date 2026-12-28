@@ -71,7 +71,8 @@ export function iniciarMultijugador(juego) {
   const limpiarNombre = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'Viajero';
   const limpiarTexto = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 100);
   const nuevoCodigo = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b => LETRAS[b % LETRAS.length]).join('');
-  const linkSala = () => location.origin + location.pathname + '?sala=' + codigo;
+  const miMundo = () => juego.mundo?.codigo() || ''; // vacío = el mundo original
+  const linkSala = () => location.origin + location.pathname + '?sala=' + codigo + (miMundo() ? '&m=' + miMundo() : '');
   const enSala = () => !!codigo && (soyAnfitrion ? !!peer : !!anfitrion?.open);
 
   function cargarPeerJS() {
@@ -79,7 +80,7 @@ export function iniciarMultijugador(juego) {
     return new Promise((ok, mal) => { const s = document.createElement('script'); s.src = PEERJS; s.onload = ok; s.onerror = () => mal(new Error('sin-peerjs')); document.head.append(s); });
   }
   function ponerURL(c) {
-    const u = new URL(location.href); if (c) u.searchParams.set('sala', c); else u.searchParams.delete('sala');
+    const u = new URL(location.href); if (c) u.searchParams.set('sala', c); else u.searchParams.delete('sala'); if (c && miMundo()) u.searchParams.set('m', miMundo()); else u.searchParams.delete('m');
     history.replaceState(null, '', u.pathname + u.search + u.hash);
   }
 
@@ -119,7 +120,7 @@ export function iniciarMultijugador(juego) {
       const usados = new Set([miColor, ...[...jugadores.values()].map(x => x.color)]);
       const color = COLORES.find(x => !usados.has(x)) || COLORES[1];
       const nombre = limpiarNombre(d.nombre), est = validarEstado(d.e);
-      c.send({ t: 'bienvenida', id, color, anfitrion: miId, jugadores: [{ id: miId, nombre: miNombre, color: miColor, e: miEstadoRed() }, ...[...jugadores].map(([k, x]) => ({ id: k, nombre: x.nombre, color: x.color, e: x.est }))] });
+      c.send({ t: 'bienvenida', id, color, mundo: miMundo(), anfitrion: miId, jugadores: [{ id: miId, nombre: miNombre, color: miColor, e: miEstadoRed() }, ...[...jugadores].map(([k, x]) => ({ id: k, nombre: x.nombre, color: x.color, e: x.est }))] });
       agregarJugador(id, nombre, color, est);
       reenviar({ t: 'entra', id, nombre, color, e: est }, id);
     } else if (d.t === 'e') {
@@ -146,6 +147,7 @@ export function iniciarMultijugador(juego) {
         const c = p.connect(PREFIJO + cod, { serialization: 'json', reliable: true }); anfitrion = c;
         c.on('open', () => { c.send({ t: 'hola', nombre: miNombre, e: miEstadoRed() }); });
         c.on('data', d => {
+          if (d?.t === 'bienvenida' && !listo && String(d.mundo || '') !== miMundo()) { fallar({ type: 'mundo', mundo: String(d.mundo || '') }); return; } // el anfitrión está en otro mundo
           if (d?.t === 'bienvenida' && !listo) { listo = true; clearTimeout(t); miId = d.id; miColor = d.color; for (const x of d.jugadores || []) agregarJugador(x.id, limpiarNombre(x.nombre), x.color, validarEstado(x.e), true); ponerURL(cod); empezarEnvio(); actualizarHUD(); ok(d); return; }
           if (d?.t === 'lleno') { fallar({ type: 'lleno' }); return; }
           tAnfitrion = performance.now(); mensajeDeAnfitrion(d);
@@ -412,7 +414,12 @@ export function iniciarMultijugador(juego) {
       // apareces junto al anfitrión si los dos están a pie
       if (anf?.est && anf.est[6] !== 'avion') juego.irA(anf.est[0], anf.est[1], anf.est[2]);
     } catch (e) {
-      cerrarDialogo(); ponerURL(null);
+      cerrarDialogo();
+      if (e?.type === 'mundo') { // se abre el mundo del anfitrión (con recarga) y se entra a la misma sala
+        const m = e.mundo && juego.mundo?.leer(e.mundo) ? e.mundo : ''; juego.guardar?.();
+        if (e.mundo && !m) { ponerURL(null); return errorRed('No se pudo entrar a la sala', 'El mundo de tu amigo necesita la versión más nueva del juego. Actualiza e inténtalo otra vez.'); }
+        dialogo({ etiqueta: 'Multijugador', titulo: 'Tu amigo está en otro mundo', texto: 'Voy a abrir ese mundo para que jueguen juntos. Tu partida de aquí ya quedó guardada.', botones: [{ txt: 'Ir a su mundo', clase: 'oro', fn: () => location.replace(location.pathname + '?sala=' + cod + (m ? '&m=' + m : '')) }, { txt: 'Quedarme aquí', clase: 'suave', fn: () => { ponerURL(null); cerrarDialogo(); } }] }); return; }
+      ponerURL(null);
       if (e?.type === 'lleno') errorRed('La sala está llena', `Ya hay ${MAX} jugadores en la sala ${cod}. Puedes crear tu propia sala.`);
       else if (e?.type === 'peer-unavailable' || e?.type === 'tiempo') errorRed('No se encontró la sala', `La sala ${cod} no existe o el anfitrión ya la cerró.`);
       else errorRed('No se pudo entrar a la sala', 'Revisa tu conexión a internet e inténtalo otra vez.');

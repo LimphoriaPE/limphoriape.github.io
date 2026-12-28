@@ -89,7 +89,7 @@ const RUMORES = [
 ];
 const RUMBO = (dx, dz) => ['norte', 'noreste', 'este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste'][((Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)) % 8) + 8) % 8];
 
-export function crearTycoon({ altura, pendiente, distAgua = () => 1e9, enCamino = () => 0, lugares = [], FINCA, PISTA, PUEBLO, ITEMS = {}, MITAD = 6000 }) {
+export function crearTycoon({ altura, pendiente, distAgua = () => 1e9, enCamino = () => 0, lugares = [], FINCA, PISTA, PUEBLO, ITEMS = {}, MITAD = 6000, haciendas = null, gran = null }) { // haciendas: las ya generadas (el relieve pudo emparejarse después para sus pistas)
   const BIEN = id => ITEMS[id] || EXTRA[id];
   const precioBase = id => BIEN(id)?.p || 0;
 
@@ -158,7 +158,7 @@ export function crearTycoon({ altura, pendiente, distAgua = () => 1e9, enCamino 
     });
   }
   let HAC = []; const porId = new Map();
-  try { HAC = generar(); } catch (e) { console.warn('tycoon: no se pudieron generar haciendas', e); }
+  try { HAC = haciendas || generar(); } catch (e) { console.warn('tycoon: no se pudieron generar haciendas', e); }
   for (const h of HAC) porId.set(h.id, h);
 
   /* ───── estado guardado ───── */
@@ -304,7 +304,7 @@ export function crearTycoon({ altura, pendiente, distAgua = () => 1e9, enCamino 
         necesarios: m ? peonesNecesarios(h, m) : null, bodegaUsada: m ? Math.round(bodegaUsada(m)) : 0, bodegaMax: bodegaMax(), animal: T.animal ? ANIMALES[T.animal] : null,
         rehabCosto: Math.round(h.ha * CFG.rehabHa * (m ? m.rehab / CFG.rehabHoras : 1)), ampliar: Math.round(T.precioHa * CFG.ampliarHa * (.6 + .8 * h.apt)), fumigar: m ? Math.round(m.ha * CFG.fumigarHa) : 0 };
     },
-    nivel() { const k = nivel(); return { k: k + 1, nombre: CFG.niveles[k][1], patrimonio: patrimonio(), sig: CFG.niveles[k + 1]?.[0] ?? null, topeCredito: CFG.niveles[k][2] }; },
+    nivel() { const k = nivel(); return { k: k + 1, nombre: k === CFG.niveles.length - 1 && gran || CFG.niveles[k][1], patrimonio: patrimonio(), sig: CFG.niveles[k + 1]?.[0] ?? null, topeCredito: CFG.niveles[k][2] }; },
     credito() { const k = nivel(); return { deuda: s.credito.deuda, vence: s.credito.vence, tope: CFG.niveles[k][2], diasQuedan: s.credito.deuda ? Math.ceil((s.credito.vence - s.t) / 24) : 0 }; },
     pedirCredito(monto) {
       monto = Math.round(monto); const c = TY.credito();

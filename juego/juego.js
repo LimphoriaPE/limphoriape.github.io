@@ -35,7 +35,9 @@ const DUENDE = cargarDuende(); DUENDE.catch(() => {}); // se descarga mientras c
 import { ronronear } from './fauna/tigre.js';
 import { crearTigreCachorro } from './fauna/tigreCachorro.js';
 import { crearRaptor, motorRaptor } from './mundo/camioneta.js';
-import { cargarPartida, guardarPartida, borrarPartida, leerNombre, guardarNombre } from './core/guardado.js';
+import { cargarPartida, guardarPartida, borrarPartida, leerNombre, guardarNombre, mundoActivo, territorioActual, cruzarTerritorio, codigoMundo, leerCodigoMundo } from './core/guardado.js';
+import { generar, nombreTerritorio, PERFIL_PUEBLO } from './mundo/generador.js';
+import { buscarPistas, nivelarPistas, enPista as puntoPista } from './mundo/pistas.js';
 import { dialogo } from './core/app.js';
 import { crearEconomia } from './mundo/economia.js';
 import { crearTycoon } from './mundo/tycoon.js';
@@ -54,11 +56,15 @@ let NIVEL = forzada() || (guardada() !== 'auto' ? guardada() : DISP.nivel), Q = 
 let BAJA = NIVEL === 'baja';
 let semilla = 20260512; const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
 
-/* ───────────── terreno real ───────────── */
-const META = await (await fetch('terreno/heightmap.json')).json();
+/* ───────────── el mundo abierto: la sierra real de Lalaquiz o uno generado con su semilla (mundo/generador.js) ───────────── */
+const MUNDO = mundoActivo(), [RX, RZ] = territorioActual(), GENERADO = MUNDO.original ? null : generar({ semilla: MUNDO.semilla, paisaje: MUNDO.paisaje, rx: RX, rz: RZ });
+const TERRITORIO = GENERADO ? GENERADO.territorio : 'Lalaquiz', PAISAJE = GENERADO?.paisaje;
+if (GENERADO) semilla = GENERADO.semilla % 2147483645 + 1;
+const META = GENERADO ? GENERADO.META : await (await fetch('terreno/heightmap.json')).json();
 let N = META.celdas, CELDA = META.metro_por_celda; const MITAD = META.tamano_m / 2;
 let ALT = new Float32Array(N * N), RIO = new Float32Array(N * N);
-{
+if (GENERADO) { ALT.set(GENERADO.ALT); RIO.set(GENERADO.RIO); }
+else {
   const img = new Image(); img.src = 'terreno/heightmap.png'; await img.decode();
   const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
   const d = g.getImageData(0, 0, N, N).data;
@@ -79,8 +85,8 @@ const pendiente = (x, z) => { const e = 6; return Math.atan(Math.hypot(altura(x 
 const PUEBLO = new THREE.Vector3(META.pueblo.xz[0], META.pueblo.alt, META.pueblo.xz[1]);
 /* tu finca y su pista: una franja de tierra angosta abierta en el bosque, en una ladera pareja de cafetal (1250–2100 m),
    lejos del pueblo y los caseríos, sin ríos ni caminos encima y con salida libre por los dos extremos */
-const CAMINOS_OSM = await fetch('terreno/caminos.json').then(r => r.json()).catch(() => ({ caminos: [] })); // OpenStreetMap
-const CASERIOS_OSM = [['Tunal', 'village', -3867, -1317], ['La Laguna', 'village', -189, -3368], ['Los Ranchos', 'village', 1, 0], ['San Martín de Pajonal', 'village', -3265, 4960],
+const CAMINOS_OSM = GENERADO ? { caminos: GENERADO.caminos } : await fetch('terreno/caminos.json').then(r => r.json()).catch(() => ({ caminos: [] })); // OpenStreetMap
+const CASERIOS_OSM = GENERADO ? GENERADO.lugares.map(l => [l.nombre, l.tipo, l.x, l.z / 1.0068]) : [['Tunal', 'village', -3867, -1317], ['La Laguna', 'village', -189, -3368], ['Los Ranchos', 'village', 1, 0], ['San Martín de Pajonal', 'village', -3265, 4960],
   ['Papayal Bajo', 'hamlet', 120, 650], ['Sapse', 'hamlet', 1247, -2083], ['Chacchacal', 'hamlet', 3948, -2051], ['Shuturume', 'hamlet', 1164, -4888], ['La Santísima Cruz', 'hamlet', -1118, -5582],
   ['Maray', 'hamlet', -4246, -4532], ['Maray Chico', 'hamlet', -4764, -4197], ['San Juan de los Guayaquiles', 'hamlet', -5446, 853]];
 const LARGO_PISTA = 320, ANCHO_PISTA = 13.5, FINCA_V = 74; // la avioneta mide 12,1 m de punta a punta: la pista le queda justa
@@ -89,9 +95,9 @@ const PISTA = (() => {
   for (const c of CAMINOS_OSM.caminos) for (let i = 0; i < c.p.length - 2; i += 2) { const ax = c.p[i], az = c.p[i + 1], bx = c.p[i + 2], bz = c.p[i + 3], L = Math.hypot(bx - ax, bz - az) || 1;
     for (let t = 0; t <= L; t += 8) { const gc = Math.floor((ax + (bx - ax) * t / L + MITAD) / celG), gr = Math.floor((az + (bz - az) * t / L + MITAD) / celG); if (gc >= 0 && gr >= 0 && gc < nG && gr < nG) via[gr * nG + gc] = 1; } }
   const malo = (x, z) => { const gc = Math.floor((x + MITAD) / celG), gr = Math.floor((z + MITAD) / celG); return (gc >= 0 && gr >= 0 && gc < nG && gr < nG && via[gr * nG + gc]) || muestra(RIO, x, z) > .2; };
-  let mejor = null;
+  let mejor = null; const [hA, hB] = GENERADO ? [1000, 2350] : [1250, 2100];
   for (let x = -MITAD + 1500; x <= MITAD - 1500; x += 90) for (let z = -MITAD + 1500; z <= MITAD - 1500; z += 90) {
-    const h = altura(x, z); if (h < 1250 || h > 2100 || Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 1200 || CASERIOS_OSM.some(c => Math.hypot(x - c[2], z - c[3] * 1.0068) < 520)) continue;
+    const h = altura(x, z); if (h < hA || h > hB || Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 1200 || CASERIOS_OSM.some(c => Math.hypot(x - c[2], z - c[3] * 1.0068) < 520)) continue;
     for (let k = 0; k < 16; k++) {
       const ang = k / 16 * 6.283, c = Math.cos(ang), s = Math.sin(ang), P = (u, v) => [x + c * u - s * v, z + s * u + c * v]; // u: a lo largo de la pista, v: hacia la finca
       let mn = 1e9, mx = -1e9, suma = 0, n = 0, no = false;
@@ -131,7 +137,8 @@ const RIO_ORIG = { RIO, ALT, N, CELDA }; // red de drenaje original (D8), para t
     const plano = Math.max(clamp(1 - (Math.hypot(x - PUEBLO.x, z - PUEBLO.z) - 300) / 200, 0, 1), mascaraPista(x, z));
     R2[i] = clamp(bic(RIO, fr, fc), 0, 1);
     const mf = mascaraFinca(x, z), mf2 = mf * mf * (3 - 2 * mf);
-    A2[i] = lerp(bic(ALT, fr, fc) + fbm(x / 80, z / 80) * 12 * (1 - Math.max(plano, mf)) * (1 - R2[i] * .8), FINCA.y, mf2); if (mf > .9) R2[i] = 0;
+    const orla = GENERADO ? clamp((MITAD - Math.max(Math.abs(x), Math.abs(z))) / 260, 0, 1) : 1; // en el borde, el relieve calza con el territorio vecino
+    A2[i] = lerp(bic(ALT, fr, fc) + fbm(x / 80, z / 80) * 12 * (1 - Math.max(plano, mf)) * (1 - R2[i] * .8) * orla, FINCA.y, mf2); if (mf > .9) R2[i] = 0;
     { const mp = mascaraPista(x, z), mp2 = mp * mp * (3 - 2 * mp); A2[i] = lerp(A2[i], PISTA.y, mp2); if (mp > .5) R2[i] = 0; } // el claro de partida queda parejo
   }
   ALT = A2; RIO = R2; N = N2; CELDA = C2;
@@ -206,9 +213,11 @@ const NIVEL_AGUA = new Float32Array(N * N).fill(-1e4), LAGO = new Float32Array(N
     DIST_RIO = DIST;
   }
   // lagunas: busca una hondonada suave (pendiente baja) en cada rango de altura
-  const buscar = (hMin, hMax, cx, cz, rMax) => { let best = null; for (let k = 0; k < 4000; k++) { const a = hash(k, 3) * 6.283, r = Math.sqrt(hash(k, 7)) * rMax, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (Math.abs(x) > MITAD - 600 || Math.abs(z) > MITAD - 600) continue; const h = altura(x, z); if (h < hMin || h > hMax || (DIST_RIO && DIST_RIO[clamp(Math.round((z + MITAD) / CELDA), 0, N - 1) * N + clamp(Math.round((x + MITAD) / CELDA), 0, N - 1)] < 260) || mascaraFinca(x, z) > .05 || mascaraPista(x, z) > 0 || Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 420) continue; let v = 0; for (let j = 0; j < 8; j++) { const b = j / 8 * 6.283; v += Math.abs(altura(x + Math.cos(b) * 60, z + Math.sin(b) * 60) - h); } if (!best || v < best.v) best = { x, z, h, v }; } return best; };
+  const enCasas = (x, z) => GENERADO && (CASERIOS_OSM.some(c => Math.hypot(x - c[2], z - c[3] * 1.0068) < 330) || LAGUNAS.some(l => Math.hypot(x - l.x, z - l.z) < l.r + 260) || CAMINOS_OSM.caminos.some(c => { for (let i = 0; i < c.p.length; i += 2) if (Math.abs(c.p[i] - x) < 190 && Math.abs(c.p[i + 1] - z) < 190) return true; return false; }));
+  const buscar = (hMin, hMax, cx, cz, rMax, veces = 4000) => { let best = null; for (let k = 0; k < veces; k++) { const a = hash(k, 3) * 6.283, r = Math.sqrt(hash(k, 7)) * rMax, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (Math.abs(x) > MITAD - 600 || Math.abs(z) > MITAD - 600) continue; const h = altura(x, z); if (h < hMin || h > hMax || (DIST_RIO && DIST_RIO[clamp(Math.round((z + MITAD) / CELDA), 0, N - 1) * N + clamp(Math.round((x + MITAD) / CELDA), 0, N - 1)] < 260) || mascaraFinca(x, z) > .05 || mascaraPista(x, z) > 0 || Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 420 || enCasas(x, z)) continue; let v = 0; for (let j = 0; j < 8; j++) { const b = j / 8 * 6.283; v += Math.abs(altura(x + Math.cos(b) * 60, z + Math.sin(b) * 60) - h); } if (!best || v < best.v) best = { x, z, h, v }; } return best; };
   const defs = [['Laguna de la Finca', buscar(FINCA.y - 480, FINCA.y - 60, FINCA.x, FINCA.z, 1300), 55, 6], ['La Laguna', buscar(1850, 2500, 0, 0, 5200), 75, 9], ['Poza del río', buscar(600, 1300, PUEBLO.x, PUEBLO.z, 2500), 30, 4]];
-  for (const [nombre, c, R, D] of defs) { if (!c) continue; const nivel = c.h + 1.2; LAGUNAS.push({ nombre, x: c.x, z: c.z, y: nivel, r: R });
+  if (GENERADO) { defs[1][0] = 'Laguna Grande'; for (let k = 0; k < PAISAJE.lagunas - 1; k++) { const a = k * 2.39996 + semilla % 7, d = Math.sqrt((k + .6) / PAISAJE.lagunas) * 5200; defs.push(['Laguna ' + (k + 2), () => buscar(400, 2420, Math.cos(a) * d, Math.sin(a) * d, 1500, 900), 38 + hash(k, semilla % 991) * 62, 4 + hash(semilla % 997, k) * 5]); } }
+  for (const [nombre, c0_, R, D] of defs) { const c = typeof c0_ === 'function' ? c0_() : c0_; if (!c || (GENERADO && enCasas(c.x, c.z))) continue; const nivel = c.h + 1.2; LAGUNAS.push({ nombre, x: c.x, z: c.z, y: nivel, r: R });
     const r0 = Math.floor((c.z - R * 2.5 + MITAD) / CELDA), r1 = Math.ceil((c.z + R * 2.5 + MITAD) / CELDA), c0 = Math.floor((c.x - R * 2.5 + MITAD) / CELDA), c1 = Math.ceil((c.x + R * 2.5 + MITAD) / CELDA);
     for (let r = Math.max(0, r0); r <= Math.min(N - 1, r1); r++) for (let cc = Math.max(0, c0); cc <= Math.min(N - 1, c1); cc++) {
       const i = r * N + cc, [x, z] = xy(i), t = Math.hypot(x - c.x, z - c.z) / R;
@@ -224,7 +233,7 @@ for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const i = r * N + c;
   else if ((RIO[i] > .16 || LECHO[i] > .25) && ORILLA[i] < 1) ORILLA[i] = 1;
   if (LECHO[i] > .85) ORILLA[i] = 2; }
 /* reglas de biomas (las mismas que usa el worker de vegetación) */
-const NOMBRE_PUEBLO = 'El Papayo'; // el pueblo con tiendas está donde queda el caserío real El Papayo
+const NOMBRE_PUEBLO = GENERADO ? GENERADO.nombrePueblo : 'El Papayo'; // el pueblo con tiendas está donde queda el caserío real El Papayo
 // caseríos reales alrededor de Lalaquiz (OpenStreetMap; posición convertida a metros desde el centro del mapa)
 const CASERIOS = CASERIOS_OSM
   .map(([nombre, tipo, x, z]) => ({ nombre, tipo, x, z: z * 1.0068, r: tipo === 'village' ? 80 : 50 })) // z en la misma proyección Mercator del relieve
@@ -251,7 +260,24 @@ const marcarMascara = (x, z, w, d, rot, borde = 2, tope = 255) => { const M = EX
   for (let r = Math.floor((z - R + MITAD) / M.cel); r <= Math.ceil((z + R + MITAD) / M.cel); r++) for (let c = Math.floor((x - R + MITAD) / M.cel); c <= Math.ceil((x + R + MITAD) / M.cel); c++) {
     if (r < 0 || c < 0 || r >= M.n || c >= M.n) continue; const px = c * M.cel - MITAD + M.cel / 2 - x, pz = r * M.cel - MITAD + M.cel / 2 - z, u = px * cs - pz * sn, v = px * sn + pz * cs;
     const k = clamp(1 - Math.max(Math.abs(u) - w / 2, Math.abs(v) - d / 2) / borde, 0, 1) * tope; if (k > M.d[r * M.n + c]) M.d[r * M.n + c] = k; } };
-const DATOS_MUNDO = { N, CELDA, MITAD, ALT, PROF, ORILLA, EXC };
+/* pistas de las haciendas: se buscan con el relieve de siempre (así cada hacienda queda donde estaba) y luego se empareja la tierra */
+const distAgua = (x, z) => DIST_RIO ? DIST_RIO[clamp(Math.round((z + MITAD) / CELDA), 0, N - 1) * N + clamp(Math.round((x + MITAD) / CELDA), 0, N - 1)] : 1e9;
+const LUGARES = [{ nombre: NOMBRE_PUEBLO, x: PUEBLO.x, z: PUEBLO.z, tipo: 'pueblo', perfil: GENERADO && PERFIL_PUEBLO }, ...CASERIOS.map(c => ({ nombre: c.nombre, x: c.x, z: c.z, tipo: c.tipo, perfil: GENERADO?.lugares.find(l => l.nombre === c.nombre)?.perfil }))];
+// en los mundos generados se eligen con el relieve de origen, no con el de la calidad gráfica: son las mismas en todo celular (y con amigos)
+const FIJO = GENERADO && (() => { const { ALT: H, RIO: R, N: M, CELDA: C } = RIO_ORIG, D = new Float32Array(M * M).fill(1e9), ij = v => clamp(Math.round((v + MITAD) / C), 0, M - 1);
+  const altura = (x, z) => { const fx = clamp((x + MITAD) / C, 0, M - 1.001), fz = clamp((z + MITAD) / C, 0, M - 1.001), c = Math.floor(fx), r = Math.floor(fz), u = fx - c, v = fz - r, i = r * M + c; return H[i] * (1 - u) * (1 - v) + H[i + 1] * u * (1 - v) + H[i + M] * (1 - u) * v + H[i + M + 1] * u * v; };
+  for (let i = 0; i < M * M; i++) if (R[i] >= .3) D[i] = 0;
+  const baja = (i, j, d) => { if (D[j] + d < D[i]) D[i] = D[j] + d; }; // distancia al agua en dos pasadas
+  for (let r = 1; r < M; r++) for (let c = 0; c < M; c++) { const i = r * M + c; if (c) { baja(i, i - 1, C); baja(i, i - M - 1, C * 1.414); } baja(i, i - M, C); if (c < M - 1) baja(i, i - M + 1, C * 1.414); }
+  for (let r = M - 2; r >= 0; r--) for (let c = M - 1; c >= 0; c--) { const i = r * M + c; if (c < M - 1) { baja(i, i + 1, C); baja(i, i + M + 1, C * 1.414); } baja(i, i + M, C); if (c) baja(i, i + M - 1, C * 1.414); }
+  return { altura, distAgua: (x, z) => D[ij(z) * M + ij(x)], pendiente: (x, z) => { const e = 6; return Math.atan(Math.hypot(altura(x + e, z) - altura(x - e, z), altura(x, z + e) - altura(x, z - e)) / (2 * e)); } }; })();
+const HACIENDAS = crearTycoon({ altura, pendiente, distAgua, ...FIJO, enCamino, lugares: LUGARES, FINCA, PISTA, PUEBLO, MITAD }).HACIENDAS;
+const PISTAS = buscarPistas({ haciendas: HACIENDAS, altura: FIJO ? FIJO.altura : altura, MITAD, CELDA: FIJO ? 37.5 : CELDA, lugares: [{ x: PUEBLO.x, z: PUEBLO.z, r: 330 }, { x: FINCA.x, z: FINCA.z, r: 330 }, { x: PISTA.x, z: PISTA.z, r: 330 }, ...CASERIOS.map(c => ({ x: c.x, z: c.z, r: c.r + 190 })), ...LAGUNAS.map(l => ({ x: l.x, z: l.z, r: l.r * 2.5 }))],
+  libre: (x, z) => FIJO ? FIJO.distAgua(x, z) > 90 && enCamino(x, z) < .02 : distAgua(x, z) > 75 && enCamino(x, z) < .02 && RIO[clamp(Math.round((z + MITAD) / CELDA), 0, N - 1) * N + clamp(Math.round((x + MITAD) / CELDA), 0, N - 1)] < .3 });
+const ALT_ANTES = ALT.slice(); nivelarPistas(PISTAS, { ALT, N, CELDA, MITAD }); // ALT_ANTES: para lo que se siembra con azar() mirando la altura
+for (let i = 0; i < N * N; i++) if (ALT[i] !== ALT_ANTES[i]) PROF[i] = NIVEL_AGUA[i] - ALT[i];
+for (const p of PISTAS) EXC.rects.push({ x: p.x, z: p.z, w: p.largo / 2 + 90, d: 11.5, c: Math.cos(p.ang), s: Math.sin(p.ang) }); // el bosque llega hasta el borde de la pista
+const DATOS_MUNDO = { N, CELDA, MITAD, ALT, PROF, ORILLA, EXC, CLIMA_V: GENERADO ? { verde: PAISAJE.verde, ox: (semilla % 1009) * .37, oz: (semilla % 1013) * .53 } : null };
 const BIOMA = crearBioma(DATOS_MUNDO);
 let CUMBRE = new THREE.Vector3(); { let m = -1; for (let i = 0; i < N * N; i++) if (ALT[i] > m) { m = ALT[i]; CUMBRE.set((i % N) * CELDA - MITAD, m, Math.floor(i / N) * CELDA - MITAD); } }
 const enPista = (x, z) => { const dx = x - PISTA.x, dz = z - PISTA.z, c = Math.cos(PISTA.ang), s = Math.sin(PISTA.ang); const u = dx * c + dz * s, v = -dx * s + dz * c; return Math.abs(u) < PISTA.largo / 2 && Math.abs(v) < PISTA.ancho; };
@@ -412,7 +438,7 @@ var TERRENO_COL, TERRENO = null;
   const geo = new THREE.PlaneGeometry(META.tamano_m, META.tamano_m, N - 1, N - 1); geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), aRio = new Float32Array(pos.count), aPend = new Float32Array(pos.count), aProf = new Float32Array(pos.count), aBos = new Float32Array(pos.count);
   const C = h => new THREE.Color(h);
-  const pisos = [[300, C(0x9a8a55)], [700, C(0x7d8a43)], [950, C(0x3f6b2a)], [1900, C(0x2d5a22)], [2300, C(0x244a26)], [2750, C(0x6f7a45)], [3400, C(0x8a8a6a)]];
+  const pisos = [[300, C(0x9a8a55)], [700, C(0x7d8a43)], [950, C(0x3f6b2a)], [1900, C(0x2d5a22)], [2300, C(0x244a26)], [2750, C(0x6f7a45)], [3400, C(0x8a8a6a)]], seco = !!PAISAJE?.pisos; if (seco) pisos.forEach((p, i) => p[1].setHex(PAISAJE.pisos[i]));
   const roca = C(0x6d6458), agua = C(0x3f6f86), camino = C(0x8a6a48), cafetal = C(0x1f4a1c), pasto = C(0x6a8a3a), tmp = new THREE.Color();
   const caminoSeg = [];
   for (let i = 0; i < pos.count; i++) {
@@ -421,8 +447,8 @@ var TERRENO_COL, TERRENO = null;
     tmp.copy(pisos[k][1]).lerp(pisos[k + 1][1], clamp((h - pisos[k][0]) / (pisos[k + 1][0] - pisos[k][0]), 0, 1));
     const x = pos.getX(i), z = pos.getZ(i);
     const r = i % N, f = Math.floor(i / N), dh = Math.hypot(ALT[f * N + Math.min(r + 1, N - 1)] - h, ALT[Math.min(f + 1, N - 1) * N + r] - h) / CELDA;
-    if (h > 900 && h < 1900) tmp.lerp(cafetal, clamp(fbm(x / 260, z / 260) * 2.2 + .25, 0, .7)); // parcelas de café
-    tmp.lerp(pasto, clamp(fbm(x / 140 + 9, z / 140) * 2 - .1, 0, .35) * (h < 2300 ? 1 : 0));
+    if (h > 900 && h < 1900 && !seco) tmp.lerp(cafetal, clamp(fbm(x / 260, z / 260) * 2.2 + .25, 0, .7)); // parcelas de café
+    tmp.lerp(pasto, clamp(fbm(x / 140 + 9, z / 140) * 2 - .1, 0, .35) * (h < 2300 ? seco ? .4 : 1 : 0));
     aRio[i] = LECHO[i]; aPend[i] = clamp(dh / 1.2, 0, 1); aProf[i] = PROF[i]; aBos[i] = BIOMA.bosque(x, z);
     for (const [ax, az, bx, bz] of caminoSeg) { const vx = bx - ax, vz = bz - az, t = clamp(((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz), 0, 1); if (Math.hypot(x - ax - vx * t, z - az - vz * t) < 40) tmp.lerp(camino, .7); }
     const ruido = .92 + azar() * .16; col.set([tmp.r * ruido, tmp.g * ruido, tmp.b * ruido], i * 3);
@@ -432,6 +458,15 @@ var TERRENO_COL, TERRENO = null;
   const obc = fina => { const f = sh => sombrearTerreno(sh, { detalle: Q.graf.detalle, uniformes: TERRENO_U, sombra: SOMBRA_NUBE, glslSombra: GLSL_SOMBRA_NUBE, fina: fina?.() }); return f; };
   const hacer = (clave, fina) => { const m = PBR.par({ vertexColors: true }, { roughness: 1, envMapIntensity: .35 }, { obc: obc(fina) }); for (const q of [m, m.userData.par]) q.customProgramCacheKey = () => clave + (Q.graf.detalle > 0 ? 1 : 0); return m; };
   const t = new THREE.Mesh(geo, hacer('terreno')); t.receiveShadow = true; escena.add(t);
+  /* alrededores: lo que se ve más allá del borde de un mundo generado (el relieve de los territorios vecinos, sin detalle) */
+  if (GENERADO) {
+    const banda = (R0, R1, cel, hunde) => { const n = Math.round(2 * R1 / cel) + 1, id = new Int32Array(n * n).fill(-1), P = [], idx = [], K = [], pe = [], bo = [], al = new Float32Array(n * n).fill(NaN), Y = (r, c) => { const i = r * n + c; if (Number.isNaN(al[i])) al[i] = GENERADO.cruda(c * cel - R1, r * cel - R1); return al[i]; };
+      const vert = (r, c) => { const i = r * n + c; if (id[i] >= 0) return id[i]; const x = c * cel - R1, z = r * cel - R1, h = Y(r, c), dentro = Math.max(Math.abs(x), Math.abs(z)) < R0 - 1, dh = Math.hypot(Y(r, Math.min(n - 1, c + 1)) - h, Y(Math.min(n - 1, r + 1), c) - h) / cel; let k = 0; while (k < pisos.length - 2 && h > pisos[k + 1][0]) k++;
+        tmp.copy(pisos[k][1]).lerp(pisos[k + 1][1], clamp((h - pisos[k][0]) / (pisos[k + 1][0] - pisos[k][0]), 0, 1)); P.push(x, h - (dentro ? hunde : 0), z); K.push(tmp.r, tmp.g, tmp.b); pe.push(clamp(dh / 1.2, 0, 1)); bo.push(h > 700 && h < 2600 && dh < 1.1 ? (.55 + fbm(x / 420, z / 420) * .6) * PAISAJE.verde : 0); return id[i] = P.length / 3 - 1; };
+      for (let r = 0; r < n - 1; r++) for (let c = 0; c < n - 1; c++) { if (Math.max(Math.abs((c + .5) * cel - R1), Math.abs((r + .5) * cel - R1)) < R0 - cel) continue; const a = vert(r, c), b = vert(r + 1, c), d = vert(r, c + 1), e = vert(r + 1, c + 1); idx.push(a, b, d, b, e, d); }
+      const g = new THREE.BufferGeometry(), F32 = (a, k) => new THREE.Float32BufferAttribute(a, k), cero = new Float32Array(P.length / 3); g.setAttribute('position', F32(P, 3)); g.setAttribute('color', F32(K, 3)); g.setAttribute('aRio', F32(cero, 1)); g.setAttribute('aPend', F32(pe, 1)); g.setAttribute('aProf', F32(cero.map(() => -1e4), 1)); g.setAttribute('aBos', F32(bo, 1)); g.setAttribute('uv', F32(new Float32Array(cero.length * 2), 2)); g.setIndex(idx); g.computeVertexNormals(); escena.add(new THREE.Mesh(g, t.material)); };
+    banda(MITAD, 7500, MOVIL || BAJA ? 93.75 : 46.875, 16); banda(7500, 18000, 375, 60);
+  }
   TERRENO = { geo, malla: t, fino: () => hacer('terrenoF', () => RELIEVE.vertice) }; // la malla fina con desplazamiento se arma después de sembrar
 }
 
@@ -563,7 +598,7 @@ function capaNubes(puntos, mueve = true) {
 // nubes de altura: grandes y densas, en racimos (como cúmulos), a la altura de la cumbre de la finca
 const nubesAltas = capaNubes((() => { const r = []; while (r.length < 380) { const x = (azar() * 2 - 1) * NUBE.dom, z = (azar() * 2 - 1) * NUBE.dom, y = FINCA.y + 40 + azar() * 520, t = 760 + azar() * 820, n = 1 + Math.floor(azar() * 3);
   for (let k = 0; k < n && r.length < 380; k++) r.push([x + (azar() - .5) * t * .9, y + (azar() - .5) * 60, z + (azar() - .5) * t * .6, t * (.75 + azar() * .4)]); } return r; })());
-const marNubes = capaNubes((() => { const r = []; let k = 0; while (r.length < (MOVIL ? 220 : 420) && k++ < 30000) { const x = (azar() * 2 - 1) * MITAD, z = (azar() * 2 - 1) * MITAD, h = altura(x, z); if (h < 980) r.push([x, 900 + azar() * 110, z, 320 + azar() * 360]); } return r; })());
+const marNubes = capaNubes((() => { const r = []; let k = 0; while (r.length < (MOVIL ? 220 : 420) && k++ < 30000) { const x = (azar() * 2 - 1) * MITAD, z = (azar() * 2 - 1) * MITAD, h = muestra(ALT_ANTES, x, z); if (h < 980) r.push([x, 900 + azar() * 110, z, 320 + azar() * 360]); } return r; })());
 // la cumbre de la finca toca las nubes: un anillo que abraza la montaña (no tapa la casa)
 const nubesFinca = capaNubes(Array.from({ length: MOVIL ? 26 : 44 }, () => { const a = azar() * 6.283, d = 300 + azar() * 900; return [FINCA.x + Math.cos(a) * d, FINCA.y - 140 + azar() * 190, FINCA.z + Math.sin(a) * d, 300 + azar() * 380]; }), false);
 
@@ -693,7 +728,7 @@ const TIENDAS = [];
   ig.add(nave, techo, torre, cup, cruz, cruz2, puerta); ig.traverse(o => o.castShadow = true); ig.position.set(P.x, y0, P.z - 58); escena.add(ig); solido(P.x, P.z - 58, 15, 24); solido(P.x, P.z - 46, 5, 5);
   // tiendas alrededor de la plaza
   const DEF = [
-    { id: 'queseria', nombre: 'Quesería La Laguna', ang: -.9, color: 0xe9dfc7 },
+    { id: 'queseria', nombre: GENERADO ? 'Quesería La Loma' : 'Quesería La Laguna', ang: -.9, color: 0xe9dfc7 },
     { id: 'panaderia', nombre: 'Panadería San Lorenzo', ang: -.3, color: 0xe7c99b },
     { id: 'cafeteria', nombre: 'Cafetería Limphoria', ang: .35, color: 0x1a1a1a, marca: true },
     { id: 'bodega', nombre: 'Bodega Tambo Chico', ang: 2.2, color: 0xd9c3a0 },
@@ -882,7 +917,7 @@ const ITEMS = {
 const LUGAR_TIENDA = {
   queseria: { oficio: 'Quesería', vende: ['queso_f', 'queso_m', 'quesillo'], compra: ['cafe', 'panela'], trueque: [['cafe', 1, 'queso_m', 2]], dialogo: ['Buenos días, joven. El mantecoso está recién hechito.', '¿Va a llevar quesito? De aquí no hay otro igual.'], humor: .7 },
   panaderia: { oficio: 'Panadería', vende: ['pan', 'bizcocho'], compra: ['panela'], trueque: [['panela', 1, 'pan', 2]], dialogo: ['El pan de piso sale calientito a las seis, ¿ya probó?', 'Pase nomás, con confianza.'], humor: .8 },
-  cafeteria: { oficio: 'Cafetería Limphoria', vende: ['taza', 'cafe'], compra: ['cafe'], trueque: [], dialogo: ['Bienvenido a Limphoria. Del descanso profundo a la energía que transforma la rutina.', 'Este café nace aquicito, en las laderas de Lalaquiz.'], humor: .9 },
+  cafeteria: { oficio: 'Cafetería Limphoria', vende: ['taza', 'cafe'], compra: ['cafe'], trueque: [], dialogo: ['Bienvenido a Limphoria. Del descanso profundo a la energía que transforma la rutina.', 'Este café nace aquicito, en las laderas de ' + TERRITORIO + '.'], humor: .9 },
   bodega: { oficio: 'Bodega', vende: ['gaseosa', 'velas', 'arroz'], compra: ['cafe', 'naranja'], trueque: [['cafe', 1, 'arroz', 5]], dialogo: ['¿Qué le falta, caserito?', 'Hay velas pa la fiesta del Carmen, no se olvide.'], humor: .5 },
   frutas: { oficio: 'Puesto de frutas', vende: ['platano', 'naranja', 'chirimoya'], compra: ['cafe', 'pan'], trueque: [['pan', 4, 'naranja', 3]], dialogo: ['Chirimoya bien dulcecita, de la bajada del río.', 'Las naranjas de Ullma son las mejores, oiga.'], humor: .6 },
   panela: { oficio: 'Puesto de panela', vende: ['panela', 'rompope'], compra: ['cafe', 'queso_f'], trueque: [['cafe', 1, 'panela', 3], ['queso_f', 1, 'panela', 1]], dialogo: ['La panela es del trapiche de mi compadre, puro jugo de caña.', '¿Me cambia su cafecito por panela? Le hago buen trato.'], humor: .6 },
@@ -902,22 +937,21 @@ function lugarActual() {
   const p = { x: E.pos[0], z: E.pos[2] };
   const sitios = [['tu finca', FINCA, 300], ['la pista', PISTA, 250], [NOMBRE_PUEBLO, PUEBLO, 450], ['la cumbre', CUMBRE, 350], ...CASERIOS.map(c => [c.nombre, c, 600])];
   let mejor = null, dm = 1e9; for (const [n, q, r] of sitios) { const d = Math.hypot(q.x - p.x, q.z - p.z) / r; if (d < dm) { dm = d; mejor = n; } }
-  return dm < 4 ? mejor : 'Lalaquiz';
+  return dm < 4 ? mejor : TERRITORIO;
 }
 const agregar = (id, q) => { E.inv[id] = (E.inv[id] || 0) + q; if (E.inv[id] <= 0) delete E.inv[id]; };
 const fmt = n => 'S/ ' + n.toFixed(2);
 // economía de los pueblos (mundo/economia.js): cada pueblo produce, consume, comercia y acumula riqueza
-const ECO = crearEconomia({ ITEMS, lugares: [{ nombre: NOMBRE_PUEBLO, x: PUEBLO.x, z: PUEBLO.z, tipo: 'pueblo' }, ...CASERIOS.map(c => ({ nombre: c.nombre, x: c.x, z: c.z, tipo: c.tipo }))] });
+const ECO = crearEconomia({ ITEMS, lugares: LUGARES });
 ECO.usar(E);
 // tycoon de haciendas (mundo/tycoon.js): semilla propia, nunca azar(); las haciendas no salen en el mapa hasta descubrirlas
-const distAgua = (x, z) => DIST_RIO ? DIST_RIO[clamp(Math.round((z + MITAD) / CELDA), 0, N - 1) * N + clamp(Math.round((x + MITAD) / CELDA), 0, N - 1)] : 1e9;
-const TY = crearTycoon({ altura, pendiente, distAgua, enCamino, lugares: ECO.lugares, FINCA, PISTA, PUEBLO, ITEMS, MITAD });
+const TY = crearTycoon({ altura, pendiente, distAgua, enCamino, lugares: ECO.lugares, FINCA, PISTA, PUEBLO, ITEMS, MITAD, haciendas: HACIENDAS, gran: GENERADO && 'Gran Hacendado de la sierra' });
 let H3D = null, TY_OFF = TY.usar(E, { fechaGuardado: GUARDADO?.fecha });
 const MERCADOS = []; // puestos de mercado: { nombre, pos }
 const factorPrecio = () => (E.hora >= 6 && E.hora < 10 ? .88 : 1) * (E.rep >= 70 ? .9 : E.rep < 30 ? 1.15 : 1);
 
 const ENCARGOS = [
-  { id: 'aterriza', t: 'Aterriza junto al pueblo de El Papayo' },
+  { id: 'aterriza', t: 'Aterriza junto al pueblo de ' + NOMBRE_PUEBLO },
   { id: 'finca', t: 'Vuela a tu finca en la cumbre de las nubes y aterriza' },
   { id: 'queso', t: 'Compra queso mantecoso en la quesería' },
   { id: 'trueque', t: 'Cambia café por panela con alguien del pueblo' },
@@ -1460,6 +1494,20 @@ let PISCINA = null; const MOTOS_FINCA = [];
     for (const su of [-1, 1]) for (let k = -2; k <= 2; k++) { const fr = new THREE.Mesh(new THREE.PlaneGeometry(.7, 7), mat(0xf2f2ee)); fr.rotation.set(-Math.PI / 2, 0, Math.PI / 2 - a); const u = su * (PISTA.largo / 2 - 8), v = k * 2.2, x = PISTA.x + Math.cos(a) * u - Math.sin(a) * v, z = PISTA.z + Math.sin(a) * u + Math.cos(a) * v; fr.position.set(x, altura(x, z) + .09, z); escena.add(fr); }
     { const g = new THREE.Group(), po = cil(.06, .08, 6, 0xdddddd, 6); po.position.y = 3; const ma = new THREE.Mesh(new THREE.CylinderGeometry(.35, .14, 2, 10, 4, true), new THREE.MeshLambertMaterial({ map: lienzo(64, 64, (c, w, h) => { for (let x = 0; x < w; x += 16) { c.fillStyle = (x / 16) % 2 ? '#f2f2ee' : '#ff6a1a'; c.fillRect(0, x, w, 16); } }, false), side: THREE.DoubleSide }));
       ma.rotation.z = Math.PI / 2; ma.position.set(1, 5.8, 0); g.add(po, ma); g.userData.manga = ma; const u = PISTA.largo / 2 + 4, v = -(W2 + 1.6), x = PISTA.x + Math.cos(a) * u - Math.sin(a) * v, z = PISTA.z + Math.sin(a) * u + Math.cos(a) * v; ponerEn(g, x, z); window.MANGA = g; }
+    // las pistas de las haciendas: el mismo pasto cortado, llantas y manga, todas juntas en pocas llamadas de dibujo (sin azar())
+    if (PISTAS.length) {
+      const pos = [], uv = [], idx = [], ray = [], ll = [], mangas = [], palos = [], h2 = ANCHO_PISTA / 2, m4 = new THREE.Matrix4();
+      for (const p of PISTAS) { const nU = Math.ceil(p.largo / 6), k0 = pos.length / 3, giro = new THREE.Matrix4().makeRotationY(-p.ang), punto = (u, v, dy) => { const [x, z] = puntoPista(p, u, v); return [x, altura(x, z) + dy, z]; };
+        for (let i = 0; i <= nU; i++) { const u = -p.largo / 2 + i * p.largo / nU; for (let j = 0; j <= 4; j++) { pos.push(...punto(u, -h2 + j * h2 / 2, .05)); uv.push(j / 4, u / 24); } }
+        for (let i = 0; i < nU; i++) for (let j = 0; j < 4; j++) { const k = k0 + i * 5 + j; idx.push(k, k + 1, k + 5, k + 1, k + 6, k + 5); }
+        for (let u = -p.largo / 2; u <= p.largo / 2 + .1; u += p.largo / 10) for (const q of [-1, 1]) ll.push(punto(u, q * (h2 + .5), .12));
+        for (const su of [-1, 1]) for (let k = -2; k <= 2; k++) { const f = new THREE.PlaneGeometry(7, .7).rotateX(-Math.PI / 2).applyMatrix4(giro); f.translate(...punto(su * (p.largo / 2 - 8), k * 2.2, .1)); ray.push(f); }
+        { const [x, y, z] = punto(-p.sal * (p.largo / 2 - 14), h2 + 3.4, 0), po = new THREE.CylinderGeometry(.06, .08, 6, 6); po.translate(x, y + 3, z); palos.push(po); const mg = new THREE.CylinderGeometry(.35, .14, 2, 10, 4, true).rotateZ(Math.PI / 2); mg.translate(x + 1, y + 5.8, z); mangas.push(mg); }
+        marcarMascara(p.x, p.z, p.largo + 4, ANCHO_PISTA - 1, -p.ang, 2.5); }
+      const gp = new THREE.BufferGeometry(); gp.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gp.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); gp.setIndex(idx); gp.computeVertexNormals(); const mp = new THREE.Mesh(gp, matP); mp.receiveShadow = true; escena.add(mp);
+      const lls = new THREE.InstancedMesh(llanta.geometry, llanta.material, ll.length); ll.forEach((q, i) => lls.setMatrixAt(i, m4.makeTranslation(...q))); lls.frustumCulled = false; escena.add(lls);
+      escena.add(new THREE.Mesh(mergeGeometries(ray), mat(0xf2f2ee)), new THREE.Mesh(mergeGeometries(palos), mat(0xdddddd)), new THREE.Mesh(mergeGeometries(mangas), window.MANGA.userData.manga.material));
+    }
   }
   // ── árboles: hileras pegadas a la pista (se siente justa) y un cinturón de bosque alrededor de la finca
   {
@@ -1623,9 +1671,10 @@ const avion = new THREE.Group();
 const A = { vel: 0, acel: 0, enSuelo: true, caida: 0, cam: 0, oy: 0, op: 0, rota: 0 }; // rota: segundos que faltan para que el mecánico la repare
 const EJE_Y = new THREE.Vector3(0, 1, 0);
 const fwd = new THREE.Vector3(), arriba = new THREE.Vector3(), derecha = new THREE.Vector3();
-function avionEnPista() {
-  const x = PISTA.x - Math.cos(PISTA.ang) * (PISTA.largo / 2 - 30), z = PISTA.z - Math.sin(PISTA.ang) * (PISTA.largo / 2 - 30);
-  avion.position.set(x, altura(x, z), z); avion.quaternion.setFromEuler(new THREE.Euler(0, Math.PI / 2 - PISTA.ang, 0)); A.vel = 0; A.acel = 0; A.enSuelo = true; A.caida = 0;
+const pistaDe = id => id ? PISTAS.find(p => p.id === id) || null : null;
+function avionEnPista(id = null) { // en la cabecera de tu finca o en la de una hacienda, mirando hacia donde se despega
+  const p = pistaDe(id), P = p || PISTA, sal = p ? p.sal : 1, [x, z] = puntoPista(P, -sal * (P.largo / 2 - (p ? 14 : 30)), 0);
+  avion.position.set(x, altura(x, z), z); avion.quaternion.setFromEuler(new THREE.Euler(0, Math.PI / 2 - P.ang + (sal < 0 ? Math.PI : 0), 0)); A.vel = 0; A.acel = 0; A.enSuelo = true; A.caida = 0;
 }
 
 // solo a la vista (el manejo no cambia): en tierra se sienta sobre la rueda de cola y levanta la cola al tomar velocidad; el duende pilota de verdad y se ve al volar
@@ -2423,7 +2472,7 @@ function pintarMapaGrande() {
 /* ───────────── HUD ───────────── */
 let avisoT;
 function aviso(t, ms) { const a = $('#aviso'); a.classList.remove('hallazgo'); a.textContent = t; a.hidden = false; clearTimeout(avisoT); if (ms) avisoT = setTimeout(() => a.hidden = true, ms); }
-const nombreZona = (x, z, h) => { if (Math.hypot(x - FINCA.x, z - FINCA.z) < 130) return 'Finca Limphoria'; for (const c of CASERIOS) if (Math.hypot(x - c.x, z - c.z) < c.r + 60) return c.nombre; const sb = SIEMBRAS.find(p => Math.hypot(x - p.x, z - p.z) < Math.max(p.lu, p.lv) / 2); if (sb) return sb.n; const dp = Math.hypot(x - PUEBLO.x, z - PUEBLO.z); if (dp < 260) return NOMBRE_PUEBLO; const rc = RIBERAS.rioCercano(x, z, 35); if (rc?.cuenca) return rc.cuenca.nombre; if (h > 2450) return 'Pajonal de las cumbres'; if (h > 1900) return 'Bosque de neblina'; if (h > 900) return 'Cafetales de Lalaquiz'; return 'Valle del río'; };
+const nombreZona = (x, z, h) => { if (Math.hypot(x - FINCA.x, z - FINCA.z) < 130) return 'Finca Limphoria'; for (const c of CASERIOS) if (Math.hypot(x - c.x, z - c.z) < c.r + 60) return c.nombre; const sb = SIEMBRAS.find(p => Math.hypot(x - p.x, z - p.z) < Math.max(p.lu, p.lv) / 2); if (sb) return sb.n; const dp = Math.hypot(x - PUEBLO.x, z - PUEBLO.z); if (dp < 260) return NOMBRE_PUEBLO; const rc = RIBERAS.rioCercano(x, z, 35); if (rc?.cuenca) return rc.cuenca.nombre; if (h > 2450) return 'Pajonal de las cumbres'; if (h > 1900) return 'Bosque de neblina'; if (h > 900) return GENERADO ? 'Laderas de cafetal' : 'Cafetales de Lalaquiz'; return 'Valle del río'; };
 // barra rápida: hasta 6 casillas con lo que llevas (se toca para abrir el inventario)
 let firmaBarra = '';
 function pintarBarra() {
@@ -2923,6 +2972,7 @@ function vehiculoActual() {
   return null;
 }
 let tRender = 0, medir = false; const SOL_VE = { v: 0, meta: 1, n: 0 };
+const CIMA = GENERADO ? META.max + 80 : 2850;
 function cuadro(ahora) {
   requestAnimationFrame(cuadro);
   // costo real: del inicio del cuadro dibujado al siguiente rAF (incluye la espera de la GPU)
@@ -2933,7 +2983,7 @@ function cuadro(ahora) {
   fpsProm = lerp(fpsProm, 1 / Math.max(dt, .001), .05);
   if (jugando && !panelAbierto() && !modoFoto) {
     E.hora = (E.hora + dt / 60) % 24; // 1 día = 24 minutos reales
-    if (E.modo === 'pie') { pasoJugador(dt); posarAvion(dt); } else pasoAvion(dt);
+    if (E.modo === 'pie') { pasoJugador(dt); posarAvion(dt); } else pasoAvion(dt); pasoBorde(dt);
     npcs(dt); motosLOD(); pasoTigre(dt); pasoAveria(dt); pasoAudio(); ECO.paso(dt); TY.paso(dt); caravanas(dt); trafico(dt); silvestres(dt);
     pasoFisica(dt);
     tAcum += dt; if (tAcum > .25) { tAcum = 0; actualizarHUD(); dibujarMapa($('#minimapa'), true); cielos(); }
@@ -2962,7 +3012,7 @@ function cuadro(ahora) {
     PECES.update(E.modo === 'pie' ? J.pos : camara.position, E.modo === 'pie' ? J.vel : tmp.set(0, 0, 0), dt, E.modo === 'pie' && AGUA.aguaEn(J.pos.x, J.pos.z).profundidad > -2 && camara.position.distanceTo(J.pos) < 30); }
   sol.position.copy(cp).addScaledVector(luzDir, 400); sol.target.position.copy(cp); sol.target.updateMatrixWorld();
   { const sp = tmp.copy(camara.position).addScaledVector(solDir, 1000).project(camara), fr = camara.getWorldDirection(new THREE.Vector3()).dot(solDir);
-    POST.grado.uniforms.uSol.value.set(sp.x * .5 + .5, sp.y * .5 + .5); if ((SOL_VE.n = (SOL_VE.n + 1) % 5) === 0) { SOL_VE.meta = 1 - CLIMA.ahora.nub * .92; for (let d = 25; d < 9000 && SOL_VE.meta; d *= 1.22) { const y = cp.y + solDir.y * d; if (y > 2850) break; if (y < altura(cp.x + solDir.x * d, cp.z + solDir.z * d)) SOL_VE.meta = 0; } }
+    POST.grado.uniforms.uSol.value.set(sp.x * .5 + .5, sp.y * .5 + .5); if ((SOL_VE.n = (SOL_VE.n + 1) % 5) === 0) { SOL_VE.meta = 1 - CLIMA.ahora.nub * .92; for (let d = 25; d < 9000 && SOL_VE.meta; d *= 1.22) { const y = cp.y + solDir.y * d; if (y > CIMA) break; if (y < altura(cp.x + solDir.x * d, cp.z + solDir.z * d)) SOL_VE.meta = 0; } }
     SOL_VE.v += (SOL_VE.meta - SOL_VE.v) * Math.min(1, dt * 7); POST.grado.uniforms.uSolI.value = fr > 0 ? clamp(solDir.y * 6, 0, 1) * clamp(fr * 2, 0, 1) * SOL_VE.v : 0; POST.grado.uniforms.uAsp.value = camara.aspect; }
   if (HUMO) { HUMO.U.uT.value = tiempo; HUMO.U.uLuz.value.copy(hemi.color).lerp(sol.color, .5).multiplyScalar(clamp(solDir.y * 2 + .35, .25, 1)); HUMO.malla.visible = camara.position.distanceTo(PUEBLO) < 3500; }
   blobs.update(); if (!window.__sinDinamica) resolucionDinamica(dt);
@@ -2996,14 +3046,63 @@ REFLEJO.preparar(Q.graf.espejo); usarTinta(leerTinta());
 let tAcum2 = 0;
 
 /* ───────────── inicio ───────────── */
-cielos(); avionEnPista(); pintarEncargos(); actualizarHUD();
+cielos(); avionEnPista(E.pista); pintarEncargos(); actualizarHUD();
 if (E.mundo !== 4) { E.mundo = 4; E.pos = null; } // mundo nuevo (finca junto a la pista): se empieza otra vez en la finca
-if (E.modo === 'pie' && E.pos) { J.pos.fromArray(E.pos); jugador.visible = true; }
-else ponerEnFinca();
+let cruzando = false, LLEGADA = null; // LLEGADA: lo que traías al cruzar a este territorio; se usa al empezar a jugar
+if (E.cruce) llegar(E.cruce);
+else if (E.modo === 'pie' && E.pos) { J.pos.fromArray(E.pos); jugador.visible = true; }
+else if (!ponerEnHacienda(E.pista)) ponerEnFinca();
 function ponerEnFinca() { // empiezas a pie en tu finca, donde el camino de piedra llega a la pista; la casona al frente y la avioneta en la cabecera
   E.modo = 'pie'; const [x, z] = enFinca(0, -FINCA_V + 9); J.pos.set(x, altura(x, z), z); J.vel.set(0, 0, 0); jugador.visible = true; camAng.yaw = Math.atan2(Math.sin(PISTA.ang), -Math.cos(PISTA.ang)); J.yaw = camAng.yaw + Math.PI; }
+/* aparecer en cualquier finca igual a la tuya, con la avioneta lista en su pista */
+function ponerEnHacienda(id) { // te deja detrás de la avioneta, mirando la pista por donde se despega; la casona queda cerca
+  const p = pistaDe(id); if (!p) return false; E.pista = id; A.rota = 0; avionEnPista(id); E.modo = 'pie';
+  const ad = new THREE.Vector3(0, 0, 1).applyQuaternion(avion.quaternion).setY(0).normalize(), x = avion.position.x - ad.x * 6.5 + ad.z * 4, z = avion.position.z - ad.z * 6.5 - ad.x * 4;
+  J.pos.set(x, altura(x, z), z); J.vel.set(0, 0, 0); J.agua = 'tierra'; J.primera = false; CASA_ACTUAL = null; jugador.visible = true; camAng.yaw = Math.atan2(-ad.x, -ad.z) + .12; camAng.pitch = .22; J.yaw = camAng.yaw + Math.PI; return true;
+}
+function aparecerEn(id) { // id de hacienda, o null para tu finca. Devuelve '' o el motivo por el que no se puede
+  if (jugando) { if (E.modo === 'avion') { if (!A.enSuelo || A.vel > 3) return 'Primero aterriza y frena la avioneta.'; bajar(); } const no = soltarVehiculo(); if (no) return no; if (J.agua === 'nado' || J.agua === 'buceo') return 'Sal del agua primero.'; }
+  if (id === null) { E.pista = null; A.rota = 0; avionEnPista(); ponerEnFinca(); J.agua = 'tierra'; CASA_ACTUAL = null; } else if (!ponerEnHacienda(id)) return 'Esa finca no tiene pista.';
+  camara.position.set(J.pos.x + Math.sin(camAng.yaw) * 6, J.pos.y + 3, J.pos.z + Math.cos(camAng.yaw) * 6); H3D?.cerca(J.pos, J.pos); actualizarHUD(); if (jugando) guardarAhora(); return '';
+}
+function pintarFincas(msg = '') {
+  $('#fi-msg').textContent = msg; const ul = $('#fi-lista'); ul.textContent = ''; const mia = new Set(TY.mias());
+  const fila = (id, nombre, nota, tuya) => { const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('button'), n = document.createElement('small'); if (tuya) li.className = 'tuya'; s.textContent = nombre; n.textContent = nota; s.append(n); b.type = 'button'; b.textContent = 'Aparecer aquí'; b.dataset.finca = id || ''; li.append(s, b); ul.append(li); };
+  fila(null, 'Finca Limphoria', `Tu casa · ${Math.round(FINCA.y).toLocaleString('es-PE')} m`, true);
+  for (const h of HACIENDAS.filter(h => pistaDe(h.id)).sort((a, b) => mia.has(b.id) - mia.has(a.id) || a.nombre.localeCompare(b.nombre))) fila(h.id, h.nombre, `Hacienda ${TY.TIPOS[h.tipo].n} · ${Math.round(h.y).toLocaleString('es-PE')} m${mia.has(h.id) ? ' · tuya' : ''}`, mia.has(h.id));
+}
+$('#fincas').addEventListener('click', e => { const b = e.target.closest('[data-finca]'); if (!b) return; const id = b.dataset.finca || null, no = aparecerEn(id); if (no) return pintarFincas(no); cerrarPaneles();
+  const nombre = id ? 'Hacienda ' + TY.get(id).nombre : 'Finca Limphoria'; if (!jugando) empezar(); setTimeout(() => toast('Apareciste en', nombre), 700); });
+for (const b of ['#aj-fincas', '#mapa-fincas', '#modo-finca']) $(b).addEventListener('click', () => { cerrarPaneles(); abrir('#fincas', pintarFincas); });
+
+/* pasar al territorio vecino (solo en mundos generados): se guarda, se recarga la página y apareces del otro lado del borde */
+let avisoBorde = 0;
+const vecinoDe = (x, z) => [Math.abs(x) >= Math.abs(z) ? RX + Math.sign(x) : RX, Math.abs(x) >= Math.abs(z) ? RZ : RZ + Math.sign(z)];
+function pasoBorde(dt) { // cuánto falta para el borde y si vas hacia él
+  const vuela = E.modo === 'avion', p = vuela ? avion.position : J.pos, falta = MITAD - Math.max(Math.abs(p.x), Math.abs(p.z)); if (falta > 900 || cruzando) return;
+  const ejeX = Math.abs(p.x) >= Math.abs(p.z), v = vuela ? tmp.copy(fwd).multiplyScalar(A.vel) : J.vel, haciaFuera = (ejeX ? v.x * Math.sign(p.x) : v.z * Math.sign(p.z)); avisoBorde -= dt;
+  if (haciaFuera < .5) return; const seg = (falta - 80) / haciaFuera;
+  if (!GENERADO || MP?.enSala) { if (seg < 6 && avisoBorde < 0) { avisoBorde = 4; aviso(GENERADO ? 'En una sala se quedan en este territorio: da la vuelta' : 'Fin del territorio: da la vuelta', 1800); } return; }
+  const d = vecinoDe(p.x, p.z); if (falta < 82) return cruzar(d);
+  if (seg < 14 && avisoBorde < 0) { avisoBorde = 6; aviso(`Más adelante: ${nombreTerritorio(MUNDO.semilla, MUNDO.paisaje, ...d)}. Sigue derecho para entrar`, 3200); }
+}
+function cruzar(d) {
+  cruzando = true; const vuela = E.modo === 'avion', p = vuela ? avion.position : J.pos, L = MITAD - 150, ejeX = d[0] !== RX, eu = new THREE.Euler().setFromQuaternion(avion.quaternion, 'YXZ');
+  const x = ejeX ? -Math.sign(p.x) * L : clamp(p.x, -L, L), z = ejeX ? clamp(p.z, -L, L) : -Math.sign(p.z) * L, r1 = q => Math.round(q * 100) / 100;
+  const entrada = { modo: vuela ? 'avion' : J.moto ? 'moto' : J.carro ? 'raptor' : 'pie', x: r1(x), y: r1(p.y), z: r1(z), yaw: r1(vuela ? eu.y : J.yaw), vel: vuela ? r1(A.vel) : 0, acel: vuela ? r1(A.acel) : 0, moto: J.moto ? Math.max(0, MIAS().indexOf(J.moto)) : 0, socio: !!TIGRE.llevado };
+  if (!cruzarTerritorio(E, d, entrada)) { cruzando = false; avisoBorde = 8; return aviso('No hay espacio para guardar el territorio nuevo: da la vuelta', 3000); }
+  jugando = false; $('#fundido').classList.add('ver'); setTimeout(() => location.reload(), 350);
+}
+function llegar(c) { // del otro lado del borde, como venías
+  delete E.cruce; if (!c || ![c.x, c.y, c.z, c.yaw].every(Number.isFinite)) return ponerEnFinca(); const suelo = altura(c.x, c.z);
+  J.pos.set(c.x, suelo, c.z); J.vel.set(0, 0, 0); J.yaw = c.yaw; camAng.yaw = c.yaw + Math.PI; E.modo = 'pie'; jugador.visible = true;
+  if (c.modo === 'avion') { E.modo = 'avion'; avion.position.set(c.x, Math.max(c.y, suelo + 90), c.z); avion.quaternion.setFromEuler(new THREE.Euler(0, c.yaw, 0)); A.vel = clamp(c.vel || 40, 34, 70); A.acel = clamp(c.acel || .7, .5, 1); A.enSuelo = false; A.caida = 0; }
+  LLEGADA = c;
+}
+function terminarLlegada() { const c = LLEGADA; LLEGADA = null; if (!c) return; if (c.socio && !TIGRE.llevado) { TIGRE.g.position.copy(J.pos); llevarTigre(); }
+  if (c.modo === 'moto') sacarVehiculo(c.moto); else if (c.modo === 'raptor') sacarVehiculo('raptor'); setTimeout(() => toast('Llegaste a', TERRITORIO), 900); }
 // guardar ya: cada 30 s, al minimizar o cerrar la app y antes de actualizar
-function guardarAhora() { if (!jugando) return; tGuardar = 0; E.pos = E.modo === 'pie' ? J.pos.toArray() : null; guardar(); }
+function guardarAhora() { if (!jugando || cruzando) return; tGuardar = 0; E.pos = E.modo === 'pie' ? J.pos.toArray() : null; guardar(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) guardarAhora(); else { const r = TY.ponerAlDia(Date.now()); if (r.res?.length) toast('Mientras no estabas', r.res.map(q => `+${q.kg} kg en ${q.nombre}`).join(' · ')); } });
 addEventListener('pagehide', guardarAhora); addEventListener('limphoria:guardar', guardarAhora);
 requestAnimationFrame(cuadro);
@@ -3206,7 +3305,7 @@ const CAMINANTES = [], CAMIONES = [], VIDRIO_CAM = new THREE.MeshLambertMaterial
       remolque = new THREE.Group(); const cont = cajaT(2.5, 2.7, 11, TX.calamina, [0xc8c8c8, 0x8a4a2a, 0x3a6a8a][i % 3], 2); cont.position.set(0, 2.55, -5.5);
       const banda = caja(2.52, .35, 11.02, color); banda.position.set(0, 1.4, -5.5); remolque.add(cont, banda);
       for (const z of [-8.6, -9.9]) for (const s of [-1, 1]) rueda(remolque, s * 1.15, .5, z);
-      const marca = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.1), new THREE.MeshBasicMaterial({ map: cartel('Transportes Lalaquiz', 768, 136, '#1a1a1a', '#f4e7c8') }));
+      const marca = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.1), new THREE.MeshBasicMaterial({ map: cartel(GENERADO ? 'Transportes La Sierra' : 'Transportes Lalaquiz', 768, 136, '#1a1a1a', '#f4e7c8') }));
       for (const s of [-1, 1]) { const m = marca.clone(); m.rotation.y = s * Math.PI / 2; m.position.set(s * 1.27, 2.7, -5.5); remolque.add(m); }
       remolque.traverse(o => o.castShadow = true); remolque.visible = false; escena.add(remolque); largo = 15;
     }
@@ -3451,15 +3550,15 @@ function pasoFisica(dt) { // los pesos: camioneta 2 500 kg, moto con jinete 190 
 lienzoEl.addEventListener('webglcontextlost', e => { e.preventDefault(); guardarAhora(); aviso('Recuperando gráficos…'); });
 lienzoEl.addEventListener('webglcontextrestored', () => location.reload());
 FISICA.cargar(); // el motor de física se descarga aparte, sin demorar la entrada
-const btn = $('#despegar'); btn.disabled = false; btn.textContent = GUARDADO ? 'Continuar partida' : 'Jugar';
+const btn = $('#despegar'); btn.disabled = false; btn.textContent = LLEGADA ? 'Seguir el viaje' : GUARDADO ? 'Continuar partida' : 'Jugar';
 if (GUARDADO) { // al abrir: "Continuar partida" o "Nueva partida"
-  const info = $('#continuar-info'), lugar = GUARDADO.lugar || lugarActual(); info.textContent = (lugar ? (lugar === 'tu finca' || lugar === 'la pista' || lugar === 'la cumbre' ? 'En ' : 'Cerca de ') + lugar + ' · ' : '') + fmt(E.dinero); info.hidden = false;
+  const info = $('#continuar-info'), lugar = GUARDADO.lugar || lugarActual(); info.textContent = LLEGADA ? 'Entrando a ' + TERRITORIO : (lugar ? (lugar === 'tu finca' || lugar === 'la pista' || lugar === 'la cumbre' ? 'En ' : 'Cerca de ') + lugar + ' · ' : '') + fmt(E.dinero); info.hidden = false;
   $('#nueva-partida').hidden = false;
-  $('#nueva-partida').addEventListener('click', () => dialogo({ etiqueta: 'Nueva partida', titulo: '¿Empezar de cero?', texto: 'Se borrará tu partida guardada: tu plata, tu alforja, los encargos cumplidos y dónde te quedaste. Tu nombre y tus ajustes se mantienen.',
+  $('#nueva-partida').addEventListener('click', () => dialogo({ etiqueta: 'Nueva partida', titulo: '¿Empezar de cero?', texto: 'Se borrará tu partida de este mundo: tu plata, tu alforja, los encargos cumplidos y dónde te quedaste. Tu nombre, tus ajustes y tus otros mundos se mantienen.',
     botones: [{ txt: 'Sí, empezar de nuevo', clase: 'boton-oro', fn: () => { nuevaPartida(); mostrarModo(); } }, { txt: 'Cancelar', clase: 'boton-sec' }] }));
 }
 function nuevaPartida() {
-  borrarPartida(); for (const k of Object.keys(E)) delete E[k]; Object.assign(E, estadoInicial(), { mundo: 4 }); ECO.usar(E); TY.usar(E, {}); H3D?.actualizar();
+  borrarPartida(); for (const k of Object.keys(E)) delete E[k]; Object.assign(E, estadoInicial(), { mundo: 4 }); LLEGADA = null; ECO.usar(E); TY.usar(E, {}); H3D?.actualizar();
   FISICA?.alInicio(); avionEnPista(); ponerEnFinca(); pintarEncargos(); actualizarHUD(); cielos(); $('#continuar-info').hidden = true; $('#nueva-partida').hidden = true;
 }
 /* pantalla «¿Cómo quieres jugar?»: va después de la portada (solo o con amigos) */
@@ -3474,7 +3573,8 @@ function pintarModoRed() { // sin internet (o sin el módulo de red) no se puede
   b.disabled = no; b.querySelector('em').textContent = no ? (navigator.onLine === false ? 'Necesitas conexión a internet' : 'Cargando…') : 'Crea una sala o únete con un código';
 }
 addEventListener('online', pintarModoRed); addEventListener('offline', pintarModoRed);
-btn.addEventListener('click', mostrarModo);
+btn.addEventListener('click', () => LLEGADA ? empezar() : mostrarModo()); // al cruzar a otro territorio se sigue directo
+$('#mapa-lugar').textContent = GENERADO ? `${MUNDO.nombre} · ${TERRITORIO}` : 'Lalaquiz · Huancabamba';
 $('#modo-solo').addEventListener('click', () => empezar());
 $('#modo-amigos').addEventListener('click', () => { const s = $('#modo-sala'); s.hidden = !s.hidden; $('#modo-amigos').setAttribute('aria-expanded', String(!s.hidden)); });
 $('#modo-crear').addEventListener('click', () => MP?.crear());
@@ -3488,9 +3588,9 @@ async function empezar() {
   $('#hud').hidden = false; $('#teclas').hidden = TACTIL; document.body.classList.toggle('pc', !TACTIL);
   if (!TACTIL) { clearTimeout(tTeclas); tTeclas = setTimeout(() => $('#teclas').hidden = true, 12000); } /* la ayuda de teclas se ve al empezar y luego se esconde (H la muestra) */ if (TACTIL) { $('#tactil').hidden = false; // pantalla completa y horizontal sin bloquear el arranque si el teléfono no responde
     Promise.resolve().then(() => document.documentElement.requestFullscreen?.()).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); }
-  if (E.modo === 'avion') subir(); else bajar_sin_mover();
-  jugando = true; ultimo = performance.now();
-  if (!Object.keys(E.encargos).length) setTimeout(() => toast('Bienvenido a Lalaquiz', 'Despega, vuela y aterriza en El Papayo'), 900);
+  if (E.modo === 'avion') { const v = A.vel, ac = A.acel, aire = !A.enSuelo; subir(); if (aire) { A.vel = v; A.acel = ac; } } else bajar_sin_mover();
+  jugando = true; terminarLlegada(); ultimo = performance.now();
+  if (!Object.keys(E.encargos).length) setTimeout(() => toast('Bienvenido a ' + TERRITORIO, 'Despega, vuela y aterriza en ' + NOMBRE_PUEBLO), 900);
   else if (TY_OFF?.res?.length) { setTimeout(() => toast('Mientras no estabas', TY_OFF.res.map(q => `+${q.kg} kg en ${q.nombre}`).join(' · ')), 1500); TY_OFF = null; }
 }
 /* ───────────── multijugador (todo el código de red está en multiplayer.js) ───────────── */
@@ -3504,7 +3604,7 @@ function irA(x, y, z) { // aparecer junto a un amigo
   if (J.moto || J.carro || J.burro) return 'Primero bájate del vehículo';
   const nx = x + 1.5, nz = z + 1.2; J.pos.set(nx, Math.max(y, altura(nx, nz)), nz); J.vel.set(0, 0, 0); return null;
 }
-import('./multiplayer.js').then(m => { MP = m.iniciarMultijugador({ THREE, escena, crearAmigo: color => { const g = crearDuende(DUENDE_MALLAS, { detalle: BAJA ? 0 : 1, baja: BAJA, sombra: !BAJA, color }); return { g, anim: animarDuende(g) }; }, estado: estadoRed, irA, aviso, entrar: () => empezar(), enJuego: () => jugando, guardar: () => { guardarAhora(); return jugando; } }); pintarModoRed(); }).catch(e => console.warn('Multijugador no disponible', e));
+import('./multiplayer.js').then(m => { MP = m.iniciarMultijugador({ THREE, escena, crearAmigo: color => { const g = crearDuende(DUENDE_MALLAS, { detalle: BAJA ? 0 : 1, baja: BAJA, sombra: !BAJA, color }); return { g, anim: animarDuende(g) }; }, estado: estadoRed, irA, aviso, mundo: { codigo: codigoMundo, leer: leerCodigoMundo }, entrar: () => empezar(), enJuego: () => jugando, guardar: () => { guardarAhora(); return jugando; } }); pintarModoRed(); }).catch(e => console.warn('Multijugador no disponible', e));
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
-window.__juego = { get FISICA() { return FISICA; }, pasoFisica, conversar, tratoParejo, arrieroComo, ITEMS, LUGAR_TIENDA, TINTA, usarTinta, REFLEJO, PIELES, TY, get H3D() { return H3D; }, abrirHacienda, pintarHacienda, pintarCatastro, renderer, RIBERAS, llevarTigre, soltarTigre, subirAvion: () => subir(), avion, jugador, montar, ponerSilvestre, SILV_INFO, SILVESTRES, FAUNA, AVES, NPCS, persona, animal, bajar, CAMINANTES, CAMIONES, VIAJEROS, cargarViajero, enVia, cercano, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, NEVADA, NIEVE, get RELIEVE() { return RELIEVE; }, TERRENO, lunaDir, ATMOS, NUBES3D, PBR, get PART() { return PART; }, get MONTE() { return MONTE; }, MOJADO, solDir, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
+window.__juego = { get FISICA() { return FISICA; }, pasoFisica, conversar, tratoParejo, arrieroComo, ITEMS, LUGAR_TIENDA, TINTA, usarTinta, REFLEJO, PIELES, TY, get H3D() { return H3D; }, abrirHacienda, pintarHacienda, pintarCatastro, renderer, RIBERAS, llevarTigre, soltarTigre, subirAvion: () => subir(), avion, jugador, montar, ponerSilvestre, SILV_INFO, SILVESTRES, FAUNA, AVES, NPCS, persona, animal, bajar, CAMINANTES, CAMIONES, VIAJEROS, cargarViajero, enVia, cercano, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, NEVADA, NIEVE, get RELIEVE() { return RELIEVE; }, TERRENO, lunaDir, ATMOS, NUBES3D, PBR, get PART() { return PART; }, get MONTE() { return MONTE; }, MOJADO, solDir, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, GENERADO, MUNDO, TERRITORIO, PISTAS, HACIENDAS, aparecerEn, avionEnPista, cruzar, get LLEGADA() { return LLEGADA; }, empezar, guardarAhora, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
