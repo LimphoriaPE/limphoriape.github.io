@@ -43,7 +43,7 @@ export function crearEconomia({ ITEMS, lugares }) {
   let azar = Math.random;
   // datos fijos de cada pueblo
   const P = lugares.map((l, i) => {
-    let perfil = PERFILES[l.nombre];
+    let perfil = l.perfil || PERFILES[l.nombre]; // en los mundos generados cada lugar trae su perfil según la altura
     if (!perfil) { const a = BIENES[(i * 5 + 3) % BIENES.length], b = BIENES[(i * 7 + 1) % BIENES.length]; perfil = { prod: [a], nec: [b === a ? 'arroz' : b] }; }
     const tam = l.tipo === 'pueblo' ? 2 : l.tipo === 'village' ? 1.3 : 1;
     return { ...l, prod: perfil.prod.filter(id => ITEMS[id]), nec: perfil.nec.filter(id => ITEMS[id]), tam };

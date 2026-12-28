@@ -229,6 +229,16 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.44: muchos mundos, y pista en cada hacienda
+
+- El dueño pidió «tener muchos mundos así como minecraft (usa su mecánica)». En **Mis mundos** (inicio y Ajustes) se crea, se entra, se cambia de nombre y se borra (pide confirmar). Se copia la mecánica, no el aspecto: nombres, dibujos e interfaz son propios.
+- **Mundos nuevos** (`mundo/generador.js`): cada uno sale de una semilla y de un paisaje (sierra cafetalera, cordillera nevada, valle de lagunas, cañones secos o lomas del norte), con sus cerros, ríos, caminos, pueblos y 18 haciendas. La misma semilla da siempre el mismo mundo en cualquier celular. Los pueblos son inventados; los de Lalaquiz solo están en el mundo original.
+- **Sin fin**: un mundo es una rejilla de territorios de 12 km que calzan entre sí. Al pasar el borde (a pie, en moto, camioneta o avioneta) se guarda, se recarga y sales del otro lado como venías. Lo que llevas viaja contigo; haciendas y precios son de cada territorio. El mundo original conserva sus límites.
+- **Guardado** (`core/guardado.js`): la partida de siempre sigue en `limphoria-partida`, con el mismo formato, y se hace una sola vez una copia aparte (`limphoria-respaldo`) que se usa si la original se daña. Cada mundo tiene su propia clave. Tope: 50 mundos.
+- **Pistas** (`mundo/pistas.js`): el dueño pidió «que puedas aparecer en cualquier finca igual a la mía» con pista y avioneta. Las 18 haciendas tienen pista de pasto, y en «Elegir en qué finca aparecer» (inicio, Ajustes y mapa) se sale junto a la avioneta lista. Solo cambia la tierra debajo de cada pista: casas, gente, animales y haciendas quedan donde estaban.
+- **Amigos**: el link de la sala lleva el mundo del anfitrión (`&m=semilla.paisaje.x.z`). Si tu amigo está en otro mundo, el juego ofrece abrirlo. Dentro de una sala no se cruza de territorio.
+- Si cambia la forma de generar, los mundos ya creados cambiarían: subir `GEN` en `generador.js` y conservar la versión anterior para ellos.
+
 ## Versión 4.43.1: desenfoque original en todos los vehículos
 
 - El dueño pidió «Deja el desenfoque tal cual en todo tipo de vehículos»: en avioneta (también rodando por la pista), moto, camioneta y burro vuelve el desenfoque de movimiento completo. A pie sigue mínimo, al 22 % (`A_PIE` en `juego.js`).
