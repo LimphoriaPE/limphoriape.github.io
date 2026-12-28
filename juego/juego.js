@@ -269,24 +269,20 @@ const camara = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .3, 160
 escena.fog = new THREE.FogExp2(0xa9c3d6, .00011);
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix(); });
 
-// desenfoque de movimiento: se apaga en Ajustes; empieza apagado si el equipo pide menos movimiento
-const OPC_DESENFOQUE = () => { try { const v = localStorage.getItem('limphoria-desenfoque'); return v === null ? !matchMedia('(prefers-reduced-motion: reduce)').matches : v === '1'; } catch { return true; } };
 /* filtro cinematográfico: bloom, gradación de color cálida, destello del sol y viñeta */
 let POST = null;
 {
   const comp = new EffectComposer(renderer), render = new RenderPass(escena, camara);
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .35, .6, .82), tono = new PaseTono();
   const fxaa = new ShaderPass(FXAAShader); let smaa = null;
-  const grado = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uSol: { value: new THREE.Vector2(-9, -9) }, uSolI: { value: 0 }, uAsp: { value: 1 }, uNoche: { value: 0 }, uTexel: { value: new THREE.Vector2(1 / innerWidth, 1 / innerHeight) }, uNitidez: { value: .25 }, uRayos: { value: 0 }, uVel: { value: 0 }, uFoco: { value: new THREE.Vector2(.5, .5) } },
+  const grado = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uSol: { value: new THREE.Vector2(-9, -9) }, uSolI: { value: 0 }, uAsp: { value: 1 }, uNoche: { value: 0 }, uTexel: { value: new THREE.Vector2(1 / innerWidth, 1 / innerHeight) }, uNitidez: { value: .25 }, uRayos: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uSol, uTexel, uFoco; uniform float uSolI, uAsp, uNoche, uNitidez, uRayos, uVel; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uSol, uTexel; uniform float uSolI, uAsp, uNoche, uNitidez, uRayos; varying vec2 vUv;
       void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb;
         // nitidez: recupera el detalle que quitan el antialiasing y la resolución dinámica
         vec3 vec = texture2D(tDiffuse, vUv + vec2(uTexel.x, 0.)).rgb + texture2D(tDiffuse, vUv - vec2(uTexel.x, 0.)).rgb + texture2D(tDiffuse, vUv + vec2(0., uTexel.y)).rgb + texture2D(tDiffuse, vUv - vec2(0., uTexel.y)).rgb;
         c = max(c + (c * 4. - vec) * uNitidez * .25, 0.);
-        // desenfoque de movimiento liviano (Baja): barrido desde el punto hacia donde avanzas, solo hacia los bordes
-        if (uVel > .01) { vec2 dm = vUv - uFoco; float k = smoothstep(.16, .75, length(dm * vec2(uAsp * .7, 1.))) * uVel; if (k > .02) { float jv = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); vec3 s = c; for (int i = 1; i <= 4; i++) s += texture2D(tDiffuse, vUv - dm * k * .011 * (float(i) - jv)).rgb; c = s / 5.; } }
-        // rayos de sol (Ultra): desenfoque radial de las zonas brillantes hacia el sol
+        // rayos de sol (Ultra): las zonas brillantes se estiran hacia el sol
         if (uRayos > .5 && uSolI > .01) { vec2 dv = (uSol - vUv) / 24.; vec2 q = vUv; float acc = 0., w = 1.; for (int i = 0; i < 24; i++) { q += dv; vec3 m = texture2D(tDiffuse, q).rgb; acc += smoothstep(.72, .95, dot(m, vec3(.33))) * w; w *= .94; } c += vec3(1., .86, .62) * acc * .035 * uSolI; }
         float l = dot(c, vec3(.2126,.7152,.0722));
         c = mix(c, c * vec3(.9, .97, 1.08), (1. - l) * .18);          // sombras apenas frías (el color y el contraste ya los pone el mapeo tonal)
@@ -300,13 +296,13 @@ let POST = null;
   let ao = null, aoCargando = false;
   const mov = new PaseMovimiento(camara, null); const conAO = q => q.post.ao === true || (q.post.ao === 'pc' && !TACTIL);
   mov.profundidad = () => conAO(TABLA[NIVEL]) && ao ? ao.beautyRenderTarget.depthTexture : null;
-  const conProfundidad = si => { for (const rt of [comp.renderTarget1, comp.renderTarget2]) if (!!rt.depthTexture !== si) { rt.dispose(); rt.depthTexture = si ? new THREE.DepthTexture(rt.width, rt.height) : null; } }; // solo si el nivel usa nubes volumétricas o desenfoque
+  const conProfundidad = si => { for (const rt of [comp.renderTarget1, comp.renderTarget2]) if (!!rt.depthTexture !== si) { rt.dispose(); rt.depthTexture = si ? new THREE.DepthTexture(rt.width, rt.height) : null; } }; // solo si el nivel usa nubes volumétricas
   // orden: escena (con AO en Alta/Ultra) → bloom → tono → antialiasing → gradación y nitidez
   function armar(q) {
     while (comp.passes.length) comp.removePass(comp.passes[0]);
-    const usa = !!q.graf.nubes || q.graf.desenfoque > 0; conProfundidad(usa);
+    const usa = !!q.graf.nubes; conProfundidad(usa);
     comp.addPass(conAO(q) && ao ? ao : render);
-    if (usa) { mov.muestras = OPC_DESENFOQUE() ? q.graf.desenfoque : 0; comp.addPass(mov); } // nubes volumétricas y desenfoque de movimiento
+    if (usa) comp.addPass(mov); // nubes volumétricas
     if (q.post.bloom) comp.addPass(bloom);
     tono.cada = NIVEL === 'baja' ? 4 : 3; comp.addPass(tono); // de luz real a colores de pantalla
     if (q.post.aa === 'smaa') { if (!smaa) smaa = new SMAAPass(innerWidth * ratio, innerHeight * ratio); comp.addPass(smaa); } else comp.addPass(fxaa);
@@ -1447,7 +1443,10 @@ let PISCINA = null; const MOTOS_FINCA = [];
     for (let i = 0; i <= nU; i++) { const u = -PISTA.largo / 2 + i * PISTA.largo / nU; for (let j = 0; j <= 4; j++) { const v = -W2 + j * W2 / 2, x = PISTA.x + Math.cos(a) * u - Math.sin(a) * v, z = PISTA.z + Math.sin(a) * u + Math.cos(a) * v; pos.push(x, altura(x, z) + .05, z); uv.push(j / 4, u / 24); } }
     for (let i = 0; i < nU; i++) for (let j = 0; j < 4; j++) { const k = i * 5 + j; idx.push(k, k + 1, k + 5, k + 1, k + 6, k + 5); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: texPista, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide })); m.receiveShadow = true; escena.add(m);
+    const matP = new THREE.MeshLambertMaterial({ map: texPista, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide });
+    // de cerca el dibujo de la pista se veía borroso: se le suma el grano de la foto del pasto (una repetición cada 2,2 m)
+    matP.onBeforeCompile = s => { s.uniforms.uPastoP = TERRENO_U.uPasto; s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform sampler2D uPastoP;\nvoid main() {').replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb *= clamp(dot(texture2D(uPastoP, vMapUv * vec2(6., 11.)).rgb, vec3(.2126, .7152, .0722)) / 0.242, .35, 1.9);'); };
+    const m = new THREE.Mesh(geo, matP); m.receiveShadow = true; escena.add(m);
     const llanta = new THREE.InstancedMesh(new THREE.TorusGeometry(.38, .14, 6, 12).rotateX(Math.PI / 2), mat(0xf2f2ee), 64), m4 = new THREE.Matrix4(); let n = 0;
     for (let u = -PISTA.largo / 2; u <= PISTA.largo / 2 && n < 62; u += 20) for (const s of [-1, 1]) { const v = s * (W2 + .5), x = PISTA.x + Math.cos(a) * u - Math.sin(a) * v, z = PISTA.z + Math.sin(a) * u + Math.cos(a) * v; m4.makeTranslation(x, altura(x, z) + .12, z); llanta.setMatrixAt(n++, m4); }
     llanta.count = n; escena.add(llanta); marcarMascara(PISTA.x, PISTA.z, PISTA.largo + 4, PISTA.ancho - 1, rotL, 2.5); // pasto cortado: sin matas sobre la pista
@@ -2567,7 +2566,6 @@ function pintarAjustes() {
   $('#aj-fps').addEventListener('change', e => { $('#fps').hidden = !e.target.checked; try { localStorage.setItem('limphoria-fps', e.target.checked ? '1' : '0'); } catch {} });
   $('#aj-nieve').value = NEVADA.modo; $('#aj-nieve').addEventListener('change', e => { NEVADA.usar(e.target.value); if (jugando) aviso({ todo: 'Empieza a nevar', cumbres: 'La nieve queda solo en las cumbres', no: 'La nieve se derrite' }[NEVADA.modo], 2200); });
   $('#aj-tinta').value = String(leerTinta()); $('#aj-tinta').addEventListener('change', e => { try { localStorage.setItem('limphoria-tinta', e.target.value); } catch {} usarTinta(+e.target.value); });
-  $('#aj-desenfoque').checked = OPC_DESENFOQUE(); $('#aj-desenfoque').addEventListener('change', e => { try { localStorage.setItem('limphoria-desenfoque', e.target.checked ? '1' : '0'); } catch {} OPC_DESENFOQUE_ON = e.target.checked; POST.armar(Q); });
   { // manejo de la avioneta
     const v = $('#aj-vuelo'), m = $('#aj-mando'), iv = $('#aj-invertir'), cal = $('#aj-calibrar');
     v.value = OPC.vuelo; m.value = OPC.mando; iv.checked = OPC.invertir; cal.hidden = OPC.mando !== 'inclinar';
@@ -2881,7 +2879,6 @@ function sonarAnimal(tipo, p) {
   if (pan) { const der = new THREE.Vector3(1, 0, 0).applyQuaternion(camara.quaternion), dir = new THREE.Vector3().subVectors(p, camara.position).normalize(); pan.pan.value = clamp(dir.dot(der), -1, 1) * .8; src.connect(gn).connect(pan).connect(AU.maestro); } else src.connect(gn).connect(AU.maestro);
   src.start();
 }
-const antCam = new THREE.Vector3(), velCam = new THREE.Vector3(); let OPC_DESENFOQUE_ON = OPC_DESENFOQUE();
 /* de dónde salen las partículas: llantas, hélice, agua, humo y puntas de las alas */
 let PART = null, MONTE = null, RELIEVE = null; const RESTO = {}, pE = [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3()), vE = new THREE.Vector3();
 const soltar = (clave, porSeg, dt, op) => { const k = (RESTO[clave] || 0) + porSeg * dt * (BAJA ? .45 : 1), n = Math.floor(k); RESTO[clave] = k - n; if (n > 0) PART.emitir({ ...op, n, pos: op.pos.clone(), vel: op.vel?.clone() }); };
@@ -2902,15 +2899,6 @@ function emitirParticulas(dt) {
   else if (J.moto) { if (J.moto.suelo) rueda('m', J.moto.g, 0, .08, -.75, J.moto.v * 1.3, J.moto.yaw, .16); }
   else if (!J.burro) { const v = Math.hypot(J.vel.x, J.vel.z); if (J.agua === 'nado' && v > .8) { const a = AGUA.aguaEn(J.pos.x, J.pos.z); soltar('nado', v * 9, dt, { tipo: TIPO.agua, pos: pE[2].set(J.pos.x, a.superficieY, J.pos.z), radio: .4, dispersa: .7, tam: .09, sube: 1.3 }); }
     else if (v > 4.6 && J.suelo && J.agua === 'tierra' && !mojado) soltar('pies', enCamino(J.pos.x, J.pos.z) > .2 ? 9 : 4, dt, { tipo: TIPO.polvo, pos: pE[2].set(J.pos.x, J.pos.y + .06, J.pos.z), radio: .15, dispersa: .4, tam: .22, sube: .3 }); }
-}
-// lo que se mueve junto con la cámara, con su caja aproximada en metros
-function vehiculoActual() {
-  if (E.modo === 'avion') return { g: avion, caja: [6.4, 2.6, 5.6], centro: [0, 1.6, 0] };
-  if (J.carro) return { g: J.carro.g, caja: [1.6, 1.7, 3.7], centro: [0, 1.35, 0] };
-  if (J.moto) return { g: J.moto.g, caja: [1, 1.6, 1.7], centro: [0, 1.1, 0] };
-  if (J.burro) return { g: J.burro.g, caja: [1.4, 1.7, 1.1], centro: [0, 1.2, 0] };
-  if (E.modo === 'pie' && jugador.visible) return { g: jugador, caja: [.9, 1.3, .9], centro: [0, 1.05, 0] };
-  return null;
 }
 let tRender = 0, medir = false; const SOL_VE = { v: 0, meta: 1, n: 0 };
 function cuadro(ahora) {
@@ -2964,11 +2952,7 @@ function cuadro(ahora) {
     for (const n of NPCS) { const d = n.o.position.distanceTo(cp2), full = d < 60; n.o.visible = d < 150; if (n.o.userData.full !== full) { n.o.userData.full = full; for (const c of n.o.children) if (c !== n.etiqueta) c.visible = c === n.o.userData.simple ? !full : full; } } for (const a of FAUNA) a.g.visible = a.g.position.distanceTo(cp2) < (a.alto < .6 ? 45 : a.alto < 1 ? 110 : 180); for (const b of AVES) b.g.visible = b.g.position.distanceTo(cp2) < 1800; nivelar(cp2, BAJA ? 13 : NIVEL === 'media' ? 24 : 40); TINTA.repasar(cp2); $('#fps').textContent = Math.round(fpsProm) + ' FPS · ' + Math.round(CAL.escala * 100) + '%'; if (!$('#ajustes').hidden) pintarAjustes(); }
   if (PART) { if (jugando && !panelAbierto()) emitirParticulas(dt); const h = cp.y - altura(cp.x, cp.z); PART.ver(h < 40 && !AGUA_EST.bajo && !CASA_ACTUAL);
     PART.paso(panelAbierto() ? 0 : dt, tiempo, cp, renderer.domElement.height, camara.fov, clamp((BIOMA.bosque(cp.x, cp.z) - .1) * 2.5, .15, 1)); }
-  { // desenfoque de movimiento: quién va contigo (se ve nítido) y, en Baja, qué tan rápido avanzas
-    const m = POST.mov, v = vehiculoActual(); m.dt = POST.tono.dt = dt; m.tiempo = tiempo; m.densidad = escena.fog.density; m.objeto = v; 
-    const vel = velCam.subVectors(cp, antCam).divideScalar(Math.max(dt, 1e-3)); antCam.copy(cp); const r = vel.length(), g = POST.grado.uniforms;
-    if (Q.graf.desenfoque || r > 400 || !OPC_DESENFOQUE_ON) g.uVel.value = 0; else { g.uVel.value = lerp(g.uVel.value, clamp((r - 7) / 45, 0, 1), .15); if (r > 1) { const f = tmp.copy(cp).addScaledVector(vel, 100 / r).project(camara); if (f.z < 1) g.uFoco.value.set(clamp(f.x * .5 + .5, 0, 1), clamp(f.y * .5 + .5, 0, 1)); else g.uVel.value = 0; } }
-  }
+  { const m = POST.mov; POST.tono.dt = dt; m.tiempo = tiempo; m.densidad = escena.fog.density; }
   { const L = BORDE; L.uBoSol.value.copy(luzDir); L.uBoCol.value.copy(sol.color).multiplyScalar(sol.intensity * .34); L.uBoCielo.value.copy(hemi.color).multiplyScalar(hemi.intensity * .6); L.uBoF.value = AGUA_EST.bajo ? .3 : 1; }
   TINTA.paso(camara, renderer.domElement.height);
   if (REFLEJO && !CASA_ACTUAL) REFLEJO.paso(camara, dt, renderer.domElement.width, renderer.domElement.height, [AGUA.malla, window.AGUA_PISCINA, TINTA.material, jugador.userData.chispas, blobs.malla.visible ? blobs.malla : null, ...(VEG?.pastos || [])], NUBES3D.activa ? CAPAS_NUBE.map(c => c.malla) : []);
