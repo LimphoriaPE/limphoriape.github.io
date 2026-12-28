@@ -1,0 +1,234 @@
+/* Interfaz de Vuelo de Origen (4.40): café oscuro, crema y dorado, líneas finas y esquinas redondas.
+   Se carga después de juego.css: allí está la distribución; aquí, colores, formas y letra de todo lo que se ve encima del mundo.
+   Sin desenfoque de fondo (backdrop-filter): sobre el 3D cuesta mucho en celulares. */
+:root{
+  --negro:#0f0b09;--hueso:#f7f0e5;--gris:#b9ab9a;--oro:#e2b968;--linea:rgba(255,232,196,.14);
+  --cafe:#1b1410;--cafe-alto:#2a1f18;--cafe-hud:rgba(24,17,13,.72);--fila:rgba(255,236,208,.055);
+  --oro-alto:#f3d492;--oro-bajo:#c18f42;--tinta:#241707;--verde:#8fc98a;--rojo:#e58a72;
+  --aro:linear-gradient(180deg,var(--oro-alto),var(--oro-bajo));
+  --sombra-texto:0 1px 2px rgba(0,0,0,.75),0 0 10px rgba(0,0,0,.55);
+}
+html,body{font:400 15px/1.45 Jost,system-ui,sans-serif}
+.chip,.encargos,.vuelo,.moto-hud,.panel,.teclas span{-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* ── botones: el principal, dorado; los demás, de línea fina ── */
+.boton-oro{min-height:50px;padding:0 30px;border:0;border-radius:999px;background:var(--aro);color:var(--tinta);font:600 15px Jost,sans-serif;letter-spacing:.02em;text-transform:none;box-shadow:0 8px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .12s,filter .2s}
+.boton-oro:hover{background:var(--aro);color:var(--tinta);filter:brightness(1.07)}
+.boton-sec,.inicio-botones .boton-sec{min-height:46px;padding:0 22px;border:1px solid rgba(255,232,196,.28);border-radius:999px;background:rgba(255,236,208,.06);color:var(--hueso);font:500 14px Jost,sans-serif;letter-spacing:.01em;text-transform:none;transition:transform .12s,border-color .2s,background .2s}
+.boton-sec:hover{border-color:var(--oro);color:var(--hueso);background:rgba(226,185,104,.12)}
+.boton-oro:active,.boton-sec:active{transform:scale(.97)}
+.boton-oro:disabled,.boton-sec:disabled{opacity:.5}
+.lista button,.h-acciones button,.m-precio button,.garaje-lista button{min-height:40px;padding:0 16px;border:1px solid rgba(226,185,104,.5);border-radius:999px;background:rgba(226,185,104,.1);color:var(--oro-alto);font:500 14px Jost,sans-serif;letter-spacing:0;text-transform:none;transition:background .15s,color .15s}
+.lista button:hover,.h-acciones button:hover,.m-precio button:hover,.garaje-lista button:hover{background:rgba(226,185,104,.22);border-color:var(--oro)}
+.lista button:active,.h-acciones button:active,.m-precio button:active,.garaje-lista button:active{background:var(--oro);color:var(--tinta)}
+.lista button.reg{border-color:var(--linea);background:none;color:var(--gris)}
+.lista button:disabled,.h-acciones button:disabled,.m-precio button:disabled,.garaje-lista button:disabled{border-color:var(--linea);background:none;color:var(--gris);opacity:.55;cursor:default}
+.t-cols .lista button{padding:0 13px}.t-cols .lista li{gap:8px}
+.m-precio button{min-width:44px;padding:0 10px}
+.h-acciones .boton-oro{border:0;background:var(--aro);color:var(--tinta);font-weight:600}
+.cerrar{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0 0 2px;border:1px solid var(--linea);border-radius:50%;background:rgba(255,236,208,.06);color:var(--hueso);font:300 26px/1 Jost,sans-serif;touch-action:manipulation;transition:background .2s,border-color .2s}
+.cerrar:hover{border-color:var(--oro);background:rgba(226,185,104,.14)}
+button:focus-visible,select:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:2px solid var(--oro);outline-offset:2px}
+
+/* ── ventanas ── */
+.panel,.dialogo-caja,body .mp-caja{border:1px solid var(--linea);border-radius:22px;background:linear-gradient(180deg,var(--cafe-alto),var(--cafe) 140px);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.panel{scrollbar-width:thin;scrollbar-color:rgba(226,185,104,.35) transparent}
+/* el título y la × se quedan a la vista aunque bajes por la ventana */
+.panel:not(.panel-hacienda):not(#inventario){padding-top:0}
+.panel:not(.panel-hacienda):not(#inventario)>header{position:sticky;top:0;z-index:3;margin:0 -24px;padding:18px 24px 12px;background:linear-gradient(180deg,var(--cafe-alto) 82%,transparent)}
+.panel header{align-items:center}
+.panel h2,.dialogo-caja h2,body .mp-caja h2{font:500 25px/1.15 Jost,sans-serif;letter-spacing:-.01em;color:var(--hueso)}
+.panel header small,.dialogo-caja small,body .mp-caja small{display:block;margin-bottom:2px;font:500 12px/1.3 Jost,sans-serif;letter-spacing:.02em;text-transform:none;color:var(--oro)}
+.panel h3{margin:20px 0 8px;font:500 14px/1.3 Jost,sans-serif;letter-spacing:0;text-transform:none;color:var(--gris)}
+.t-dialogo{margin-top:4px;color:var(--oro-alto)}
+.t-msg,.garaje-msg{font-size:14px;color:var(--oro-alto)}
+.panel footer{color:var(--gris)}
+.dialogo-caja p,body .mp-caja p{font:400 15px/1.5 Jost,sans-serif;color:#d9cdbd}
+.dialogo{background:rgba(10,6,4,.66)}
+/* filas */
+.lista li,.m-lista li,.garaje-lista li,.rejilla li{border-radius:14px;background:var(--fila)}
+.t-cols{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.lista li{padding:9px 9px 9px 14px;min-height:54px}.lista li small{color:var(--gris);letter-spacing:0;text-transform:none}
+.lista li em,.m-precio em{color:var(--oro-alto);font-weight:500}
+.m-lista li{padding:9px 9px 9px 16px}
+.m-lista li.prod{box-shadow:inset 3px 0 0 var(--verde)}.m-lista li.nec{box-shadow:inset 3px 0 0 var(--oro)}
+.m-cab{font:500 12px Jost,sans-serif;letter-spacing:0;text-transform:none}
+.m-bien small{color:var(--gris)}.m-precio small{letter-spacing:0;text-transform:none;font-size:11px}
+.m-resumen .sube{color:var(--verde)}.m-resumen .baja{color:var(--rojo)}
+.rejilla{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.rejilla li{padding:14px 8px;border:1px solid transparent}.rejilla li i{font-size:32px;line-height:1.15}
+.garaje-lista .moto-color{width:6px;border-radius:3px}
+.garaje-lista b{font-weight:500}
+/* barras de avance */
+.barra,.m-carga i,.mapa-eco li i,.aire,.aliento{height:6px;border-radius:3px;background:rgba(255,236,208,.18);overflow:hidden}
+.aire{overflow:visible}
+.barra i,.m-carga i b,.mapa-eco li i b,.aliento i{border-radius:3px;background:linear-gradient(90deg,var(--oro-bajo),var(--oro-alto))}
+.mapa-eco li i{height:4px}
+.panel-mapa canvas{border-radius:16px;border:1px solid var(--linea)}
+
+/* ── pestañas (hacienda y catastro) ── */
+.pestanas{display:flex;gap:4px;margin:12px 0 0;padding:4px;border-radius:999px;background:rgba(0,0,0,.26);overflow-x:auto;scrollbar-width:none}
+.pestanas button{flex:1 0 auto;min-height:40px;min-width:44px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--gris);font:500 14px Jost,sans-serif;white-space:nowrap;transition:background .2s,color .2s}
+.pestanas button[aria-selected="true"]{background:rgba(226,185,104,.2);color:var(--oro-alto)}
+.pestanas button[hidden]{display:none}
+.panel header .pestanas{margin:0 0 0 auto}
+
+/* ── hacienda y catastro ── */
+.panel-hacienda{width:min(680px,calc(100vw - 24px));display:flex;flex-direction:column;overflow:hidden}
+.h-cuerpo{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-top:12px;scrollbar-width:thin;scrollbar-color:rgba(226,185,104,.35) transparent}
+.h-cuerpo .lista li{display:flex;justify-content:space-between;gap:12px}.h-cuerpo .lista li b{text-align:right;font-weight:500}.h-cuerpo .lista li>span:first-child{flex:1 0 auto;min-width:4.6em;max-width:55%}
+.h-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.h-acciones button,.cat-lista button{min-height:44px;padding:0 18px}
+.h-nota{margin:10px 0 0;color:var(--gris);font-size:13px;line-height:1.4}
+.cat-cuenta{margin:10px 0 8px;color:var(--gris);font-size:13px}
+.cat-lista li{display:flex;align-items:center;gap:12px}.cat-lista li span{flex:1}.cat-lista li span small{display:block;font-size:12px}
+.cat-lista li.tuya{box-shadow:inset 3px 0 0 var(--oro)}.cat-lista li.tuya em:nth-last-of-type(1){color:var(--oro-alto)}
+@media (max-width:600px){.cat-rinde{display:none}}
+
+/* ── ajustes ── */
+.panel-ajustes{max-width:500px}
+.aj-fila{margin:0;padding:11px 0;min-height:58px;border-top:1px solid var(--linea)}
+.panel-ajustes header+.aj-fila{border-top:0}
+.aj-fila>span b{color:var(--oro-alto);font-weight:500}
+.aj-fila select,.aj-texto{flex:1;max-width:240px;min-height:44px;padding:0 14px;border:1px solid var(--linea);border-radius:12px;background-color:rgba(0,0,0,.28);color:var(--hueso);font:400 15px Jost,sans-serif;transition:border-color .2s}
+.aj-fila select{-webkit-appearance:none;appearance:none;padding-right:36px;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23e2b968' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:12px}
+.aj-fila select option{background:var(--cafe);color:var(--hueso)}
+.aj-texto{font-size:16px}.aj-fila select:focus,.aj-texto:focus{border-color:var(--oro)}
+.aj-info{margin:0;padding:0 0 12px;opacity:1;color:var(--gris);font-size:13px}.aj-nota{color:var(--gris)}
+.aj-hud{width:100%;margin:6px 0}.aj-tactil.boton-sec{margin:0 0 12px}
+/* interruptores */
+.aj-check{flex-direction:row-reverse;justify-content:space-between;cursor:pointer}
+.aj-check input{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:48px;height:28px;margin:0;border:1px solid var(--linea);border-radius:14px;background:rgba(0,0,0,.35);cursor:pointer;transition:background .2s,border-color .2s}
+.aj-check input::before{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--gris);transition:transform .2s,background .2s}
+.aj-check input:checked{border-color:transparent;background:var(--oro)}
+.aj-check input:checked::before{transform:translateX(20px);background:var(--tinta)}
+/* deslizadores */
+.aj-rango,.he-tam{-webkit-appearance:none;appearance:none;height:28px;margin:0;background:linear-gradient(rgba(255,236,208,.22),rgba(255,236,208,.22)) center/100% 4px no-repeat;border-radius:2px;cursor:pointer}
+.aj-rango{flex:1;max-width:240px;width:100%}.he-tam{width:110px}
+.aj-rango::-webkit-slider-thumb,.he-tam::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border:0;border-radius:50%;background:var(--aro);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.aj-rango::-moz-range-thumb,.he-tam::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--oro);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+
+/* ── en pantalla mientras juegas ── */
+.hud-sup .chip:not(.chip-btn){font:500 14px/1.5 Jost,sans-serif;letter-spacing:0;color:var(--hueso);text-shadow:var(--sombra-texto)}
+.hud-sup .chip b{font-size:16px;font-weight:600;color:var(--oro-alto)}
+.hud-sup [data-hud=dinero]{margin-right:-7px} /* mismo ancho que antes: así no se corre el acomodo que cada uno guardó */
+#minimapa{border-radius:50%;border:0;background:var(--cafe);box-shadow:0 0 0 2px rgba(247,240,229,.85),0 0 0 6px rgba(24,17,13,.55),0 10px 28px rgba(0,0,0,.4)}
+.encargos{padding:12px 16px;border:1px solid var(--linea);border-radius:16px;background:var(--cafe-hud);font-size:13px}
+.encargos .t{font:500 12px Jost,sans-serif;letter-spacing:0;text-transform:none;color:var(--oro)}
+.encargos li:not(.t)::before{content:"";top:.62em;left:2px;width:8px;height:8px;border:1.5px solid var(--oro);border-radius:50%}
+.encargos li.hecho::before{background:var(--verde);border-color:var(--verde)}
+.vuelo,.moto-hud{gap:26px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--hueso);text-shadow:var(--sombra-texto)}
+.moto-hud{gap:6px}.vuelo>div,.moto-hud{white-space:nowrap}
+.vuelo small,.moto-hud small,.moto-hud em{font:500 12px/1.3 Jost,sans-serif;letter-spacing:0;text-transform:none;color:rgba(247,240,229,.85)}
+.vuelo b,.moto-hud b{font:500 27px/1.1 Jost,sans-serif;font-variant-numeric:tabular-nums}
+.vuelo .barra{margin-top:12px;background:rgba(24,17,13,.55);box-shadow:0 1px 6px rgba(0,0,0,.4)}
+@media (pointer:coarse){.vuelo b,.moto-hud b{font-size:23px}.vuelo .barra{margin-top:10px}}
+.perdida{padding:6px 14px;border-radius:999px;background:#b5402f;color:#fff;font:600 13px Jost,sans-serif;letter-spacing:0;text-transform:none;text-shadow:none}
+.aviso{max-width:min(92vw,640px);padding:4px 12px;border:0;background:none;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 5px rgba(0,0,0,.75),0 0 14px rgba(0,0,0,.6);color:var(--hueso);font-weight:500;font-size:15.5px;line-height:1.35;text-align:center;white-space:normal;width:max-content}
+.aviso.hallazgo{max-width:min(92vw,520px);font-size:19px;line-height:1.3}
+.aviso.hallazgo small{display:block;font-size:14px;color:var(--oro)}
+.toast{padding:14px 28px;border:0;border-radius:20px;background:linear-gradient(180deg,var(--cafe-alto),var(--cafe));box-shadow:inset 0 0 0 1px rgba(226,185,104,.45),0 16px 40px rgba(0,0,0,.45)}
+.toast small{font:500 13px Jost,sans-serif;letter-spacing:0;text-transform:none;color:var(--oro)}.toast b{font:500 21px/1.25 Jost,sans-serif}
+.actualizar{min-height:46px;border:0;background:var(--aro);color:var(--tinta);font:600 14px Jost,sans-serif;letter-spacing:0;text-transform:none}
+.fps{border-radius:999px;background:var(--cafe-hud);color:var(--hueso)}
+.aire{background:rgba(24,17,13,.55)}.aire i{background:#9fe3e0}.aire.poco i{background:var(--rojo)}
+.aire span{letter-spacing:0;text-transform:none;font-size:12px;text-shadow:var(--sombra-texto)}
+
+/* los avisos del centro van sin recuadro (el dueño lo pidió) */
+/* PC: sin botones en pantalla (todo va con el teclado: G vehículos, Esc ajustes, H ayuda); el mapa se queda */
+body.pc #hud-camara,body.pc #hud-ajustes{display:none!important}
+.teclas{font:400 13px Jost,sans-serif;color:var(--hueso)}
+.teclas span{white-space:nowrap;border:0;border-radius:999px;background:var(--cafe-hud)}
+.teclas kbd{min-width:22px;height:22px;padding:0 7px;border:0;border-radius:7px;background:rgba(226,185,104,.22);box-shadow:none;color:var(--oro-alto);font:600 12px/22px Jost,sans-serif;text-align:center}
+
+/* ── controles del celular: transparentes, solo el símbolo (el dueño lo pidió); 44 px o más para el dedo ── */
+#tactil .botones{width:200px;height:165px}
+#tactil .botones button,#tactil .botones button.grande,.hud-sup .chip-icono{border:0;border-radius:50%;background:none;box-shadow:none;filter:none}
+#tactil .botones button{width:50px;height:50px;transition:none}
+#tactil .botones button.grande{width:68px;height:68px;right:4px;bottom:4px}
+#tactil .botones .mini{width:44px;height:44px}
+.hud-sup .chip-icono{width:44px;height:44px;margin:0 -3px}
+#tactil .botones button span{display:none}
+#tactil .botones button svg,.hud-sup .chip-icono svg{width:28px;height:28px;stroke:var(--hueso);stroke-width:1.9;filter:drop-shadow(0 0 1px rgba(0,0,0,.9)) drop-shadow(0 2px 5px rgba(0,0,0,.65));transition:transform .12s,stroke .12s}
+#tactil .botones .mini svg,.hud-sup .chip-icono svg{width:24px;height:24px}
+#tactil .botones button.grande svg{width:40px;height:40px;stroke:var(--oro-alto);stroke-width:2}
+#tactil .botones button:active,.hud-sup .chip-icono:active{transform:none;box-shadow:none}
+#tactil .botones button:active svg,.hud-sup .chip-icono:active svg{transform:scale(.86);stroke:var(--oro)}
+#tactil .a-pie .b-salto{right:82px;bottom:6px}#tactil .a-pie .b-agachar{right:62px;bottom:62px}
+#tactil .a-pie .b-vista{right:2px;bottom:116px}#tactil .a-pie .b-inv{right:52px;bottom:116px}
+#tactil .en-vuelo .b-usar{right:82px;bottom:6px}#tactil .en-vuelo .b-camara{right:62px;bottom:62px}
+/* en la avioneta ya hay un botón de cámara abajo: el de arriba se repetía */
+body:has(#tactil.en-aire):not(.editando-hud) #hud-camara{display:none}
+/* palanca de caminar: aro fino y bolita */
+#tactil .joy{width:120px;height:120px;border:0;border-radius:50%;background:radial-gradient(circle,rgba(24,17,13,.12) 50%,rgba(24,17,13,.38));box-shadow:inset 0 0 0 1.5px rgba(247,240,229,.5)}
+#tactil .joy::before{inset:26px;border:1px solid rgba(247,240,229,.16)}
+#tactil .joy i{width:50px;height:50px;margin:-25px;border-radius:50%;background:rgba(247,240,229,.82);box-shadow:0 3px 12px rgba(0,0,0,.4)}
+#tactil .joy.activo i{background:var(--oro-alto)}
+/* palanca del motor */
+.pal-riel{width:10px;border-radius:5px;background:rgba(24,17,13,.6);box-shadow:0 0 0 1px rgba(247,240,229,.3)}
+.pal-riel i{left:0;right:0;bottom:0;max-height:100%;border-radius:5px;background:linear-gradient(0deg,var(--oro-bajo),var(--oro-alto))}
+.pal-riel u{left:-14px;right:-14px;background:repeating-linear-gradient(0deg,rgba(247,240,229,.45) 0 1px,transparent 1px calc(25% - .25px));-webkit-mask:linear-gradient(90deg,#000 0 7px,transparent 7px calc(100% - 7px),#000 calc(100% - 7px));mask:linear-gradient(90deg,#000 0 7px,transparent 7px calc(100% - 7px),#000 calc(100% - 7px))}
+.pal-riel em{width:56px;height:30px;margin:0 0 -15px -28px;border-radius:15px;background:linear-gradient(180deg,#fffaf0,#dccdb6);box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.pal-riel em::after{inset:9px 19px;background:repeating-linear-gradient(0deg,rgba(60,40,20,.5) 0 1.5px,transparent 1.5px 5px);border-radius:0}
+#tactil.en-aire.real .palanca{font:500 12px Jost,sans-serif;letter-spacing:0;text-transform:none;text-shadow:var(--sombra-texto)}
+.palanca b{font:500 17px Jost,sans-serif}
+#tactil.inclinar.en-aire .centrar{min-height:44px;border:0;border-radius:999px;background:var(--cafe-hud);box-shadow:inset 0 0 0 1px rgba(226,185,104,.5);color:var(--hueso);font:500 14px Jost,sans-serif;letter-spacing:0;text-transform:none}
+.barra-rapida{display:none}
+
+/* ── acomodar los controles (core/hud.js) ── */
+.hud-oculto{visibility:hidden!important;pointer-events:none!important}
+#tactil .joy.hud-oculto.activo{visibility:visible!important}
+#tactil .joy.activo{translate:none!important}
+body.editando-tactil #tactil{display:block!important}
+body.editando-hud [data-hud]{pointer-events:auto!important;cursor:move;touch-action:none;outline:1.5px dashed rgba(243,212,146,.8);outline-offset:3px;border-radius:12px}
+body.editando-hud #minimapa,body.editando-hud #joy{border-radius:50%}
+body.editando-hud [data-hud].hud-oculto{visibility:visible!important;opacity:.3;outline-color:var(--rojo)}
+body.editando-hud [data-hud].hud-elegido{outline:2px solid var(--oro-alto);outline-offset:4px}
+body.editando-hud #teclas,body.editando-hud #aviso,body.editando-hud #toast{display:none!important}
+.hud-editor{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:60;width:min(440px,calc(100vw - 300px));min-width:270px;padding:12px 14px;border:1px solid var(--linea);border-radius:18px;background:linear-gradient(180deg,var(--cafe-alto),var(--cafe));box-shadow:0 14px 40px rgba(0,0,0,.5);color:var(--hueso);font:400 13px Jost,sans-serif;display:grid;gap:9px}
+.hud-editor[hidden]{display:none}
+.he-cab{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;touch-action:none}.he-cab b{font-size:15px;font-weight:500;color:var(--oro)}
+.he-mover{cursor:grab;touch-action:none;user-select:none;padding:6px 8px 6px 0}
+.he-tabs{display:flex;gap:4px;white-space:nowrap}.he-ayuda{margin:0;color:var(--gris);line-height:1.4}
+.hud-editor button{min-height:38px;padding:0 13px;border:1px solid var(--linea);border-radius:999px;background:rgba(255,236,208,.06);color:var(--hueso);font:500 13px Jost,sans-serif;cursor:pointer}
+.hud-editor button.on{border-color:transparent;background:rgba(226,185,104,.22);color:var(--oro-alto)}
+.hud-editor .he-listo{border:0;padding:0 22px;background:var(--aro);color:var(--tinta);font-weight:600}
+.hud-editor button:disabled{opacity:.5;cursor:default}
+.he-sel{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.he-sel[hidden]{display:none}.he-nombre{font-weight:500;color:var(--oro);min-width:70px}
+.he-sel label{display:flex;align-items:center;gap:8px}.he-pct{font-style:normal;min-width:38px}
+.he-pie{display:flex;justify-content:space-between;gap:8px}
+@media (max-height:500px){.hud-editor{padding:8px 10px;gap:6px;font-size:12px}.he-ayuda{display:none}.hud-editor button{min-height:34px;padding:0 11px}}
+
+/* ── inicio ── */
+#inicio #despegar{min-width:240px;min-height:56px;font-size:17px}
+.inicio-topo{letter-spacing:0;text-transform:none;font-size:14px;opacity:1}.inicio-topo span:first-child{color:var(--oro);font-size:15px;letter-spacing:.02em}
+.inicio-info{color:var(--gris)}
+.inicio-mas{font:500 14px Jost,sans-serif;letter-spacing:0;text-transform:none;color:var(--hueso)}.inicio-mas:hover{color:var(--oro)}
+.inicio-botones .inicio-sec button{letter-spacing:.01em}
+.modo-titulo{font:500 clamp(20px,3.2vw,27px) Jost,sans-serif}
+.modo-carta{border:1px solid rgba(255,232,196,.22);border-radius:20px;background:rgba(42,31,24,.82)}
+.modo-carta b{font:500 19px Jost,sans-serif;letter-spacing:0;text-transform:none}.modo-carta em{color:var(--gris)}
+#modo-solo{border-color:rgba(226,185,104,.7);background:linear-gradient(180deg,rgba(92,66,34,.85),rgba(42,31,24,.85))}
+.modo-nota{color:var(--gris)}
+
+/* ── sala de amigos (multiplayer.js trae su distribución) ── */
+body .mp-btn{border-color:rgba(255,232,196,.28);background:rgba(255,236,208,.06);letter-spacing:.01em}
+body .mp-btn.oro{border:0;background:var(--aro);color:var(--tinta);font-weight:600}
+body .mp-btn.wa{border-color:#25d366;background:rgba(37,211,102,.16)}body .mp-btn.suave{border-color:transparent;background:none;color:var(--gris)}
+body .mp-codigo{font:600 34px/1.1 Jost,sans-serif;color:var(--oro-alto)}
+body .mp-campo{background:rgba(0,0,0,.28)}body .mp-log div{border-radius:14px;background:var(--cafe-hud)}
+body .mp-escribir{border:1px solid var(--linea);background:var(--cafe)}
+
+/* ── celular acostado: hacienda y alforja van de costado y dejan ver el mundo ── */
+@media (pointer:coarse) and (orientation:landscape),(max-height:520px){
+  .panel{padding:16px 20px;border-radius:20px}
+  .panel:not(.panel-hacienda):not(#inventario)>header{margin:0 -20px;padding:12px 20px 10px}
+  .panel h2{font-size:21px}
+  .panel-hacienda,#inventario{left:auto;top:0;bottom:0;right:0;transform:none;width:min(560px,66vw);max-height:none;border-width:0 0 0 1px;border-radius:22px 0 0 22px;
+    padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) 18px}
+  .panel-hacienda .pestanas{margin-top:8px}
+  .panel-hacienda .t-msg{min-height:18px;margin:6px 0 0;font-size:13px}
+  .panel-hacienda footer{margin-top:6px;padding-top:8px;font-size:13px}
+  #inventario{display:flex;flex-direction:column;overflow:hidden}#inv-alforja,#inv-catastro{flex:1;min-height:0;overflow:auto}
+  .aviso{font-size:14.5px}
+}

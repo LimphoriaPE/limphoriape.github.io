@@ -196,15 +196,31 @@ export function crearRiberas(ctx) {
   }
 
   /* ───────────── MAPA ───────────── */
-  // dibuja sobre el lienzo del relieve (N×N del juego): cuencas en colores suaves, divisorias de aguas y ríos con su ancho real
-  function pintarRelieve(g, N, CELDA) {
+  // dibuja sobre el lienzo del relieve (N×N del juego): cuencas en colores suaves; encima, divisorias de aguas y ríos con su ancho real
+  function pintarCuencas(g, N, CELDA) {
     const tonos = [[90, 160, 220], [230, 170, 90], [140, 210, 140], [210, 120, 190], [240, 220, 110], [120, 200, 210], [200, 140, 110]];
     const d = g.getImageData(0, 0, N, N);
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const x = c * CELDA - MITAD, z = r * CELDA - MITAD, id = cuenca[celdaDe(x, z)]; if (id < 0) continue;
       const k = (r * N + c) * 4, col = tonos[orden.indexOf(CUENCAS[id]) % tonos.length];
-      const borde = (cuenca[celdaDe(x + CELDA * 1.5, z)] !== id) || (cuenca[celdaDe(x, z + CELDA * 1.5)] !== id);
-      const f = borde ? .55 : .1; for (let j = 0; j < 3; j++) d.data[k + j] = d.data[k + j] * (1 - f) + (borde ? 245 : col[j]) * f; }
+      for (let j = 0; j < 3; j++) d.data[k + j] = d.data[k + j] * .9 + col[j] * .1; }
     g.putImageData(d, 0, 0);
+  }
+  // divisorias de aguas: el borde entre cuencas va en escalones de celda; se sigue como hilo y se suaviza para que salga curvo
+  function divisorias() {
+    const L = M + 1, lados = new Map(), une = (a, b) => { (lados.get(a) || lados.set(a, []).get(a)).push(b); (lados.get(b) || lados.set(b, []).get(b)).push(a); };
+    for (let r = 0; r < M; r++) for (let c = 0; c < M; c++) { const id = cuenca[r * M + c];
+      if (c + 1 < M && cuenca[r * M + c + 1] !== id) une(r * L + c + 1, (r + 1) * L + c + 1);
+      if (r + 1 < M && cuenca[(r + 1) * M + c] !== id) une((r + 1) * L + c, (r + 1) * L + c + 1); }
+    const hecho = new Set(), clave = (a, b) => a < b ? a + ',' + b : b + ',' + a, hilos = [];
+    const seguir = (a, b) => { const h = [a]; let p = a, q = b; for (;;) { hecho.add(clave(p, q)); h.push(q); const v = lados.get(q); if (v.length !== 2) break; const s = v[0] === p ? v[1] : v[0]; if (hecho.has(clave(q, s))) break; p = q; q = s; } hilos.push(h); };
+    for (const [a, v] of lados) if (v.length !== 2) for (const b of v) if (!hecho.has(clave(a, b))) seguir(a, b);
+    for (const [a, v] of lados) for (const b of v) if (!hecho.has(clave(a, b))) seguir(a, b); // cuencas cerradas
+    return hilos.filter(h => h.length > 6).map(h => { let P = h.map(i => [(i % L - .5) * C0, (Math.floor(i / L) - .5) * C0]);
+      for (let k = 0; k < 6; k++) P = P.map((p, i) => i && i < P.length - 1 ? [(P[i - 1][0] + p[0] * 2 + P[i + 1][0]) / 4, (P[i - 1][1] + p[1] * 2 + P[i + 1][1]) / 4] : p); return P; });
+  }
+  function pintarAgua(g, CELDA) {
+    g.strokeStyle = 'rgba(250,244,230,.5)'; g.lineWidth = 22 / CELDA; g.lineCap = g.lineJoin = 'round';
+    for (const P of divisorias()) { g.beginPath(); P.forEach(([x, z], i) => i ? g.lineTo(x / CELDA, z / CELDA) : g.moveTo(x / CELDA, z / CELDA)); g.stroke(); }
     g.strokeStyle = 'rgba(80,150,200,.95)'; g.lineCap = g.lineJoin = 'round';
     for (const R of RIOS) { for (let k = 1; k < R.n; k++) { const o = k * 5; g.lineWidth = Math.max(.8, R.D[o + 3] * 2 / CELDA); g.beginPath(); g.moveTo((R.D[o - 5] + MITAD) / CELDA, (R.D[o - 3] + MITAD) / CELDA); g.lineTo((R.D[o] + MITAD) / CELDA, (R.D[o + 2] + MITAD) / CELDA); g.stroke(); } }
     g.fillStyle = 'rgba(80,150,200,.95)'; for (const L of LAGUNAS) { g.beginPath(); g.arc((L.x + MITAD) / CELDA, (L.z + MITAD) / CELDA, L.r / CELDA, 0, 7); g.fill(); }
@@ -215,5 +231,5 @@ export function crearRiberas(ctx) {
   function descripcion(x, z) { const r = rioCercano(x, z, 60); if (!r || !r.cuenca) return null; const c = r.cuenca;
     return `${c.nombre} · cuenca de ${num(c.area)} km², ${num(c.largo / 1000)} km de cauce, ${num(c.desnivel, 0)} m de desnivel`; }
 
-  return { CUENCAS: orden, CAIDAS, cuencaEn, rioCercano, descripcion, pintarRelieve, update, audio };
+  return { CUENCAS: orden, CAIDAS, cuencaEn, rioCercano, descripcion, pintarCuencas, pintarAgua, update, audio };
 }

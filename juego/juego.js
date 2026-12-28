@@ -255,7 +255,9 @@ let CUMBRE = new THREE.Vector3(); { let m = -1; for (let i = 0; i < N * N; i++) 
 const enPista = (x, z) => { const dx = x - PISTA.x, dz = z - PISTA.z, c = Math.cos(PISTA.ang), s = Math.sin(PISTA.ang); const u = dx * c + dz * s, v = -dx * s + dz * c; return Math.abs(u) < PISTA.largo / 2 && Math.abs(v) < PISTA.ancho; };
 
 /* ───────────── render ───────────── */
-const renderer = new THREE.WebGLRenderer({ canvas: $('#lienzo'), antialias: false, powerPreference: 'high-performance' });
+// sin 3D (navegador viejo o aceleración gráfica apagada) el inicio se quedaba en «Cargando…» para siempre: ahora lo explica
+const renderer = (() => { try { return new THREE.WebGLRenderer({ canvas: $('#lienzo'), antialias: false, powerPreference: 'high-performance' }); } catch (e) {
+  $('#despegar').textContent = 'No se puede abrir'; const i = $('#continuar-info'); i.textContent = 'Este navegador no tiene el 3D activo. Prueba con Chrome actualizado o en otro equipo.'; i.hidden = false; throw e; } })();
 let ratio = Math.min(devicePixelRatio, Q.pixelMax); renderer.setPixelRatio(ratio);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.NoToneMapping; renderer.toneMappingExposure = .95; // la curva la pone graficos/tono.js al final
@@ -1671,7 +1673,7 @@ function mirar(dx, dy) {
 const JOY = { x: 0, y: 0, id: null, cx: 0, cy: 0 };
 const VISTA = { id: null, x: 0, y: 0 };
 const joyEl = $('#joy'), joyP = joyEl.querySelector('i');
-function joyInicio(id, x, y) { JOY.id = id; JOY.cx = x; JOY.cy = y; joyEl.style.left = (x - 75) + 'px'; joyEl.style.top = (y - 75) + 'px'; joyEl.style.bottom = 'auto'; joyEl.classList.add('activo'); joyMover(x, y); }
+function joyInicio(id, x, y) { JOY.id = id; JOY.cx = x; JOY.cy = y; const r = joyEl.offsetWidth / 2 || 60; joyEl.style.left = (x - r) + 'px'; joyEl.style.top = (y - r) + 'px'; joyEl.style.bottom = 'auto'; joyEl.classList.add('activo'); joyMover(x, y); }
 function joyMover(x, y) { const R = 60, dx = (x - JOY.cx) / R, dy = (y - JOY.cy) / R, m = Math.min(1, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); JOY.x = Math.cos(a) * m; JOY.y = Math.sin(a) * m; joyP.style.transform = `translate(${JOY.x * 44}px,${JOY.y * 44}px)`; }
 function joySoltar() { if (JOY.id === null && !JOY.x && !JOY.y) return; JOY.id = null; JOY.x = JOY.y = 0; joyP.style.transform = ''; joyEl.classList.remove('activo'); joyEl.style.left = joyEl.style.top = joyEl.style.bottom = ''; }
 function soltarTodo() { joySoltar(); VISTA.id = null; arrastre = null; for (const k in BOT) BOT[k] = false; T.Space = false; }
@@ -2392,13 +2394,14 @@ document.querySelectorAll('[data-cerrar]').forEach(b => b.addEventListener('clic
 $('#minimapa').addEventListener('click', () => jugando && abrir('#mapa', pintarMapaGrande));
 
 /* ───────────── mapas ───────────── */
-const relieve = document.createElement('canvas'); relieve.width = relieve.height = N;
+const NIT = Math.max(1, (BAJA ? 1280 : 1800) / N); // el mapa se dibuja a mayor tamaño para que ríos y caminos salgan con línea fina y no a cuadritos
+const relieve = document.createElement('canvas'); relieve.width = relieve.height = Math.round(N * NIT);
 {
-  const g = relieve.getContext('2d'), d = g.createImageData(N, N);
+  const base = document.createElement('canvas'); base.width = base.height = N; const b = base.getContext('2d'), g = relieve.getContext('2d'), d = b.createImageData(N, N);
   for (let i = 0; i < N * N; i++) { const h = ALT[i], s = clamp((ALT[i] - (ALT[i + 1] ?? h)) * .06 + .5, 0, 1), t = (h - META.min) / (META.max - META.min);
     d.data.set([40 + t * 120 * s + 30 * s, 70 + t * 90 * s + 40 * s, 40 + t * 50 * s + 10 * s, 255], i * 4); }
-  g.putImageData(d, 0, 0);
-  RIBERAS.pintarRelieve(g, N, CELDA); // cuencas, divisorias de aguas, ríos con su ancho real y lagunas
+  b.putImageData(d, 0, 0); RIBERAS.pintarCuencas(b, N, CELDA); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(base, 0, 0, N * NIT, N * NIT); g.scale(NIT, NIT);
+  RIBERAS.pintarAgua(g, CELDA); // cuencas, divisorias de aguas, ríos con su ancho real y lagunas
   // caminos reales: carreteras más claras y gruesas, trochas finas
   g.lineCap = g.lineJoin = 'round';
   for (const L of [...CAMINOS.LINEAS].sort((a, b) => b.t - a.t)) { g.strokeStyle = L.t <= 1 ? 'rgba(240,215,160,.95)' : L.t <= 2 ? 'rgba(220,195,150,.85)' : 'rgba(205,185,150,.7)'; g.lineWidth = L.t <= 1 ? 1.6 * N / 400 : N / 400;
@@ -2408,19 +2411,20 @@ const aMapa = (x, z, W) => [(x + MITAD) / META.tamano_m * W, (z + MITAD) / META.
 function dibujarMapa(cv, zoom) {
   const g = cv.getContext('2d'), W = cv.width, yo = E.modo === 'avion' ? avion.position : J.pos;
   g.save(); g.fillStyle = '#111'; g.fillRect(0, 0, W, W);
-  if (zoom) { const esc = W / (2400 / CELDA); g.translate(W / 2, W / 2); g.scale(esc, esc); g.translate(-(yo.x + MITAD) / CELDA, -(yo.z + MITAD) / CELDA); g.drawImage(relieve, 0, 0); g.restore(); g.save(); }
+  if (zoom) { const esc = W / (2400 / CELDA); g.translate(W / 2, W / 2); g.scale(esc, esc); g.translate(-(yo.x + MITAD) / CELDA, -(yo.z + MITAD) / CELDA); g.drawImage(relieve, 0, 0, N, N); g.restore(); g.save(); }
   else g.drawImage(relieve, 0, 0, W, W);
-  const pto = (x, z, c, r, t) => { let [px, py] = aMapa(x, z, W); if (zoom) { px = W / 2 + (x - yo.x) / 2400 * W; py = W / 2 + (z - yo.z) / 2400 * W; } g.fillStyle = c; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); if (t) { g.fillStyle = '#f4f4f2'; g.font = '500 13px Jost'; g.fillText(t, px + r + 3, py + 4); } };
+  const k = zoom ? W / 168 : W / 600; g.imageSmoothingQuality = 'high'; // tamaño de puntos y letras según lo nítido del lienzo
+  const pto = (x, z, c, r, t) => { r *= k; let [px, py] = aMapa(x, z, W); if (zoom) { px = W / 2 + (x - yo.x) / 2400 * W; py = W / 2 + (z - yo.z) / 2400 * W; } g.fillStyle = c; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); if (t) { g.fillStyle = '#f4f4f2'; g.font = `500 ${13 * k}px Jost, sans-serif`; g.lineWidth = 3 * k; g.lineJoin = 'round'; g.strokeStyle = 'rgba(20,14,10,.75)'; g.strokeText(t, px + r + 3 * k, py + 4 * k); g.fillText(t, px + r + 3 * k, py + 4 * k); } };
   const S = ECO.estado; // fletes: el pueblo de destino brilla en dorado; caravanas de arrieros en marrón
   for (const c of S.carga) { const d = ECO.lugares.find(l => l.nombre === c.a); if (d) pto(d.x, d.z, 'rgba(255,209,102,.55)', zoom ? 6 : 11); }
   for (const c of S.caravanas) { const p = ECO.posCaravana(c); pto(p.x, p.z, c.v ? '#4aa3d8' : '#c8874a', zoom ? (c.v ? 2.8 : 2.2) : (c.v ? 3.8 : 3.2)); }
   pto(PUEBLO.x, PUEBLO.z, '#d9b46a', zoom ? 4 : 6, !zoom && NOMBRE_PUEBLO); for (const c of CASERIOS) pto(c.x, c.z, '#cfe3c0', zoom ? 2.5 : 4, !zoom && c.nombre); pto(CUMBRE.x, CUMBRE.z, '#e8e0d0', zoom ? 3 : 5, !zoom && `Cumbre ${Math.round(CUMBRE.y)} m`);
-  for (const id of TY.conocidas()) { const h = TY.ficha(id); if (h.conocida === 'oida') { if (!zoom) { const [cx, cy] = aMapa(h.x, h.z, W); g.strokeStyle = 'rgba(232,200,140,.7)'; g.setLineDash([4, 4]); g.beginPath(); g.arc(cx + 9, cy - 6, 400 / META.tamano_m * W, 0, 7); g.stroke(); g.setLineDash([]); } continue; }
+  for (const id of TY.conocidas()) { const h = TY.ficha(id); if (h.conocida === 'oida') { if (!zoom) { const [cx, cy] = aMapa(h.x, h.z, W); g.strokeStyle = 'rgba(232,200,140,.7)'; g.lineWidth = 1.5 * k; g.setLineDash([4 * k, 4 * k]); g.beginPath(); g.arc(cx + 9 * k, cy - 6 * k, 400 / META.tamano_m * W, 0, 7); g.stroke(); g.setLineDash([]); } continue; }
     if (zoom && !h.mia) continue; pto(h.x, h.z, h.mia ? '#ffd166' : '#b98a5a', zoom ? 2.5 : 4, !zoom && h.nombre); } // haciendas: solo las que ya descubriste
   if (DESTINO_TY) pto(DESTINO_TY.x, DESTINO_TY.z, '#ff8a5c', zoom ? 3.5 : 6); // la hacienda que marcaste en el catastro
   MP?.mapa(pto); // amigos de la sala
   let [px, py] = zoom ? [W / 2, W / 2] : aMapa(yo.x, yo.z, W); const dir = E.modo === 'avion' ? fwd : new THREE.Vector3(Math.sin(J.yaw), 0, Math.cos(J.yaw)), a = Math.atan2(dir.x, -dir.z);
-  g.translate(px, py); g.rotate(a); g.fillStyle = '#ff5a3c'; g.beginPath(); g.moveTo(0, -8); g.lineTo(5, 6); g.lineTo(-5, 6); g.fill(); g.restore();
+  g.translate(px, py); g.rotate(a); g.fillStyle = '#ff5a3c'; g.beginPath(); g.scale(k, k); g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.lineJoin = 'round'; g.moveTo(0, -8); g.lineTo(5.5, 6); g.lineTo(0, 3.4); g.lineTo(-5.5, 6); g.closePath(); g.stroke(); g.fill(); g.restore();
 }
 function pintarMapaGrande() {
   dibujarMapa($('#mapa-grande'), false);
@@ -2604,7 +2608,7 @@ function pintarAjustes() {
   { // Custom HUD: mover, cambiar tamaño y quitar controles (core/hud.js)
     HUD = crearHud({ TACTIL, enJuego: () => jugando, alAbrir: () => { soltarTodo(); document.exitPointerLock?.(); } });
     const b = $('#aj-hud'); b.addEventListener('click', () => { if (HUD.editando) return; cerrarPaneles();
-      if (!HUD.abrir()) { abrir('#ajustes', pintarAjustes); b.textContent = 'Primero entra a jugar y vuelve aquí'; setTimeout(() => b.textContent = 'Custom HUD · mover y quitar controles', 2400); } }); }
+      if (!HUD.abrir()) { abrir('#ajustes', pintarAjustes); b.textContent = 'Primero entra a jugar y vuelve aquí'; setTimeout(() => b.textContent = 'Acomodar controles en pantalla', 2400); } }); }
   { const n = $('#aj-nombre'); n.value = leerNombre(); // tu nombre (lo ven tus amigos en el multijugador)
     n.addEventListener('change', () => { guardarNombre(n.value); n.value = leerNombre(); guardar(); });
     for (const ev of ['keydown', 'keyup']) n.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter') n.blur(); }); }
