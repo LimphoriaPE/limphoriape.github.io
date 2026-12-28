@@ -229,6 +229,11 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.41.1: ventanas más transparentes
+
+- El dueño las pidió «Más transparente»: el blanco baja de 85 % a 66 % y la letra se oscurece para que se siga leyendo.
+- En celular, con una ventana abierta se esconden el mapa, la altura y los iconos de arriba, que se cruzaban con la letra. El dinero se queda.
+
 ## Versión 4.41: ventanas blancas, algo transparentes
 
 - Tiendas, mercados, haciendas, alforja, catastro, garaje, mapa, ajustes, avisos con botones, sala de amigos y «Acomodar controles» pasan de café oscuro a **blanco con un toque transparente**, con letra café oscura y botones dorados. El dueño lo pidió.
