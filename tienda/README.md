@@ -10,7 +10,8 @@ Página estática: HTML, CSS y JavaScript sin dependencias. El pedido se arma en
 | `index.html` | La tienda completa: portada, el viaje del grano (escenas con scroll), la carta de cafés, el pedido y los QR de la tienda y del juego |
 | `caramelo/`, `chocolate-italiano/` | Ficha de cada café (Limphoria Black) |
 | `img/` | Fotos y logos. Las que terminan en `-m` son la versión liviana para celular |
-| `favicon.svg`, `logo.png` | Ícono de la pestaña y logo para Google |
+| `iconos/`, `manifest.webmanifest` | Íconos con la taza de Limphoria y nombre de la tienda al ponerla en la pantalla de inicio. Se regeneran con `python3 cerebro/marca/iconos.py` |
+| `favicon.svg`, `logo.png` | La misma taza: dirección antigua del ícono y logo para Google |
 | (prompts de las fotos) | Están en `cerebro/prompts/imagenes-escenas.md` |
 | `herramientas/fichas.py` | Genera las fichas de producto. Para agregar un café: añádelo a la lista `FICHAS` y corre `python3 herramientas/fichas.py` |
 

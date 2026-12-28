@@ -120,7 +120,7 @@ Se juega en https://limphoriape.github.io/juego/
 
 ## Versión 4.0: app instalable, sin conexión y con guardado
 
-- **Instalable**: `manifest.webmanifest` (nombre «Limphoria: Vuelo de Origen», pantalla completa, horizontal) e íconos en `iconos/` hechos con la taza de Limphoria (`herramientas/iconos.py` los regenera desde `../img/logo-taza.png`). Botón **Instalar juego** en Android/PC; en iPhone explica «Toca Compartir → Agregar a inicio».
+- **Instalable**: `manifest.webmanifest` (nombre «Limphoria: Vuelo de Origen», pantalla completa, horizontal) e íconos en `iconos/` hechos con la taza de Limphoria (`../cerebro/marca/iconos.py` los regenera desde `../cerebro/marca/taza.svg`). Botón **Instalar juego** en Android/PC; en iPhone explica «Toca Compartir → Agregar a inicio».
 - **Sin conexión**: `sw.js` guarda todo el juego en la caché `limphoria-v1`, incluidas las librerías (ahora copiadas en `lib/`, ver `lib/LEEME.md`) y las fuentes. Texturas, sonidos y relieve: primero la caché y se actualizan en segundo plano.
 - **Actualizar**: al publicar cambios hay que subir `VERSION` en `sw.js` (`limphoria-v2`…). El jugador ve «Hay una actualización — Toca para recargar»; antes de recargar se guarda la partida. Si agregas archivos nuevos, súmalos a `ARCHIVOS` en `sw.js`.
 - **Guardado** (`core/guardado.js`): posición, plata, alforja, encargos, lugar, nombre y ajustes, con número de formato y migraciones (las partidas de versiones anteriores se convierten solas). Autoguardado cada 30 s y al minimizar o cerrar. Al abrir: **Continuar partida** o **Nueva partida** (con confirmación). Tu nombre se cambia en Ajustes.
@@ -228,6 +228,12 @@ Se juega en https://limphoriape.github.io/juego/
 - **Al bajarlo** salta del hombro al suelo en arco y luego juega contigo.
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
+
+## Versión 4.37: ícono nuevo con la taza blanca
+
+- La taza blanca de Limphoria sobre negro reemplaza a la taza dorada en todos los íconos del juego. Está redibujada en vector (`cerebro/marca/taza.svg`), con versión para el recorte de Android, para iPhone y para la pestaña.
+- El nombre corto de la app vuelve a ser **Vuelo de Origen**, para no confundirla con la tienda, que instalada se llama **Limphoria**.
+- Los archivos cambiaron de nombre (`taza-…`) a propósito: Chrome en Android solo cambia el ícono de una app ya instalada si cambia la dirección del archivo.
 
 ## Versión 4.36: avioneta roja de alas largas
 
