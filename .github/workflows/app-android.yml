@@ -1,0 +1,30 @@
+# Arma la app de Android SIN firmar. La llave de firma nunca va en este repositorio: se firma aparte.
+name: App Android
+on:
+  push:
+    branches: [play-store]
+    paths: ['android/**', '.github/workflows/app-android.yml']
+  workflow_dispatch:
+permissions: { contents: write } # solo para dejar la app sin firmar en la rama app-sin-firmar
+jobs:
+  armar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - run: gradle --no-daemon bundleRelease assembleRelease lintRelease
+        working-directory: android
+      - run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/aapt2 dump badging android/app/build/outputs/apk/release/app-release-unsigned.apk | head -20
+          cp $BT/lib/apksigner.jar android/app/build/outputs/
+      - name: Dejar la app sin firmar en su propia rama
+        run: |
+          mkdir salida && cp $(find android/app/build/outputs -name '*.aab' -o -name '*.apk') android/app/build/outputs/apksigner.jar salida/
+          cp android/app/build/reports/lint-results-release.txt salida/ || true
+          cd salida && sha256sum * && git init -q -b app-sin-firmar && git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "App sin firmar de ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" app-sin-firmar

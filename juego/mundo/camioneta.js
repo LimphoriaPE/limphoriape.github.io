@@ -35,7 +35,7 @@ function llanta() {
   return fundir(p);
 }
 
-export const DATOS_RAPTOR = { nombre: 'Ford Raptor', vmax: 38, cuerpo: GRIS };
+export const DATOS_RAPTOR = { nombre: 'Cóndor 4×4', vmax: 38, cuerpo: GRIS };
 
 export function crearRaptor() {
   const raiz = new THREE.Group(); raiz.rotation.order = 'YXZ';
@@ -115,9 +115,9 @@ export function crearRaptor() {
     const nb = new THREE.Mesh(B(.12, .07, .04), ledM); nb.position.set(s * .78, 1.12, 3.47); cuerpo.add(nb);              // neblineros
     for (const [w, h, x, y] of [[.08, .44, s * 1.08, 1.55], [.22, .07, s * .99, 1.74], [.22, .07, s * .99, 1.36]]) { const c = new THREE.Mesh(B(w, h, .05), rojoM); c.position.set(x, y, -3.13); cuerpo.add(c); } } // calaveras en «C»
   for (const x of [-.33, -.11, .11, .33]) { const a = new THREE.Mesh(B(.1, .045, .04), ambM); a.position.set(x, 1.78, 3.18); cuerpo.add(a); }
-  // letras FORD grandes en la parrilla y RAPTOR en la compuerta
-  const letras = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .34), new THREE.MeshBasicMaterial({ map: letrero('F O R D', 640, 128, null, '#b9bdc3', '900 104px Arial, sans-serif'), transparent: true })); letras.position.set(0, 1.53, 3.165); cuerpo.add(letras);
-  const rap = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .2), new THREE.MeshBasicMaterial({ map: letrero('R A P T O R', 640, 100, null, '#4a4d53', '900 74px Arial, sans-serif'), transparent: true })); rap.position.set(0, 1.55, -3.125); rap.rotation.y = Math.PI; cuerpo.add(rap);
+  // letras CÓNDOR en la parrilla y 4×4 en la compuerta (nombres propios: sin marcas ajenas)
+  const letras = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .34), new THREE.MeshBasicMaterial({ map: letrero('C Ó N D O R', 640, 128, null, '#b9bdc3', '900 104px Arial, sans-serif'), transparent: true })); letras.position.set(0, 1.53, 3.165); cuerpo.add(letras);
+  const rap = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .2), new THREE.MeshBasicMaterial({ map: letrero('4 × 4', 640, 100, null, '#4a4d53', '900 74px Arial, sans-serif'), transparent: true })); rap.position.set(0, 1.55, -3.125); rap.rotation.y = Math.PI; cuerpo.add(rap);
   // instrumentos encendidos y pantalla del centro
   const cvI = document.createElement('canvas'); cvI.width = 256; cvI.height = 96; const txI = new THREE.CanvasTexture(cvI); txI.colorSpace = THREE.SRGBColorSpace;
   const velo = kmh => { const g = cvI.getContext('2d'); g.fillStyle = '#05090d'; g.fillRect(0, 0, 256, 96); g.strokeStyle = '#1c5f86'; g.lineWidth = 3; g.beginPath(); g.arc(46, 48, 34, Math.PI * .75, Math.PI * 2.25); g.stroke(); g.beginPath(); g.arc(210, 48, 34, Math.PI * .75, Math.PI * 2.25); g.stroke();

@@ -229,6 +229,17 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.38: lista para Play Store
+
+Se preparó como 4.30; pasa a 4.38 porque mientras tanto salieron de la 4.31 a la 4.37.
+
+- **App de Android** en `android/`: abre este mismo juego a pantalla completa (Trusted Web Activity). La arma GitHub (`.github/workflows/app-android.yml`) y deja el archivo sin firmar en la rama `app-sin-firmar`. **La llave de firma nunca va en este repositorio**: se firma aparte.
+- `.well-known/assetlinks.json` une la app con el sitio. Cuando Play Console dé la huella SHA-256 de la firma de Google, se agrega a la lista (sin quitar la que está). Si falta, la app abre con la barra del navegador.
+- **Privacidad, reglas y créditos**: `privacidad.html`, con enlace en el inicio y en Ajustes. El correo público está en `core/contacto.js` y **no se publica vacío**.
+- **Multijugador**: antes de la primera sala se aceptan las reglas. En la lista de la sala hay «Bloquear o reportar»: al bloquear dejas de ver sus mensajes y su personaje, y si eres el anfitrión sale de la sala. Reportar abre un correo con el motivo y sus últimos mensajes.
+- **Vehículos con nombres propios**, sin marcas ajenas: Cóndor 4×4 (antes Ford Raptor), Vuelo 125 (antes YZ 125) y Ráfaga 250 (antes Kayo K2 Pro). El manejo y los colores son los mismos. Las notas de versiones anteriores conservan los nombres viejos.
+- **Internet lento**: si la imagen del follaje tardaba más de 20 segundos, el juego no abría. Ahora abre igual.
+
 ## Versión 4.37: ícono nuevo con la taza blanca
 
 - La taza blanca de Limphoria sobre negro reemplaza a la taza dorada en todos los íconos del juego. Está redibujada en vector (`cerebro/marca/taza.svg`), con versión para el recorte de Android, para iPhone y para la pestaña.
@@ -267,7 +278,7 @@ Se juega en https://limphoriape.github.io/juego/
 
 ## Versión 4.31: objetos con física
 
-Motor **Jolt Physics** (`lib/jolt/`, licencia MIT, gratis) y todo lo demás en `mundo/fisica.js`. La 4.30 (Play Store) va aparte.
+Motor **Jolt Physics** (`lib/jolt/`, licencia MIT, gratis) y todo lo demás en `mundo/fisica.js`.
 
 - **Objetos sueltos** que se empujan, caen, ruedan, se apilan y chocan entre sí: cajones, barriles, costales de café, pacas de pasto, zapallos y pelotas. Hay pilas en tu finca y mercadería junto al mercado de cada pueblo; una pelota en el camino de la entrada, en la plaza de El Papayo y en los caseríos grandes.
 - **A pie**: los empujas al caminar (los pesados te frenan), pateas la pelota al correr y te puedes parar sobre cajones, barriles, costales y pacas. Un cajón trabado contra una pared no se atraviesa.

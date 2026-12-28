@@ -1,4 +1,4 @@
-"""Genera todos los íconos de Limphoria (tienda, juego y favicon.ico) desde un solo dibujo: taza.svg.
+"""Genera todos los íconos de Limphoria (tienda, juego, app de Android y favicon.ico) desde un solo dibujo: taza.svg.
 
 Uso (desde la carpeta principal del sitio):  python3 cerebro/marca/iconos.py
 Solo necesita Pillow. Para cambiar el logo, cambia taza.svg y vuelve a correrlo.
@@ -71,6 +71,21 @@ def svg(ocupa, redondeo, chico):
             f'<path transform="translate({32 - cx * k:.3f} {32 - cy * k:.3f}) scale({k:.5f})" fill="#f4f4f2" fill-rule="evenodd" d="{d}"/></svg>\n')
 
 
+def frente(lado, ocupa):
+    """La taza sola, con fondo transparente: capa de adelante del ícono adaptable y del ícono con el color del tema."""
+    im = Image.new('RGBA', (lado, lado), HUESO + (0,)); v = icono(lado, ocupa).convert('L')
+    im.putalpha(v.point(lambda x: max(0, min(255, round((x - 10) * 255 / (244 - 10))))))
+    return im
+
+
+def android(res):
+    """Íconos y pantalla de inicio de la app. Android garantiza a la vista un círculo de 66 de los 108 dp (el 61 %)."""
+    for d, k in (('mdpi', 1), ('hdpi', 1.5), ('xhdpi', 2), ('xxhdpi', 3), ('xxxhdpi', 4)):
+        icono(round(48 * k), .80, .22).save(res / f'mipmap-{d}/ic_launcher.png', optimize=True)            # Android 7
+        frente(round(108 * k), .56).save(res / f'mipmap-{d}/ic_launcher_foreground.png', optimize=True)    # Android 8 o más
+    icono(512, .76).save(res / 'drawable-nodpi/splash.png', optimize=True)
+
+
 def todo():
     chicos = {n: icono(n, .90, .22, True, g) for n, g in ((16, .25), (32, .2), (48, 0))}
     for carpeta in (RAIZ / 'tienda/iconos', RAIZ / 'juego/iconos'):
@@ -86,6 +101,8 @@ def todo():
     (RAIZ / 'tienda/favicon.svg').write_text(svg(.90, .22, True))              # dirección antigua
     icono(512, .76).save(RAIZ / 'tienda/logo.png', optimize=True)              # logo para Google
     chicos[48].save(RAIZ / 'favicon.ico', sizes=[(16, 16), (32, 32), (48, 48)], append_images=[chicos[16], chicos[32]])
+    res = RAIZ / 'android/app/src/main/res'
+    if res.exists(): android(res)
 
 
 if __name__ == '__main__':

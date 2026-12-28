@@ -7,8 +7,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const MODELOS = {
   // como en las fotos: la azul toda azul (asiento y aros incluidos) con chasis de aluminio; la roja toda roja con letras blancas grandes
-  yz: { nombre: 'YZ 125', vmax: 26, cuerpo: 0x1838d0, guarda: 0x1838d0, laterales: 0x1838d0, asiento: 0x1a2ea8, chasis: 0xcfd2d6, horquilla: 0xc9a043, llanta: 0x2044d8, texto: 'YZ', fondo: '#1838d0', letra: '#ffffff', dosT: true },
-  kayo: { nombre: 'Kayo K2 Pro', vmax: 30, cuerpo: 0xdc1c1c, guarda: 0xdc1c1c, laterales: 0xdc1c1c, asiento: 0xc8161a, chasis: 0xcfd2d6, horquilla: 0xc9a043, llanta: 0x1a1a1a, texto: 'K2 PRO', fondo: '#dc1c1c', letra: '#ffffff', dosT: false },
+  yz: { nombre: 'Vuelo 125', vmax: 26, cuerpo: 0x1838d0, guarda: 0x1838d0, laterales: 0x1838d0, asiento: 0x1a2ea8, chasis: 0xcfd2d6, horquilla: 0xc9a043, llanta: 0x2044d8, texto: 'V125', fondo: '#1838d0', letra: '#ffffff', dosT: true },
+  kayo: { nombre: 'Ráfaga 250', vmax: 30, cuerpo: 0xdc1c1c, guarda: 0xdc1c1c, laterales: 0xdc1c1c, asiento: 0xc8161a, chasis: 0xcfd2d6, horquilla: 0xc9a043, llanta: 0x1a1a1a, texto: 'R 250', fondo: '#dc1c1c', letra: '#ffffff', dosT: false },
 };
 export const DATOS_MOTO = MODELOS;
 export const ESCALA = 1.22;
