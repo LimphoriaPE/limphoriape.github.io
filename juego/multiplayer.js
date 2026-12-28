@@ -56,7 +56,7 @@ body.mp-en-sala .mp-hud{display:grid}
 
 // juego: { THREE, escena, estado(), irA(x,y,z), aviso(t,ms), entrar(), enJuego() }
 export function iniciarMultijugador(juego) {
-  const { THREE, escena } = juego;
+  const { THREE, escena, crearAmigo } = juego;
   const $ = s => document.querySelector(s);
   const estilo = document.createElement('style'); estilo.textContent = CSS; document.head.append(estilo);
 
@@ -224,28 +224,19 @@ export function iniciarMultijugador(juego) {
 
   /* ───────── jugadores remotos: modelo simple + nombre ───────── */
   const geo = {
-    cuerpo: new THREE.CylinderGeometry(.28, .36, 1.1, 10), cabeza: new THREE.SphereGeometry(.24, 12, 10), piernas: new THREE.CylinderGeometry(.24, .22, .8, 8),
-    sombrero: new THREE.ConeGeometry(.24, .4, 10),
     franja: new THREE.BoxGeometry(.62, .2, 1.36), // cada jugador lleva su color en las puntas de las alas
   };
-  const matPiel = new THREE.MeshLambertMaterial({ color: 0xc58c5e }), matOscuro = new THREE.MeshLambertMaterial({ color: 0x2a2a2a });
-
   function crearModelo(nombre, color) {
     const g = new THREE.Group(); g.rotation.order = 'YXZ';
     const mc = new THREE.MeshLambertMaterial({ color });
-    const persona = new THREE.Group();
-    const piernas = new THREE.Mesh(geo.piernas, matOscuro); piernas.position.y = .4;
-    const cuerpo = new THREE.Mesh(geo.cuerpo, mc); cuerpo.position.y = 1.35;
-    const cabeza = new THREE.Mesh(geo.cabeza, matPiel); cabeza.position.y = 2.1;
-    const sombrero = new THREE.Mesh(geo.sombrero, mc); sombrero.position.y = 2.45;
-    persona.add(piernas, cuerpo, cabeza, sombrero);
+    const { g: persona, anim } = crearAmigo(color); // el mismo duende, con el poncho de su color
     const av = crearAvioneta({ sombra: false }), avion = av.g; // la misma avioneta roja que la tuya
     for (const l of [-1, 1]) { const f = new THREE.Mesh(geo.franja, mc); f.position.set(l * 5.12, 1.445, .48); f.rotation.z = l * .045; av.cuerpo.children[0].add(f); }
     avion.visible = false;
     const etiqueta = crearEtiqueta(nombre, color);
     g.add(persona, avion, etiqueta); g.visible = false;
     escena.add(g);
-    return { g, persona, avion, etiqueta, mc };
+    return { g, persona, anim, avion, asiento: av.asiento, etiqueta, mc, ant: null, vel: 0, vy: 0, giro: 0, modo: '' };
   }
 
   function crearEtiqueta(nombre, color) {
@@ -304,19 +295,28 @@ export function iniciarMultijugador(juego) {
     return b[b.length - 1].e;
   }
 
+  /** mueve los huesos de un amigo según cómo cambia su lugar */
+  function animar(j, e, dt) {
+    const a = j.ant; if (a && dt > 0) { const k = 1 - Math.exp(-dt * 8), v = Math.min(30, Math.hypot(e[0] - a[0], e[2] - a[2]) / dt); j.vel += (v - j.vel) * k; j.vy += ((e[1] - a[1]) / dt - j.vy) * k; let q = (e[3] - a[3]) % (Math.PI * 2); if (q > Math.PI) q -= Math.PI * 2; if (q < -Math.PI) q += Math.PI * 2; j.giro += (q / dt - j.giro) * k; } j.ant = e;
+    const m = e[6] === 'avion' ? 'avion' : e[6] === 'nado' ? 'nado' : 'pie'; if (m !== j.modo) { if (m === 'avion') { j.asiento.add(j.persona); j.persona.scale.setScalar(.94); } else if (j.persona.parent !== j.g) { j.g.add(j.persona); j.persona.scale.setScalar(1); } j.anim.fijar(m === 'pie' ? 'quieto' : m); j.modo = m; }
+    j.anim.paso(dt, { modo: m, v: m === 'avion' ? 0 : j.vel < .15 ? 0 : j.vel, vy: j.vy, suelo: Math.abs(j.vy) < 3.2 || j.vel > 2, giro: j.giro, timon: Math.sin(e[5] || 0) });
+  }
+  let tAnim = 0;
   // se llama en cada cuadro del juego; sin sala no hace nada
   function paso() {
+    const ahora = performance.now(), dt = Math.min(.1, (ahora - tAnim) / 1000); tAnim = ahora;
     if (!jugadores.size) return;
     for (const j of jugadores.values()) {
       const e = interpolar(j); if (!e) { j.g.visible = false; continue; }
       const g = j.g; g.visible = true; g.position.set(e[0], e[1], e[2]);
       if (e[6] === 'avion') {
-        j.persona.visible = false; j.avion.visible = true; g.rotation.set(e[4], e[3], e[5]); j.etiqueta.position.set(0, 3.2, 0);
+        j.avion.visible = true; g.rotation.set(e[4], e[3], e[5]); j.etiqueta.position.set(0, 3.2, 0);
       } else {
-        j.persona.visible = true; j.avion.visible = false;
-        if (e[6] === 'nado') { g.rotation.set(1.25, e[3], 0); g.position.y += 1.15; j.etiqueta.position.set(0, 1.2, -2.2); }
-        else { g.rotation.set(0, e[3], 0); j.etiqueta.position.set(0, 2.95, 0); }
+        j.avion.visible = false;
+        if (e[6] === 'nado') { g.rotation.set(1.15, e[3], 0); g.position.y += .92; j.etiqueta.position.set(0, 1.2, -1.6); }
+        else { g.rotation.set(0, e[3], 0); j.etiqueta.position.set(0, 1.75, 0); }
       }
+      animar(j, e, dt);
     }
   }
 
