@@ -229,6 +229,10 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.43.1: desenfoque original en todos los vehículos
+
+- El dueño pidió «Deja el desenfoque tal cual en todo tipo de vehículos»: en avioneta (también rodando por la pista), moto, camioneta y burro vuelve el desenfoque de movimiento completo. A pie sigue mínimo, al 22 % (`A_PIE` en `juego.js`).
+
 ## Versión 4.43: más detalle, y desenfoque mínimo en tierra
 
 - El dueño pidió «Y detalla bien los gráficos»:
@@ -237,7 +241,7 @@ Se juega en https://limphoriape.github.io/juego/
   - **Muros, piedra, madera y techos**: grano fino a menos de 12 m (`afinar` en `graficos/borde.js`).
   - **Nitidez**: el filtro final se adapta al contraste y no deja halos.
   - Cada mata de pasto tiene su propio verde y sus hebras nacen a distinta altura (ya no termina en una línea recta). En Baja las ventanas llevan sus travesaños.
-- «Ponle uno más mínimo y dejalo tal cual cuando vuelas»: volvió el **desenfoque de movimiento**. Volando es el mismo de antes de la 4.42.1; a pie, en moto, en camioneta y rodando por la pista queda al 22 % (`EN_TIERRA` en `juego.js`). También volvió su interruptor en Ajustes.
+- «Ponle uno más mínimo y dejalo tal cual cuando vuelas»: volvió el **desenfoque de movimiento**. Volando es el mismo de antes de la 4.42.1; a pie, en moto, en camioneta y rodando por la pista quedó al 22 % (cambió en la 4.43.1). También volvió su interruptor en Ajustes.
 
 ## Versión 4.42.1: imagen nítida, sin desenfoque
 
@@ -366,7 +370,7 @@ Todo está en la carpeta `graficos/`, sin descargas nuevas ni servicios de pago,
 - **Dispersión atmosférica** (`graficos/atmosfera.js`): el color del cielo sale de cómo el aire dispersa la luz (Rayleigh, Mie y ozono). El mismo aire tiñe los cerros lejanos y los atardeceres. Reemplaza a `Sky.js`.
 - **Nubes volumétricas** (`graficos/nubes.js`): nubes con cuerpo, sombra propia y borde de luz; se puede volar por dentro y proyectan sombra en el suelo. En Baja son nubes volumétricas ya calculadas al cargar (imágenes que cambian con el sol).
 - **Partículas en GPU** (`graficos/particulas.js`): polvo de llantas y pasos, salpicaduras, estelas de vapor, hojas, polen y luciérnagas. De 384 (Baja) a 9 216 (Ultra).
-- **Desenfoque de movimiento** (`graficos/movimiento.js`): según la velocidad de la cámara; tu personaje o vehículo se queda nítido. Completo al volar y mínimo en tierra. En Baja es un barrido leve hacia los bordes. Se apaga en **Ajustes → Desenfoque de movimiento**; empieza apagado si el equipo pide menos movimiento.
+- **Desenfoque de movimiento** (`graficos/movimiento.js`): según la velocidad de la cámara; tu personaje o vehículo se queda nítido. Completo en todo vehículo y mínimo a pie. En Baja es un barrido leve hacia los bordes. Se apaga en **Ajustes → Desenfoque de movimiento**; empieza apagado si el equipo pide menos movimiento.
 
 - **Malla esculpida y esqueleto** (`graficos/escultura.js`): tu personaje, la gente y los 13 tipos de animales son una sola piel continua. Cada cuerpo se describe con volúmenes (como arcilla), un campo de distancias los funde y la malla sale de su superficie. Cada vértice va atado a huesos: cadera, rodilla, hombro, codo, pecho, cabeza y cuello. Rodillas y codos se doblan solos. Se talla una vez por tipo al cargar y se comparte. Ponchos y polleras son telas con pliegues que siguen al cuerpo.
 - **Ruido procedural** (`graficos/borde.js`): pelaje, tejido y manchas de los animales, desgaste de muros y tejas (Media o más) y el temblor del trazo de tinta. No usa imágenes.
@@ -380,7 +384,7 @@ Todo está en la carpeta `graficos/`, sin descargas nuevas ni servicios de pago,
 |---|---|---|---|---|
 | Materiales PBR | no | sí | sí | sí |
 | Nubes | precalculadas | volumétricas | volumétricas | volumétricas |
-| Desenfoque al volar | leve, a los bordes | 5 muestras | 8 | 12 |
+| Desenfoque en vehículos | leve, a los bordes | 5 muestras | 8 | 12 |
 | Partículas sueltas | 384 | 1 024 | 4 096 | 9 216 |
 | Peñascos y cabuyas hasta | 90 m | 130 m | 200 m | 260 m |
 | Sombras del sol | discos | suaves, 9 lecturas | 16 | 24 |

@@ -269,9 +269,9 @@ const camara = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .3, 160
 escena.fog = new THREE.FogExp2(0xa9c3d6, .00011);
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix(); });
 
-// desenfoque de movimiento: completo volando; en tierra, mínimo (lo pidió el dueño). Se apaga en Ajustes; empieza apagado si el equipo pide menos movimiento
+// desenfoque de movimiento: completo en todo vehículo (avioneta, moto, camioneta, burro); a pie, mínimo (lo pidió el dueño). Se apaga en Ajustes; empieza apagado si el equipo pide menos movimiento
 const OPC_DESENFOQUE = () => { try { const v = localStorage.getItem('limphoria-desenfoque'); return v === null ? !matchMedia('(prefers-reduced-motion: reduce)').matches : v === '1'; } catch { return true; } };
-let BARRIDO = .22; const EN_TIERRA = .22; // qué parte del desenfoque de vuelo queda a pie, en moto, en camioneta o rodando por la pista
+let BARRIDO = .22; const A_PIE = .22; // qué parte del desenfoque queda a pie
 /* filtro cinematográfico: bloom, gradación de color cálida, destello del sol y viñeta */
 let POST = null;
 {
@@ -2976,7 +2976,7 @@ function cuadro(ahora) {
     PART.paso(panelAbierto() ? 0 : dt, tiempo, cp, renderer.domElement.height, camara.fov, clamp((BIOMA.bosque(cp.x, cp.z) - .1) * 2.5, .15, 1)); }
   { // desenfoque de movimiento: quién va contigo (se ve nítido) y, en Baja, qué tan rápido avanzas
     const m = POST.mov, v = vehiculoActual(); m.dt = POST.tono.dt = dt; m.tiempo = tiempo; m.densidad = escena.fog.density; m.objeto = v;
-    BARRIDO = lerp(BARRIDO, E.modo === 'avion' && !A.enSuelo ? 1 : EN_TIERRA, Math.min(1, dt * 2.5)); m.fuerza = .5 * BARRIDO;
+    BARRIDO = lerp(BARRIDO, E.modo === 'avion' || J.carro || J.moto || J.burro ? 1 : A_PIE, Math.min(1, dt * 2.5)); m.fuerza = .5 * BARRIDO;
     const vel = velCam.subVectors(cp, antCam).divideScalar(Math.max(dt, 1e-3)); antCam.copy(cp); const r = vel.length(), g = POST.grado.uniforms;
     if (Q.graf.desenfoque || r > 400 || !OPC_DESENFOQUE_ON) g.uVel.value = 0; else { g.uVel.value = lerp(g.uVel.value, clamp((r - 7) / 45, 0, 1) * BARRIDO, .15); if (r > 1) { const f = tmp.copy(cp).addScaledVector(vel, 100 / r).project(camara); if (f.z < 1) g.uFoco.value.set(clamp(f.x * .5 + .5, 0, 1), clamp(f.y * .5 + .5, 0, 1)); else g.uVel.value = 0; } }
   }
