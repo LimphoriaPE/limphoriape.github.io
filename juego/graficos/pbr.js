@@ -4,7 +4,7 @@
 //  · Media, Alta y Ultra: MeshStandardMaterial con esos mapas y reflejos del cielo real (mapa de entorno que cambia con la hora).
 //  · Baja: los mismos relieves sobre el material sencillo (Lambert), sin reflejos.
 import * as THREE from 'three';
-import { bordear, desgastar } from './borde.js';
+import { afinar, bordear, desgastar } from './borde.js';
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 export const MOJADO = { value: 0 }; // 0 seco – 1 lluvia fuerte: el suelo se oscurece y brilla
@@ -51,7 +51,7 @@ export function crearPBR({ renderer, escena, activo, liviano }) {
     for (const { rt, foto, op } of PEND.splice(0)) { if (!foto.image) continue; m.uniforms.foto.value = foto; m.uniforms.nor.value = op.normal || null; m.uniforms.uN.value = op.normal ? 1 : 0; m.uniforms.uF.value = (op.fuerza ?? 1) * 5 * (L / 512); m.uniforms.uR.value.set(...(op.rug || [.6, 1])); renderer.setRenderTarget(rt); renderer.render(esc, cam); }
     renderer.setRenderTarget(a); m.dispose();
   }
-  const parche = (f, desgaste) => function (sh, r) { f?.call(this, sh, r); PARCHE(sh); if ((!f || desgaste) && !liviano) desgastar(sh); };
+  const parche = (f, desgaste) => function (sh, r) { f?.call(this, sh, r); PARCHE(sh); afinar(sh); if ((!f || desgaste) && !liviano) desgastar(sh); };
   /** Devuelve el material que toca al nivel actual y recuerda su pareja (sencillo ↔ físico) por si cambia la calidad. */
   function par(p, fis = {}, opc = {}) {
     const a = new THREE[opc.simple || 'MeshLambertMaterial'](p), q = { ...p }; delete q.shininess; delete q.specular; if (opc.sinNormalSimple) a.normalMap = null;

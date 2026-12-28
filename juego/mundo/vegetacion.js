@@ -225,8 +225,8 @@ export function crearVegetacion(ctx) {
               vec3 lp = position * s; float a = j.x * 6.283; lp.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * lp.xz;
               float yT = alturaT(p); vNv = 0.; if (uNv.z > 0. || yT > uNv.x - uNv.y - 130.) vNv = nieveEn(vec3(p.x, yT, p.y), 1., j.y); lp *= 1. - .55 * vNv; if (j.x > 1. - .6 * vNv) lp.y -= 5.; // con nieve el pasto queda aplastado y asoma apenas
               float r = rafaga(p); lp.x += (r * .5 + sin(uViento.x * 2.7 + p.y * .7) * .12) * position.y * s * .45;
-              vec3 w = vec3(p.x, yT - .04, p.y) + lp; if (vFade < .02) w.y -= 1e4;
-              vUv = uv; vCol = texture2D(uColT, tuv).rgb; vWp = w; vLej = smoothstep(uR.z * .3, uR.z * .85, d);
+              vec3 w = vec3(p.x, yT - .07, p.y) + lp; if (vFade < .02) w.y -= 1e4;
+              vUv = uv; vCol = texture2D(uColT, tuv).rgb * mix(vec3(.84, .9, .8), vec3(1.16, 1.08, .98), h1(base + 5.7)); vWp = w; // cada mata con su propio verde vLej = smoothstep(uR.z * .3, uR.z * .85, d);
               vec4 mvPosition = viewMatrix * vec4(w, 1.); gl_Position = projectionMatrix * mvPosition;
               #include <fog_vertex>
             }`,
@@ -236,8 +236,9 @@ export function crearVegetacion(ctx) {
             #include <fog_pars_fragment>
             void main(){
               vec4 t = texture2D(mapa, vUv); if (t.a < .45 || bayer4(gl_FragCoord.xy) > vFade) discard;
+              float pie = vUv.y - .2 * fract(sin(floor(vUv.x * 46.) * 91.7) * 437.5); if (pie < 0. && vLej < .3) discard; // cada hebra nace a su altura: la mata no termina en una línea recta
               vec3 luz = uAmb + uSolCol * max(uSolDir.y, 0.) * .9;
-              vec3 c = t.r > t.g * 1.05 ? t.rgb * .7 : vCol * (.5 + 1.25 * t.g / .33) * mix(.75, 1., vUv.y);   // las flores conservan su color
+              vec3 c = t.r > t.g * 1.05 ? t.rgb * .7 : vCol * (.5 + 1.25 * t.g / .33) * mix(.62, 1.04, smoothstep(0., .6, vUv.y));   // las flores conservan su color
               c = mix(c, ${COLOR_NIEVE} * .78, vNv * (.62 + .33 * vUv.y)); c = mix(c, vCol * 1.25, vLej * .8 * (1. - vNv));                              // a lo lejos se funde con el color del suelo
               gl_FragColor = vec4(c * luz, 1.);
               #include <fog_fragment>

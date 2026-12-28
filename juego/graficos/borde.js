@@ -14,6 +14,16 @@ const GLSL_BORDE = `{ vec3 boV = normalize(vViewPosition), boS = normalize((view
     outgoingLight += (diffuseColor.rgb * .55 + .12) * boR * uBoF * (uBoCielo * (.55 + .45 * dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz)) + uBoCol * smoothstep(-.25, .9, -dot(boV, boS)) * smoothstep(-.35, .6, dot(normal, boS)) * 2.2); }`;
 /** agrega la luz de borde a un sombreador que ya se está modificando */
 export function bordear(sh) { Object.assign(sh.uniforms, BORDE); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_BORDE_PARS).replace('#include <opaque_fragment>', GLSL_BORDE + '\n#include <opaque_fragment>'); }
+/** grano fino de cerca: la misma foto, más chica, sin sus manchas grandes. A menos de 12 m los muros, techos y maderas no se ven borrosos */
+export function afinar(sh) {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    #ifdef USE_MAP
+    { float afD = length(vViewPosition); vec2 afX = dFdx(vMapUv) * 4.7, afY = dFdy(vMapUv) * 4.7; // las derivadas van fuera del if
+      if (afD < 12.) { vec2 afU = vMapUv * 4.7 + .23; vec3 afL = vec3(.33, .5, .17); float afB = 9. / 512.;
+        float afA = dot(textureGrad(map, afU, afX, afY).rgb, afL), afM = dot(textureGrad(map, afU, vec2(afB, 0.) + afX * 4., vec2(0., afB) + afY * 4.).rgb, afL);
+        diffuseColor.rgb *= mix(1., clamp(afA / max(afM, .02), .6, 1.5), .6 * (1. - smoothstep(5., 12., afD))); } }
+    #endif`);
+}
 /** desgaste con ruido para muros, tejas y maderas: manchas anchas, chorreras de lluvia y zócalo húmedo */
 export function desgastar(sh) {
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDes;').replace('#include <fog_vertex>', `#include <fog_vertex>
