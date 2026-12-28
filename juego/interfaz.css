@@ -1,4 +1,4 @@
-/* Interfaz de Vuelo de Origen (4.40): café oscuro, crema y dorado, líneas finas y esquinas redondas.
+/* Interfaz de Vuelo de Origen: ventanas blancas algo transparentes (4.41), letra café y botones dorados; en pantalla mientras juegas, crema y dorado. Líneas finas y esquinas redondas.
    Se carga después de juego.css: allí está la distribución; aquí, colores, formas y letra de todo lo que se ve encima del mundo.
    Sin desenfoque de fondo (backdrop-filter): sobre el 3D cuesta mucho en celulares. */
 :root{
@@ -6,7 +6,17 @@
   --cafe:#1b1410;--cafe-alto:#2a1f18;--cafe-hud:rgba(24,17,13,.72);--fila:rgba(255,236,208,.055);
   --oro-alto:#f3d492;--oro-bajo:#c18f42;--tinta:#241707;--verde:#8fc98a;--rojo:#e58a72;
   --aro:linear-gradient(180deg,var(--oro-alto),var(--oro-bajo));
+  --boton:rgba(226,185,104,.1);--boton-sobre:rgba(226,185,104,.22);--boton-borde:rgba(226,185,104,.5);--sec:rgba(255,236,208,.06);--sec-borde:rgba(255,232,196,.28);
+  --campo:rgba(0,0,0,.28);--pista:rgba(255,236,208,.18);--lleno:#f3d492;--marcada:rgba(226,185,104,.2);
   --sombra-texto:0 1px 2px rgba(0,0,0,.75),0 0 10px rgba(0,0,0,.55);
+}
+/* ventanas claras: blanco con un toque transparente (el dueño lo pidió). Todo lo de adentro toma estos colores; la letra es oscura para que se lea con cualquier paisaje detrás */
+.panel,.dialogo-caja,body .mp-caja,body .mp-escribir,.toast,.hud-editor{
+  --hueso:#2b1c10;--gris:#66533f;--oro:#80550f;--oro-alto:#6f4708;--linea:rgba(74,48,18,.2);--verde:#27652e;--rojo:#a03522;
+  --cafe:#fff;--vidrio:linear-gradient(180deg,rgba(255,255,255,.97),rgba(255,255,255,.85) 130px);--fila:rgba(255,255,255,.62);
+  --boton:rgba(226,185,104,.3);--boton-sobre:rgba(226,185,104,.55);--boton-borde:rgba(140,94,24,.55);--sec:rgba(255,255,255,.6);--sec-borde:rgba(74,48,18,.35);
+  --campo:rgba(255,255,255,.8);--pista:rgba(74,48,18,.18);--lleno:#e2b968;--marcada:rgba(226,185,104,.6);
+  color:var(--hueso);background:var(--vidrio);
 }
 html,body{font:400 15px/1.45 Jost,system-ui,sans-serif}
 .chip,.encargos,.vuelo,.moto-hud,.panel,.teclas span{-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -14,28 +24,28 @@ html,body{font:400 15px/1.45 Jost,system-ui,sans-serif}
 /* ── botones: el principal, dorado; los demás, de línea fina ── */
 .boton-oro{min-height:50px;padding:0 30px;border:0;border-radius:999px;background:var(--aro);color:var(--tinta);font:600 15px Jost,sans-serif;letter-spacing:.02em;text-transform:none;box-shadow:0 8px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .12s,filter .2s}
 .boton-oro:hover{background:var(--aro);color:var(--tinta);filter:brightness(1.07)}
-.boton-sec,.inicio-botones .boton-sec{min-height:46px;padding:0 22px;border:1px solid rgba(255,232,196,.28);border-radius:999px;background:rgba(255,236,208,.06);color:var(--hueso);font:500 14px Jost,sans-serif;letter-spacing:.01em;text-transform:none;transition:transform .12s,border-color .2s,background .2s}
+.boton-sec,.inicio-botones .boton-sec{min-height:46px;padding:0 22px;border:1px solid var(--sec-borde);border-radius:999px;background:var(--sec);color:var(--hueso);font:500 14px Jost,sans-serif;letter-spacing:.01em;text-transform:none;transition:transform .12s,border-color .2s,background .2s}
 .boton-sec:hover{border-color:var(--oro);color:var(--hueso);background:rgba(226,185,104,.12)}
 .boton-oro:active,.boton-sec:active{transform:scale(.97)}
 .boton-oro:disabled,.boton-sec:disabled{opacity:.5}
-.lista button,.h-acciones button,.m-precio button,.garaje-lista button{min-height:40px;padding:0 16px;border:1px solid rgba(226,185,104,.5);border-radius:999px;background:rgba(226,185,104,.1);color:var(--oro-alto);font:500 14px Jost,sans-serif;letter-spacing:0;text-transform:none;transition:background .15s,color .15s}
-.lista button:hover,.h-acciones button:hover,.m-precio button:hover,.garaje-lista button:hover{background:rgba(226,185,104,.22);border-color:var(--oro)}
-.lista button:active,.h-acciones button:active,.m-precio button:active,.garaje-lista button:active{background:var(--oro);color:var(--tinta)}
+.lista button,.h-acciones button,.m-precio button,.garaje-lista button{min-height:40px;padding:0 16px;border:1px solid var(--boton-borde);border-radius:999px;background:var(--boton);color:var(--oro-alto);font:500 14px Jost,sans-serif;letter-spacing:0;text-transform:none;transition:background .15s,color .15s}
+.lista button:hover,.h-acciones button:hover,.m-precio button:hover,.garaje-lista button:hover{background:var(--boton-sobre);border-color:var(--oro)}
+.lista button:active,.h-acciones button:active,.m-precio button:active,.garaje-lista button:active{background:#e2b968;color:var(--tinta)}
 .lista button.reg{border-color:var(--linea);background:none;color:var(--gris)}
 .lista button:disabled,.h-acciones button:disabled,.m-precio button:disabled,.garaje-lista button:disabled{border-color:var(--linea);background:none;color:var(--gris);opacity:.55;cursor:default}
 .t-cols .lista button{padding:0 13px}.t-cols .lista li{gap:8px}
 .m-precio button{min-width:44px;padding:0 10px}
 .h-acciones .boton-oro{border:0;background:var(--aro);color:var(--tinta);font-weight:600}
-.cerrar{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0 0 2px;border:1px solid var(--linea);border-radius:50%;background:rgba(255,236,208,.06);color:var(--hueso);font:300 26px/1 Jost,sans-serif;touch-action:manipulation;transition:background .2s,border-color .2s}
+.cerrar{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0 0 2px;border:1px solid var(--linea);border-radius:50%;background:var(--sec);color:var(--hueso);font:300 26px/1 Jost,sans-serif;touch-action:manipulation;transition:background .2s,border-color .2s}
 .cerrar:hover{border-color:var(--oro);background:rgba(226,185,104,.14)}
 button:focus-visible,select:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:2px solid var(--oro);outline-offset:2px}
 
 /* ── ventanas ── */
-.panel,.dialogo-caja,body .mp-caja{border:1px solid var(--linea);border-radius:22px;background:linear-gradient(180deg,var(--cafe-alto),var(--cafe) 140px);box-shadow:0 30px 80px rgba(0,0,0,.6)}
-.panel{scrollbar-width:thin;scrollbar-color:rgba(226,185,104,.35) transparent}
+.panel,.dialogo-caja,body .mp-caja{border:1px solid var(--linea);border-radius:22px;background:var(--vidrio);box-shadow:0 24px 70px rgba(0,0,0,.38)}
+.panel{scrollbar-width:thin;scrollbar-color:rgba(140,94,24,.45) transparent}
 /* el título y la × se quedan a la vista aunque bajes por la ventana */
 .panel:not(.panel-hacienda):not(#inventario){padding-top:0}
-.panel:not(.panel-hacienda):not(#inventario)>header{position:sticky;top:0;z-index:3;margin:0 -24px;padding:18px 24px 12px;background:linear-gradient(180deg,var(--cafe-alto) 82%,transparent)}
+.panel:not(.panel-hacienda):not(#inventario)>header{position:sticky;top:0;z-index:3;margin:0 -24px;padding:18px 24px 12px;background:linear-gradient(180deg,rgba(255,255,255,.97) 82%,transparent)}
 .panel header{align-items:center}
 .panel h2,.dialogo-caja h2,body .mp-caja h2{font:500 25px/1.15 Jost,sans-serif;letter-spacing:-.01em;color:var(--hueso)}
 .panel header small,.dialogo-caja small,body .mp-caja small{display:block;margin-bottom:2px;font:500 12px/1.3 Jost,sans-serif;letter-spacing:.02em;text-transform:none;color:var(--oro)}
@@ -43,7 +53,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,[role=button]:focu
 .t-dialogo{margin-top:4px;color:var(--oro-alto)}
 .t-msg,.garaje-msg{font-size:14px;color:var(--oro-alto)}
 .panel footer{color:var(--gris)}
-.dialogo-caja p,body .mp-caja p{font:400 15px/1.5 Jost,sans-serif;color:#d9cdbd}
+.dialogo-caja p,body .mp-caja p{font:400 15px/1.5 Jost,sans-serif;color:#4a3a2a}
+body .mp-caja .mp-error{color:var(--rojo)!important}
 .dialogo{background:rgba(10,6,4,.66)}
 /* filas */
 .lista li,.m-lista li,.garaje-lista li,.rejilla li{border-radius:14px;background:var(--fila)}
@@ -60,24 +71,24 @@ button:focus-visible,select:focus-visible,input:focus-visible,[role=button]:focu
 .garaje-lista .moto-color{width:6px;border-radius:3px}
 .garaje-lista b{font-weight:500}
 /* barras de avance */
-.barra,.m-carga i,.mapa-eco li i,.aire{height:6px;border-radius:3px;background:rgba(255,236,208,.18);overflow:hidden}
+.barra,.m-carga i,.mapa-eco li i,.aire{height:6px;border-radius:3px;background:var(--pista);overflow:hidden}
 .aire{overflow:visible}
-.barra i,.m-carga i b,.mapa-eco li i b{border-radius:3px;background:linear-gradient(90deg,var(--oro-bajo),var(--oro-alto))}
+.barra i,.m-carga i b,.mapa-eco li i b{border-radius:3px;background:linear-gradient(90deg,var(--oro-bajo),var(--lleno))}
 .mapa-eco li i{height:4px}
 /* la línea de aliento (al correr) se queda blanca y fina, como en juego.css: el dueño lo pidió */
 .aliento i{background:#f4f4f2}
 .panel-mapa canvas{border-radius:16px;border:1px solid var(--linea)}
 
 /* ── pestañas (hacienda y catastro) ── */
-.pestanas{display:flex;gap:4px;margin:12px 0 0;padding:4px;border-radius:999px;background:rgba(0,0,0,.26);overflow-x:auto;scrollbar-width:none}
+.pestanas{display:flex;gap:4px;margin:12px 0 0;padding:4px;border-radius:999px;background:rgba(74,48,18,.1);overflow-x:auto;scrollbar-width:none}
 .pestanas button{flex:1 0 auto;min-height:40px;min-width:44px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--gris);font:500 14px Jost,sans-serif;white-space:nowrap;transition:background .2s,color .2s}
-.pestanas button[aria-selected="true"]{background:rgba(226,185,104,.2);color:var(--oro-alto)}
+.pestanas button[aria-selected="true"]{background:var(--marcada);color:var(--oro-alto)}
 .pestanas button[hidden]{display:none}
 .panel header .pestanas{margin:0 0 0 auto}
 
 /* ── hacienda y catastro ── */
 .panel-hacienda{width:min(680px,calc(100vw - 24px));display:flex;flex-direction:column;overflow:hidden}
-.h-cuerpo{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-top:12px;scrollbar-width:thin;scrollbar-color:rgba(226,185,104,.35) transparent}
+.h-cuerpo{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-top:12px;scrollbar-width:thin;scrollbar-color:rgba(140,94,24,.45) transparent}
 .h-cuerpo .lista li{display:flex;justify-content:space-between;gap:12px}.h-cuerpo .lista li b{text-align:right;font-weight:500}.h-cuerpo .lista li>span:first-child{flex:1 0 auto;min-width:4.6em;max-width:55%}
 .h-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .h-acciones button,.cat-lista button{min-height:44px;padding:0 18px}
@@ -92,20 +103,20 @@ button:focus-visible,select:focus-visible,input:focus-visible,[role=button]:focu
 .aj-fila{margin:0;padding:11px 0;min-height:58px;border-top:1px solid var(--linea)}
 .panel-ajustes header+.aj-fila{border-top:0}
 .aj-fila>span b{color:var(--oro-alto);font-weight:500}
-.aj-fila select,.aj-texto{flex:1;max-width:240px;min-height:44px;padding:0 14px;border:1px solid var(--linea);border-radius:12px;background-color:rgba(0,0,0,.28);color:var(--hueso);font:400 15px Jost,sans-serif;transition:border-color .2s}
-.aj-fila select{-webkit-appearance:none;appearance:none;padding-right:36px;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23e2b968' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:12px}
+.aj-fila select,.aj-texto{flex:1;max-width:240px;min-height:44px;padding:0 14px;border:1px solid var(--linea);border-radius:12px;background-color:var(--campo);color:var(--hueso);font:400 15px Jost,sans-serif;transition:border-color .2s}
+.aj-fila select{-webkit-appearance:none;appearance:none;padding-right:36px;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%2380550f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:12px}
 .aj-fila select option{background:var(--cafe);color:var(--hueso)}
 .aj-texto{font-size:16px}.aj-fila select:focus,.aj-texto:focus{border-color:var(--oro)}
 .aj-info{margin:0;padding:0 0 12px;opacity:1;color:var(--gris);font-size:13px}.aj-nota{color:var(--gris)}
 .aj-hud{width:100%;margin:6px 0}.aj-tactil.boton-sec{margin:0 0 12px}
 /* interruptores */
 .aj-check{flex-direction:row-reverse;justify-content:space-between;cursor:pointer}
-.aj-check input{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:48px;height:28px;margin:0;border:1px solid var(--linea);border-radius:14px;background:rgba(0,0,0,.35);cursor:pointer;transition:background .2s,border-color .2s}
+.aj-check input{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:48px;height:28px;margin:0;border:1px solid var(--linea);border-radius:14px;background:var(--pista);cursor:pointer;transition:background .2s,border-color .2s}
 .aj-check input::before{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--gris);transition:transform .2s,background .2s}
 .aj-check input:checked{border-color:transparent;background:var(--oro)}
-.aj-check input:checked::before{transform:translateX(20px);background:var(--tinta)}
+.aj-check input:checked::before{transform:translateX(20px);background:#fff}
 /* deslizadores */
-.aj-rango,.he-tam{-webkit-appearance:none;appearance:none;height:28px;margin:0;background:linear-gradient(rgba(255,236,208,.22),rgba(255,236,208,.22)) center/100% 4px no-repeat;border-radius:2px;cursor:pointer}
+.aj-rango,.he-tam{-webkit-appearance:none;appearance:none;height:28px;margin:0;background:linear-gradient(var(--pista),var(--pista)) center/100% 4px no-repeat;border-radius:2px;cursor:pointer}
 .aj-rango{flex:1;max-width:240px;width:100%}.he-tam{width:110px}
 .aj-rango::-webkit-slider-thumb,.he-tam::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border:0;border-radius:50%;background:var(--aro);box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .aj-rango::-moz-range-thumb,.he-tam::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--oro);box-shadow:0 2px 8px rgba(0,0,0,.5)}
@@ -129,7 +140,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[role=button]:focu
 .aviso{max-width:min(92vw,640px);padding:4px 12px;border:0;background:none;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 5px rgba(0,0,0,.75),0 0 14px rgba(0,0,0,.6);color:var(--hueso);font-weight:500;font-size:15.5px;line-height:1.35;text-align:center;white-space:normal;width:max-content}
 .aviso.hallazgo{max-width:min(92vw,520px);font-size:19px;line-height:1.3}
 .aviso.hallazgo small{display:block;font-size:14px;color:var(--oro)}
-.toast{padding:14px 28px;border:0;border-radius:20px;background:linear-gradient(180deg,var(--cafe-alto),var(--cafe));box-shadow:inset 0 0 0 1px rgba(226,185,104,.45),0 16px 40px rgba(0,0,0,.45)}
+.toast{padding:14px 28px;border:0;border-radius:20px;box-shadow:inset 0 0 0 1px var(--linea),0 14px 36px rgba(0,0,0,.35)}
 .toast small{font:500 13px Jost,sans-serif;letter-spacing:0;text-transform:none;color:var(--oro)}.toast b{font:500 21px/1.25 Jost,sans-serif}
 .actualizar{min-height:46px;border:0;background:var(--aro);color:var(--tinta);font:600 14px Jost,sans-serif;letter-spacing:0;text-transform:none}
 .fps{border-radius:999px;background:var(--cafe-hud);color:var(--hueso)}
@@ -187,13 +198,13 @@ body.editando-hud #minimapa,body.editando-hud #joy{border-radius:50%}
 body.editando-hud [data-hud].hud-oculto{visibility:visible!important;opacity:.3;outline-color:var(--rojo)}
 body.editando-hud [data-hud].hud-elegido{outline:2px solid var(--oro-alto);outline-offset:4px}
 body.editando-hud #teclas,body.editando-hud #aviso,body.editando-hud #toast{display:none!important}
-.hud-editor{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:60;width:min(440px,calc(100vw - 300px));min-width:270px;padding:12px 14px;border:1px solid var(--linea);border-radius:18px;background:linear-gradient(180deg,var(--cafe-alto),var(--cafe));box-shadow:0 14px 40px rgba(0,0,0,.5);color:var(--hueso);font:400 13px Jost,sans-serif;display:grid;gap:9px}
+.hud-editor{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:60;width:min(440px,calc(100vw - 300px));min-width:270px;padding:12px 14px;border:1px solid var(--linea);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.35);font:400 13px Jost,sans-serif;display:grid;gap:9px}
 .hud-editor[hidden]{display:none}
 .he-cab{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;touch-action:none}.he-cab b{font-size:15px;font-weight:500;color:var(--oro)}
 .he-mover{cursor:grab;touch-action:none;user-select:none;padding:6px 8px 6px 0}
 .he-tabs{display:flex;gap:4px;white-space:nowrap}.he-ayuda{margin:0;color:var(--gris);line-height:1.4}
-.hud-editor button{min-height:38px;padding:0 13px;border:1px solid var(--linea);border-radius:999px;background:rgba(255,236,208,.06);color:var(--hueso);font:500 13px Jost,sans-serif;cursor:pointer}
-.hud-editor button.on{border-color:transparent;background:rgba(226,185,104,.22);color:var(--oro-alto)}
+.hud-editor button{min-height:38px;padding:0 13px;border:1px solid var(--sec-borde);border-radius:999px;background:var(--sec);color:var(--hueso);font:500 13px Jost,sans-serif;cursor:pointer}
+.hud-editor button.on{border-color:transparent;background:var(--marcada);color:var(--oro-alto)}
 .hud-editor .he-listo{border:0;padding:0 22px;background:var(--aro);color:var(--tinta);font-weight:600}
 .hud-editor button:disabled{opacity:.5;cursor:default}
 .he-sel{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.he-sel[hidden]{display:none}.he-nombre{font-weight:500;color:var(--oro);min-width:70px}
@@ -214,12 +225,12 @@ body.editando-hud #teclas,body.editando-hud #aviso,body.editando-hud #toast{disp
 .modo-nota{color:var(--gris)}
 
 /* ── sala de amigos (multiplayer.js trae su distribución) ── */
-body .mp-btn{border-color:rgba(255,232,196,.28);background:rgba(255,236,208,.06);letter-spacing:.01em}
+body .mp-btn{border-color:var(--sec-borde);background:var(--sec);letter-spacing:.01em}
 body .mp-btn.oro{border:0;background:var(--aro);color:var(--tinta);font-weight:600}
 body .mp-btn.wa{border-color:#25d366;background:rgba(37,211,102,.16)}body .mp-btn.suave{border-color:transparent;background:none;color:var(--gris)}
 body .mp-codigo{font:600 34px/1.1 Jost,sans-serif;color:var(--oro-alto)}
-body .mp-campo{background:rgba(0,0,0,.28)}body .mp-log div{border-radius:14px;background:var(--cafe-hud)}
-body .mp-escribir{border:1px solid var(--linea);background:var(--cafe)}
+body .mp-campo{background:var(--campo)}body .mp-log div{border-radius:14px;background:var(--cafe-hud)}
+body .mp-escribir{border:1px solid var(--linea)}
 
 /* ── celular acostado: hacienda y alforja van de costado y dejan ver el mundo ── */
 @media (pointer:coarse) and (orientation:landscape),(max-height:520px){
