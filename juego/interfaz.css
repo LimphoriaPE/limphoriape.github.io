@@ -12,10 +12,10 @@
 }
 /* ventanas claras: blanco con un toque transparente (el dueño lo pidió). Todo lo de adentro toma estos colores; la letra es oscura para que se lea con cualquier paisaje detrás */
 .panel,.dialogo-caja,body .mp-caja,body .mp-escribir,.toast,.hud-editor{
-  --hueso:#2b1c10;--gris:#66533f;--oro:#80550f;--oro-alto:#6f4708;--linea:rgba(74,48,18,.2);--verde:#27652e;--rojo:#a03522;
-  --cafe:#fff;--vidrio:linear-gradient(180deg,rgba(255,255,255,.97),rgba(255,255,255,.85) 130px);--fila:rgba(255,255,255,.62);
-  --boton:rgba(226,185,104,.3);--boton-sobre:rgba(226,185,104,.55);--boton-borde:rgba(140,94,24,.55);--sec:rgba(255,255,255,.6);--sec-borde:rgba(74,48,18,.35);
-  --campo:rgba(255,255,255,.8);--pista:rgba(74,48,18,.18);--lleno:#e2b968;--marcada:rgba(226,185,104,.6);
+  --hueso:#2b1c10;--gris:#443424;--oro:#5c3a05;--oro-alto:#553403;--linea:rgba(74,48,18,.26);--verde:#1a4d20;--rojo:#7f2312;
+  --cafe:#fff;--vidrio:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.66) 130px);--fila:rgba(255,255,255,.45);
+  --boton:rgba(236,200,124,.55);--boton-sobre:rgba(236,200,124,.8);--boton-borde:rgba(140,94,24,.55);--sec:rgba(255,255,255,.6);--sec-borde:rgba(74,48,18,.35);
+  --campo:rgba(255,255,255,.8);--pista:rgba(74,48,18,.18);--lleno:#e2b968;--marcada:rgba(236,200,124,.8);
   color:var(--hueso);background:var(--vidrio);
 }
 html,body{font:400 15px/1.45 Jost,system-ui,sans-serif}
@@ -45,7 +45,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[role=button]:focu
 .panel{scrollbar-width:thin;scrollbar-color:rgba(140,94,24,.45) transparent}
 /* el título y la × se quedan a la vista aunque bajes por la ventana */
 .panel:not(.panel-hacienda):not(#inventario){padding-top:0}
-.panel:not(.panel-hacienda):not(#inventario)>header{position:sticky;top:0;z-index:3;margin:0 -24px;padding:18px 24px 12px;background:linear-gradient(180deg,rgba(255,255,255,.97) 82%,transparent)}
+.panel:not(.panel-hacienda):not(#inventario)>header{position:sticky;top:0;z-index:3;margin:0 -24px;padding:18px 24px 12px;background:linear-gradient(180deg,rgba(255,255,255,.76) 82%,transparent)}
 .panel header{align-items:center}
 .panel h2,.dialogo-caja h2,body .mp-caja h2{font:500 25px/1.15 Jost,sans-serif;letter-spacing:-.01em;color:var(--hueso)}
 .panel header small,.dialogo-caja small,body .mp-caja small{display:block;margin-bottom:2px;font:500 12px/1.3 Jost,sans-serif;letter-spacing:.02em;text-transform:none;color:var(--oro)}
@@ -53,7 +53,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[role=button]:focu
 .t-dialogo{margin-top:4px;color:var(--oro-alto)}
 .t-msg,.garaje-msg{font-size:14px;color:var(--oro-alto)}
 .panel footer{color:var(--gris)}
-.dialogo-caja p,body .mp-caja p{font:400 15px/1.5 Jost,sans-serif;color:#4a3a2a}
+.dialogo-caja p,body .mp-caja p{font:400 15px/1.5 Jost,sans-serif;color:#3a2a1b}
 body .mp-caja .mp-error{color:var(--rojo)!important}
 .dialogo{background:rgba(10,6,4,.66)}
 /* filas */
@@ -244,4 +244,6 @@ body .mp-escribir{border:1px solid var(--linea)}
   .panel-hacienda footer{margin-top:6px;padding-top:8px;font-size:13px}
   #inventario{display:flex;flex-direction:column;overflow:hidden}#inv-alforja,#inv-catastro{flex:1;min-height:0;overflow:auto}
   .aviso{font-size:14.5px}
+  /* la ventana deja ver lo de atrás: se esconden mapa, altura e iconos para que no se crucen con la letra (el dinero se queda) */
+  body:has(.panel:not([hidden])) :is(#minimapa,#altitud,#hud-camara,#hud-ajustes,#vuelo,#moto-hud,.mp-hud){visibility:hidden}
 }
