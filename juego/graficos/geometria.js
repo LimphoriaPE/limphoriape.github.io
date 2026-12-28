@@ -8,6 +8,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { hash4 } from '../mundo/bioma.js';
 import { material as matPBR } from './pbr.js';
 import { NIEBLA, GLSL_NIEBLA_PARS, GLSL_NIEBLA } from '../mundo/vegetacion.js';
+import { NIEVE, GLSL_NIEVE_PARS, GLSL_NIEVE, COLOR_NIEVE } from './nieve.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const rng = s => () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -74,10 +75,12 @@ export function crearMonte({ escena, F, NR, bioma, enCamino, estorba }) {
     if (cache.size > 500) cache.clear(); cache.set(k, c); return c;
   }
   const conMonte = roca => function (sh) { // piedra en tres planos con musgo arriba, y encogido suave en el borde de lo visible
-    Object.assign(sh.uniforms, NIEBLA, { uFin, uRocaT: { value: F.roca }, uRocaN: { value: NR.roca } });
+    Object.assign(sh.uniforms, NIEBLA, NIEVE, { uFin, uRocaT: { value: F.roca }, uRocaN: { value: NR.roca } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uFin; varying vec3 vMw, vMn;').replace('#include <begin_vertex>', `#include <begin_vertex>
       { vec3 ci = (instanceMatrix * vec4(0., 0., 0., 1.)).xyz; transformed *= 1. - smoothstep(uFin.x, uFin.y, distance(ci.xz, cameraPosition.xz)); vMw = (instanceMatrix * vec4(transformed, 1.)).xyz; vMn = normalize(mat3(instanceMatrix) * objectNormal); }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uRocaT, uRocaN; varying vec3 vMw, vMn;\n${GLSL_NIEBLA_PARS}`).replace('#include <fog_fragment>', '#include <fog_fragment>\n' + GLSL_NIEBLA('vMw'));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uRocaT, uRocaN; varying vec3 vMw, vMn;\n${GLSL_NIEBLA_PARS} ${GLSL_NIEVE_PARS} ${GLSL_NIEVE}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (uNv.z > 0. || vMw.y > uNv.x - uNv.y - 130.) diffuseColor.rgb = mix(diffuseColor.rgb, ${COLOR_NIEVE}, nieveEn(vMw, normalize(vMn).y, fract(vMw.x * .31 + vMw.z * .23)) * .94);`).replace('#include <fog_fragment>', '#include <fog_fragment>\n' + GLSL_NIEBLA('vMw'));
     if (roca) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `vec3 bw = pow(abs(normalize(vMn)), vec3(4.)); bw /= bw.x + bw.y + bw.z; vec3 tR = texture2D(uRocaT, vMw.zy / 2.4).rgb * bw.x + texture2D(uRocaT, vMw.xz / 2.4).rgb * bw.y + texture2D(uRocaT, vMw.xy / 2.4).rgb * bw.z;
         float vet = texture2D(uRocaT, vMw.xz / 11. + vMw.y * .13).g, mus = smoothstep(.45, .85, vMn.y + (vet - .25) * .9); diffuseColor.rgb *= mix(tR * 1.55 * vec3(1.02, .98, .92), vec3(.1, .15, .045) + tR * .35, mus * .75);`)
       .replace('#include <normal_fragment_maps>', `{ vec4 qx = texture2D(uRocaN, vMw.zy / 2.4), qy = texture2D(uRocaN, vMw.xz / 2.4), qz = texture2D(uRocaN, vMw.xy / 2.4); vec2 a = qx.xy * 2. - 1., b = qy.xy * 2. - 1., c = qz.xy * 2. - 1.;

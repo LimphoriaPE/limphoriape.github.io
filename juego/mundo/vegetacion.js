@@ -9,13 +9,16 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { crearBioma, ESPECIES } from './bioma.js';
 import { arbolRamificado } from '../graficos/geometria.js';
 import { PARCHE } from '../graficos/pbr.js';
+import { REL, GLSL_REL_PARS, GLSL_COPAS, GLSL_BORDE_BOSQUE } from '../graficos/relieve.js';
+import { NIEVE, GLSL_NIEVE_PARS, GLSL_NIEVE, COLOR_NIEVE } from '../graficos/nieve.js';
 
 // ruido de gradiente entrelazado: un patrón de puntos fino, sin la trama cuadriculada del Bayer
 export const GLSL_BAYER = `float bayer4(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }`;
 // niebla por altura: separa los planos de montaña y deja neblina en los valles
-export const NIEBLA = { uNbBase: { value: 900 }, uNbEsc: { value: 420 }, uNbK: { value: .00042 }, uNbF: { value: .55 } };
-export const GLSL_NIEBLA_PARS = `uniform float uNbBase, uNbEsc, uNbK, uNbF;`;
+export const NIEBLA = { uNbBase: { value: 900 }, uNbEsc: { value: 420 }, uNbK: { value: .00042 }, uNbF: { value: .55 }, uNbT: { value: 0 }, uNbR: { value: 0 } }; // uNbT: viento de la niebla · uNbR: qué tan partida en bancos (madrugada)
+export const GLSL_NIEBLA_PARS = `uniform float uNbBase, uNbEsc, uNbK, uNbF, uNbT, uNbR;`;
 export const GLSL_NIEBLA = (pos) => `{ float dC = distance(${pos}, cameraPosition); float hf = (1. - exp(-dC * uNbK)) * exp(-max(${pos}.y - uNbBase, 0.) / uNbEsc);
+  if (uNbR > .01) { float nbR = .5 + .5 * sin(${pos}.x * .0023 + uNbT + 1.7 * sin(${pos}.z * .0016 - uNbT * .6)) * cos(${pos}.z * .0029 - uNbT * .8 + 1.3 * sin(${pos}.x * .0011)); hf *= mix(1., .3 + 1.5 * nbR, uNbR); }
   gl_FragColor.rgb = mix(gl_FragColor.rgb, atCol, clamp(hf * uNbF, 0., .85)); }`;
 export const VIENTO = { value: new THREE.Vector2(0, 1) }; // x: tiempo, y: fuerza
 const GLSL_VIENTO = `uniform vec2 uViento;
@@ -62,7 +65,7 @@ export function modelos(H, F, detalle = 0, NR = {}) {
 function materialPlanta(tex, uFade, opts = {}) {
   const m = tex ? new THREE.MeshLambertMaterial({ map: tex, alphaTest: .45, side: THREE.DoubleSide, emissive: 0x0b1405 }) : opts.material.clone();
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uFade, uViento: VIENTO, ...NIEBLA });
+    Object.assign(sh.uniforms, { uFade, uViento: VIENTO, ...NIEBLA, ...NIEVE });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform vec2 uFade; varying float vDistI; varying vec3 vWp;\n${GLSL_VIENTO}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
@@ -72,7 +75,9 @@ function materialPlanta(tex, uFade, opts = {}) {
           if (vDistI > uFade.y) transformed *= 0.; // fuera de rango: ni se dibuja
         #endif`)
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n#ifdef USE_INSTANCING\nvWp = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;\n#else\nvWp = (modelMatrix * vec4(transformed, 1.)).xyz; vDistI = 0.;\n#endif');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec2 uFade; varying float vDistI; varying vec3 vWp;\n${GLSL_BAYER}\n${GLSL_NIEBLA_PARS}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec2 uFade; varying float vDistI; varying vec3 vWp;\n${GLSL_BAYER}\n${GLSL_NIEBLA_PARS} ${GLSL_NIEVE_PARS} ${GLSL_NIEVE}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (uNv.z > 0. || vWp.y > uNv.x - uNv.y - 130.) diffuseColor.rgb = mix(diffuseColor.rgb, ${COLOR_NIEVE}, nieveEn(vWp, dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz) + ${tex ? '.12' : '-.1'}, clamp(.5 + .3 * sin(vWp.x * 2.3 + sin(vWp.z * 1.7 + vWp.y) * 1.6) + .3 * sin(vWp.z * 2.9 + sin(vWp.x * 1.1) * 2. + vWp.y * 1.9), 0., 1.)) * ${tex ? '(.35 + .65 * smoothstep(.015, .22, diffuseColor.g)) * .84' : '.7'});`)
       .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nif (bayer4(gl_FragCoord.xy) < smoothstep(uFade.x, uFade.y, vDistI)) discard;')
       .replace('#include <fog_fragment>', '#include <fog_fragment>\n' + GLSL_NIEBLA('vWp'));
     if (m.normalMap) PARCHE(sh); // relieve de la corteza
@@ -100,7 +105,7 @@ function hornear(renderer, mod) {
 function materialBillboard(imp, uFade) {
   return new THREE.ShaderMaterial({
     fog: true, transparent: false,
-    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), mapa: { value: imp.tex }, uTam: { value: new THREE.Vector2(imp.w, imp.h) }, uFade, uViento: VIENTO, ...LUZ, ...NIEBLA },
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), mapa: { value: imp.tex }, uTam: { value: new THREE.Vector2(imp.w, imp.h) }, uFade, uViento: VIENTO, ...LUZ, ...NIEBLA, ...NIEVE },
     vertexShader: `attribute vec3 iPos; attribute vec2 iDat; uniform vec2 uTam; uniform vec4 uFade; varying vec2 vUv; varying float vTono, vDist; varying vec3 vN, vWp;
       ${GLSL_VIENTO}
       #include <fog_pars_vertex>
@@ -116,13 +121,14 @@ function materialBillboard(imp, uFade) {
       }`,
     fragmentShader: `uniform sampler2D mapa; uniform vec4 uFade; uniform vec3 uSolDir, uSolCol, uAmb; varying vec2 vUv; varying float vTono, vDist; varying vec3 vN, vWp;
       ${GLSL_BAYER}
-      ${GLSL_NIEBLA_PARS}
+      ${GLSL_NIEBLA_PARS} ${GLSL_NIEVE_PARS} ${GLSL_NIEVE}
       #include <fog_pars_fragment>
       void main(){
         vec4 t = texture2D(mapa, vUv); if (t.a < .5) discard;
         float b = bayer4(gl_FragCoord.xy); if (b > smoothstep(uFade.x, uFade.y, vDist) || b < smoothstep(uFade.z, uFade.w, vDist)) discard;
         vec3 luz = uAmb + uSolCol * max(dot(normalize(vN), uSolDir), 0.) * .85;
-        gl_FragColor = vec4(t.rgb * .62 * vTono * luz, 1.);
+        vec3 cT = t.rgb * .62 * vTono; if (uNv.z > 0. || vWp.y > uNv.x - uNv.y - 130.) cT = mix(cT, ${COLOR_NIEVE} * (.7 + .5 * t.g), nieveEn(vWp, .25 + vUv.y * .62, fract(vTono * 9. + t.g * 1.7)) * .85);
+        gl_FragColor = vec4(cT * luz, 1.);
         #include <fog_fragment>
         ${GLSL_NIEBLA('vWp')}
       }`,
@@ -153,25 +159,24 @@ export function crearVegetacion(ctx) {
   /* LOD3: capa de copas del bosque (bóveda sobre las laderas boscosas) */
   const dosel = (() => {
     const n = nivel === 'baja' ? 161 : 225, T = datos.MITAD * 2, g = new THREE.PlaneGeometry(T, T, n - 1, n - 1); g.rotateX(-Math.PI / 2);
-    const p = g.attributes.position, aB = new Float32Array(p.count), uv = g.attributes.uv;
+    const p = g.attributes.position, aB = new Float32Array(p.count);
     for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), z = p.getZ(i), b = bioma.bosque(x, z), h = bioma.altura(x, z);
-      const ond = Math.sin(x * .13) * Math.cos(z * .11) * 2.2 + Math.sin(x * .031 + z * .027) * 3; aB[i] = b; p.setY(i, b > .25 ? h + 2.5 + b * 3.5 + ond * .5 : h - 10); // a media altura de las copas: los árboles asoman por encima uv.setXY(i, x / 16, z / 16);
+      const x = p.getX(i), z = p.getZ(i), b = bioma.bosque(x, z), h = bioma.altura(x, z), k = Math.min(1, Math.max(0, (b - .1) / .22));
+      const ond = Math.sin(x * .13) * Math.cos(z * .11) * 2.2 + Math.sin(x * .031 + z * .027) * 3; aB[i] = b; p.setY(i, h - 10 + (12.5 + b * 3.5 + ond * .5) * k); // a media altura de las copas: los árboles asoman por encima
     }
     g.setAttribute('aB', new THREE.BufferAttribute(aB, 1)); g.computeVertexNormals();
-    // textura de copas que se repite sin costura, hecha con la imagen del follaje
-    const c = document.createElement('canvas'); c.width = c.height = 256; const cx = c.getContext('2d'); cx.fillStyle = '#26401c'; cx.fillRect(0, 0, 256, 256);
-    for (let k = 0; k < 70; k++) { const x = Math.random() * 256, y = Math.random() * 256, s = 50 + Math.random() * 60; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) cx.drawImage(H.follaje.image, x - s / 2 + ox, y - s / 2 + oy, s, s); }
-    const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
-    const uFade = { value: new THREE.Vector2(400, 700) }, mt = new THREE.MeshLambertMaterial({ map: tx, color: 0xd2e0b8 });
+    const uFade = { value: new THREE.Vector2(400, 700) }, mt = new THREE.MeshLambertMaterial({ color: 0xffffff });
     mt.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, { uFade, ...NIEBLA });
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aB; varying float vB; varying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = aB; vWp = position;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec2 uFade; varying float vB; varying vec3 vWp;\n${GLSL_BAYER}\n${GLSL_NIEBLA_PARS}`)
-        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vB < .3) discard; float dd = distance(vWp.xz, cameraPosition.xz); if (bayer4(gl_FragCoord.xy) > smoothstep(uFade.x, uFade.y, dd)) discard;')
-        .replace('#include <map_fragment>', `#include <map_fragment>
-          float c1 = texture2D(map, vMapUv * .37).g, c2 = texture2D(map, vMapUv * .09 + .3).g, c3 = texture2D(map, vMapUv * .023).r;
-          diffuseColor.rgb *= (.55 + .9 * c1) * (.7 + .6 * c2) * (.8 + .4 * c3) * mix(vec3(1.), vec3(.86, 1.05, .9), smoothstep(.4, .9, vB));`)
+      Object.assign(sh.uniforms, { uFade, uRuB: { value: ctx.ruido }, ...NIEBLA, ...REL, ...NIEVE });
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aB; varying float vB; varying vec3 vWp, vNm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = aB; vWp = position; vNm = normal;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec2 uFade; uniform sampler2D uRuB; varying float vB; varying vec3 vWp, vNm; ${GLSL_REL_PARS}\n${GLSL_BAYER}\n${GLSL_NIEBLA_PARS} ${GLSL_NIEVE_PARS} ${GLSL_NIEVE} ${GLSL_COPAS} ${GLSL_BORDE_BOSQUE}`)
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+          float dd = distance(vWp.xz, cameraPosition.xz); if (bayer4(gl_FragCoord.xy) > smoothstep(uFade.x, uFade.y, dd)) discard;
+          vec4 rA = texture2D(uRuB, vWp.xz / 210.), rB = texture2D(uRuB, vWp.xz / 47.); if (enBosque(vB, rA.b * .55 + rB.g * .45 - .5) < .37) discard; // orilla quebrada, no un filo recto`)
+        .replace('#include <color_fragment>', 'diffuseColor.rgb = vec3(.045, .082, .029) * mix(vec3(1.1, 1.04, .88), vec3(.8, .97, 1.02), smoothstep(1250., 2150., vWp.y));') // cálido abajo, azulado en el bosque de neblina
+        .replace('#include <normal_fragment_maps>', `{ vec3 nC = normalize(vNm); float oC = 1.; copasEn(vWp, dd, rA.g, diffuseColor.rgb, nC, oC);
+          if (uNv.z > 0. || vWp.y > uNv.x - uNv.y - 130.) diffuseColor.rgb = mix(diffuseColor.rgb, ${COLOR_NIEVE}, nieveEn(vWp, normalize(nC).y + .1, clamp(rB.b * .7 + oC * .3, 0., 1.)) * .82);
+          diffuseColor.rgb *= oC; normal = normalize((viewMatrix * vec4(normalize(nC), 0.)).xyz); }`)
         .replace('#include <fog_fragment>', '#include <fog_fragment>\n' + GLSL_NIEBLA('vWp'));
     };
     const malla = new THREE.Mesh(g, mt); malla.frustumCulled = false; escena.add(malla); return { malla, uFade };
@@ -187,7 +192,7 @@ export function crearVegetacion(ctx) {
     const EX = Array.from({ length: 64 }, () => new THREE.Vector4(0, 0, 0, 0)), EXR = Array.from({ length: 64 }, () => new THREE.Vector2(1, 0));
     const tProf = new THREE.DataTexture(PROF, N, N, THREE.RedFormat, THREE.FloatType); tProf.needsUpdate = true;
     const M = datos.EXC?.masc, tMasc = M ? new THREE.DataTexture(M.d, M.n, M.n, THREE.RedFormat) : new THREE.DataTexture(new Uint8Array(1), 1, 1, THREE.RedFormat); tMasc.magFilter = tMasc.minFilter = THREE.LinearFilter; tMasc.needsUpdate = true;
-    const U = { uMasc: { value: tMasc }, uProf: { value: tProf }, uAlt: { value: tAlt }, uDen: { value: tDen }, uColT: { value: tCol }, mapa: { value: H.mata }, uN: { value: N }, uCelda: { value: CELDA }, uMitad: { value: MITAD }, uEx: { value: EX }, uExR: { value: EXR }, uExN: { value: 0 }, uViento: VIENTO, ...LUZ, ...NIEBLA };
+    const U = { uMasc: { value: tMasc }, uProf: { value: tProf }, uAlt: { value: tAlt }, uDen: { value: tDen }, uColT: { value: tCol }, mapa: { value: H.mata }, uN: { value: N }, uCelda: { value: CELDA }, uMitad: { value: MITAD }, uEx: { value: EX }, uExR: { value: EXR }, uExN: { value: 0 }, uViento: VIENTO, ...LUZ, ...NIEBLA, ...NIEVE };
     const anillos = [];
     const crear = () => {
       anillos.forEach(a => { escena.remove(a.malla); a.malla.geometry.dispose(); }); anillos.length = 0;
@@ -199,7 +204,7 @@ export function crearVegetacion(ctx) {
         g.index = bm.index; g.setAttribute('position', bm.attributes.position); g.setAttribute('uv', bm.attributes.uv); g.setAttribute('aCel', new THREE.InstancedBufferAttribute(cel, 2)); g.instanceCount = n;
         const m = new THREE.ShaderMaterial({ fog: true, side: THREE.DoubleSide, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...U, uEsp: { value: esp }, uR: { value: new THREE.Vector4(rin, rout, R, tam) } },
           vertexShader: `attribute vec2 aCel; uniform sampler2D uAlt, uDen, uColT, uProf, uMasc; uniform float uN, uCelda, uMitad, uEsp; uniform vec4 uR; uniform vec4 uEx[64]; uniform vec2 uExR[64]; uniform int uExN;
-            varying vec2 vUv; varying vec3 vCol, vWp; varying float vFade, vLej;
+            varying vec2 vUv; varying vec3 vCol, vWp; varying float vFade, vLej, vNv; ${GLSL_NIEVE_PARS} ${GLSL_NIEVE}
             ${GLSL_VIENTO}
             #include <fog_pars_vertex>
             float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -218,13 +223,14 @@ export function crearVegetacion(ctx) {
               vFade = anillo * borde * (j.x < den ? 1. : 0.) * seco;
               float s = (.65 + j.y * .7) * uR.w * (.35 + .65 * borde);
               vec3 lp = position * s; float a = j.x * 6.283; lp.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * lp.xz;
+              float yT = alturaT(p); vNv = 0.; if (uNv.z > 0. || yT > uNv.x - uNv.y - 130.) vNv = nieveEn(vec3(p.x, yT, p.y), 1., j.y); lp *= 1. - .55 * vNv; if (j.x > 1. - .6 * vNv) lp.y -= 5.; // con nieve el pasto queda aplastado y asoma apenas
               float r = rafaga(p); lp.x += (r * .5 + sin(uViento.x * 2.7 + p.y * .7) * .12) * position.y * s * .45;
-              vec3 w = vec3(p.x, alturaT(p) - .04, p.y) + lp; if (vFade < .02) w.y -= 1e4;
+              vec3 w = vec3(p.x, yT - .04, p.y) + lp; if (vFade < .02) w.y -= 1e4;
               vUv = uv; vCol = texture2D(uColT, tuv).rgb; vWp = w; vLej = smoothstep(uR.z * .3, uR.z * .85, d);
               vec4 mvPosition = viewMatrix * vec4(w, 1.); gl_Position = projectionMatrix * mvPosition;
               #include <fog_vertex>
             }`,
-          fragmentShader: `uniform sampler2D mapa; uniform vec3 uSolDir, uSolCol, uAmb; varying vec2 vUv; varying vec3 vCol, vWp; varying float vFade, vLej;
+          fragmentShader: `uniform sampler2D mapa; uniform vec3 uSolDir, uSolCol, uAmb; varying vec2 vUv; varying vec3 vCol, vWp; varying float vFade, vLej, vNv;
             ${GLSL_BAYER}
             ${GLSL_NIEBLA_PARS}
             #include <fog_pars_fragment>
@@ -232,7 +238,7 @@ export function crearVegetacion(ctx) {
               vec4 t = texture2D(mapa, vUv); if (t.a < .45 || bayer4(gl_FragCoord.xy) > vFade) discard;
               vec3 luz = uAmb + uSolCol * max(uSolDir.y, 0.) * .9;
               vec3 c = t.r > t.g * 1.05 ? t.rgb * .7 : vCol * (.5 + 1.25 * t.g / .33) * mix(.75, 1., vUv.y);   // las flores conservan su color
-              c = mix(c, vCol * 1.25, vLej * .8);                              // a lo lejos se funde con el color del suelo
+              c = mix(c, ${COLOR_NIEVE} * .78, vNv * (.62 + .33 * vUv.y)); c = mix(c, vCol * 1.25, vLej * .8 * (1. - vNv));                              // a lo lejos se funde con el color del suelo
               gl_FragColor = vec4(c * luz, 1.);
               #include <fog_fragment>
               ${GLSL_NIEBLA('vWp')}
@@ -282,7 +288,7 @@ export function crearVegetacion(ctx) {
   }
   aplicarNivel();
   return {
-    tAlt: pasto.U.uAlt.value, bioma, modelos: MOD, materialPlanta, fadeMalla, BB, LOD0, dosel,
+    tAlt: pasto.U.uAlt.value, tCol: pasto.U.uColT.value, bioma, modelos: MOD, materialPlanta, fadeMalla, BB, LOD0, dosel,
     get pastos() { return pasto.mallas; }, exclusiones(lista) { lista.slice(0, 64).forEach((e, i) => { pasto.EX[i].set(e.x, e.z, e.w, e.d); pasto.EXR[i].set(e.c, e.s); }); pasto.U.uExN.value = Math.min(64, lista.length); },
     setNivel(n) { nivel = n; aplicarNivel(); },
     update(cam, alturaSobreSuelo, t) {

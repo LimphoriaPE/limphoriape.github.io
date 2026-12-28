@@ -3,6 +3,7 @@
 // puentes donde el camino cruza un río y una máscara para que no crezca vegetación encima.
 import * as THREE from 'three';
 import { material as matPBR } from '../graficos/pbr.js';
+import { nevar } from '../graficos/nieve.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const ANCHO = [6.5, 5.6, 4.6, 4.2, 3.4, 2.6]; // secondary, tertiary, unclassified, residential, service, track
@@ -144,7 +145,7 @@ export function crearCaminos({ escena, caminos, alturaMalla, aguaEn, tex, texMad
   });
 
   // material: textura de tierra con mezcla suave en los bordes; sin escribir profundidad en los bordes
-  const mat = matPBR({ map: tex, normalMap: NN.camino || null, vertexColors: true, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, { envMapIntensity: .3 });
+  const mat = matPBR({ map: tex, normalMap: NN.camino || null, vertexColors: true, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, { envMapIntensity: .3 }, { obc: sh => nevar(sh, .6), clave: 'camino', desgaste: true }); // con nieve quedan las huellas de tierra
   const grupo = new THREE.Group(); grupo.name = 'caminos';
   for (const T of tiles.values()) {
     if (!T.idx.length) continue;
