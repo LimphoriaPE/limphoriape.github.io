@@ -201,7 +201,7 @@ a{color:inherit}
 .tc header a{font:400 11px Jost,sans-serif;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--hueso);white-space:nowrap;padding:8px 0}
 .tc header a:hover{text-decoration:underline;text-underline-offset:4px}
 .grano-m{--lleno:1;display:block;flex:none;width:34px;height:24px;border-radius:50%;position:relative;transform:rotate(-24deg) scale(calc(.55 + .45 * var(--lleno)));opacity:calc(.3 + .7 * var(--lleno));transition:transform .25s var(--ease)}
-.grano-m.real{border-radius:0;box-shadow:none!important}.grano-m.real::after{display:none}
+.grano-m.pintado{border-radius:0;box-shadow:none!important}.grano-m.pintado::after{display:none}
 .grano-m::after{content:"";position:absolute;left:12%;right:12%;top:46%;height:2px;border-radius:2px;background:rgba(0,0,0,.75);transform:skewY(-8deg)}
 .grano-m[data-swatch="medio"]{background:radial-gradient(70% 70% at 35% 30%,#b77a45,#7a4723 60%,#4a2a15)}
 .grano-m[data-swatch="oscuro"]{background:radial-gradient(70% 70% at 35% 30%,#4a3326,#1c120d 60%,#0b0706);box-shadow:inset -3px -3px 6px rgba(255,255,255,.05),inset 3px 3px 5px rgba(255,236,210,.18)}
@@ -235,17 +235,12 @@ a{color:inherit}
 .lb{position:relative;cursor:pointer;transition:border-color .3s var(--ease),transform .3s var(--ease);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);border:1px solid var(--linea);border-radius:6px;overflow:hidden;background:var(--grano)}
 .lb-foto{position:relative;min-height:clamp(220px,34svh,330px)}
 .lb-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
-.lb-foto .etiqueta{font-size:13px;left:12px;top:10px}
 .dcto-b{position:absolute;z-index:1;left:12px;bottom:12px;padding:6px 12px;border-radius:999px;background:var(--hueso);color:var(--noche);font:500 13px Jost,sans-serif;letter-spacing:.06em}
 .lb-foto .real{right:10px;top:10px;font-size:9px;padding:3px 8px}
-.lb-datos{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:clamp(16px,2vw,26px);border-left:1px solid var(--linea)}
-.lb h3{margin:0;font:900 clamp(22px,2.1vw,30px)/1.05 var(--titulo);letter-spacing:-.01em}
-.lb .det{margin:0;font:300 14px/1.4 Jost,sans-serif;color:var(--desc)}
-.lb-tueste{display:flex;align-items:center;gap:10px;margin:6px 0 0;font:300 13px/1.35 Jost,sans-serif;color:var(--desc)}
-.lb-tueste b{font-weight:500;color:var(--hueso)}
-.lb-tueste .grano-m{width:26px;height:18px}
-.lb-notas{margin:2px 0 0;font:italic 400 15px/1.4 var(--frase);color:var(--hueso)}
-.lb-acc{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.lb-datos{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(16px,2vw,24px);padding:clamp(16px,2vw,26px);border-left:1px solid var(--linea);text-align:center}
+.lb h3{margin:0;font:900 clamp(22px,2.1vw,30px)/1.05 var(--titulo);letter-spacing:-.01em;text-wrap:balance}
+.lb-datos .grano-m{width:44px;height:31px}
+.lb-acc{align-self:stretch}
 .lb-link{color:inherit;text-decoration:none}
 .lb-link::after{content:"";position:absolute;inset:0;z-index:1;border-radius:6px}
 .lb:hover{border-color:rgba(244,244,242,.55)}.lb:active{transform:scale(.995)}
@@ -253,10 +248,9 @@ a{color:inherit}
 .lb-link:focus-visible{outline:none}.lb:has(.lb-link:focus-visible){outline:1px solid var(--hueso);outline-offset:3px}
 .lb-ficha{font:400 11px Jost,sans-serif;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;color:var(--hueso)}
 .lb-ficha:hover{text-decoration:underline;text-underline-offset:4px}
-.lb .anadir{margin-top:0}
+.lb .anadir{margin-top:0;justify-content:center}
 .lb .anadir button.mas{padding:11px 14px}
-@media(max-width:899px){.lbs{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:16px}.lb{grid-template-columns:minmax(0,.7fr) minmax(0,1fr)}.lb-foto{min-height:0}.lb-datos{padding:14px;gap:6px}.lb h3{font-size:20px}.lb .det{font-size:12.5px}.lb-tueste{font-size:12px;margin-top:2px}.lb-notas{font-size:13.5px}.lb-acc{gap:8px;margin-top:4px}.lb .anadir button.mas{padding:9px 12px;min-height:40px}.lb .cant button{width:36px;height:36px}.lb-foto .etiqueta{display:none}}
-@media(max-width:899px) and (max-height:860px){.lb-notas{display:none}}
+@media(max-width:899px){.lbs{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:16px}.lb{grid-template-columns:minmax(0,.7fr) minmax(0,1fr)}.lb-foto{min-height:196px}.lb-datos{padding:14px;gap:16px}.lb h3{font-size:20px}.lb .anadir button.mas{padding:9px 12px;min-height:40px}.lb .cant button{width:36px;height:36px}}
 .transito{position:fixed;inset:0;width:100%;height:100%;z-index:15;pointer-events:none;opacity:0}
 .ritual{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,6vw,96px);align-items:center}
 .ritual figure{margin:0;position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:4px}
@@ -454,23 +448,19 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
       </figure>
       <div class="lbs revela" id="lbs" style="--d:.15s">
         <article class="lb" data-r="medio">
-          <div class="lb-foto"><span class="etiqueta">Bolsa 250 g</span><span class="real">Foto real</span><span class="dcto-b">−10%</span><img src="img/bolsa-noche.jpg" width="720" height="726" alt="Bolsa negra de café Limphoria Black de 250 gramos" loading="lazy"></div>
+          <div class="lb-foto"><span class="real">Foto real</span><span class="dcto-b">−10%</span><img src="img/bolsa-noche.jpg" width="720" height="726" alt="Bolsa negra de café Limphoria Black de 250 gramos" loading="lazy"></div>
           <div class="lb-datos">
             <h3><a class="lb-link" href="caramelo/">Limphoria Black Caramelo</a></h3>
-            <p class="det">Arábica · cierre zip</p>
-            <p class="lb-tueste"><i class="grano-m" data-swatch="medio" aria-hidden="true"></i><span><b>Tostado medio</b><br>9–11 min · 210–220 °C</span></p>
-            <p class="lb-notas">Caramelo y miel · nuez tostada · toque cítrico</p>
+            <i class="grano-m" data-swatch="medio" aria-hidden="true"></i>
             <div class="lb-acc"><div class="anadir" data-id="caramelo"><button type="button" class="mas" data-d="1" aria-label="Añadir Caramelo al pedido">Añadir</button>
                 <div class="cant" hidden><button type="button" data-d="-1" aria-label="Quitar uno de Caramelo">−</button><output aria-live="polite">0</output><button type="button" data-d="1" aria-label="Añadir uno de Caramelo">+</button></div></div></div>
           </div>
         </article>
         <article class="lb" data-r="oscuro">
-          <div class="lb-foto"><span class="etiqueta">Bolsa 250 g</span><span class="real">Foto real</span><span class="dcto-b">−10%</span><img src="img/bolsa-noche.jpg" width="720" height="726" alt="Bolsa negra de café Limphoria Black de 250 gramos" loading="lazy"></div>
+          <div class="lb-foto"><span class="real">Foto real</span><span class="dcto-b">−10%</span><img src="img/bolsa-noche.jpg" width="720" height="726" alt="Bolsa negra de café Limphoria Black de 250 gramos" loading="lazy"></div>
           <div class="lb-datos">
             <h3><a class="lb-link" href="chocolate-italiano/">Limphoria Black Chocolate italiano</a></h3>
-            <p class="det">Arábica · cierre zip</p>
-            <p class="lb-tueste"><i class="grano-m" data-swatch="oscuro" aria-hidden="true"></i><span><b>Tostado oscuro</b><br>12–15 min · 240–250 °C</span></p>
-            <p class="lb-notas">Chocolate amargo · toffee oscuro · madera ahumada</p>
+            <i class="grano-m" data-swatch="oscuro" aria-hidden="true"></i>
             <div class="lb-acc"><div class="anadir" data-id="chocolate"><button type="button" class="mas" data-d="1" aria-label="Añadir Chocolate italiano al pedido">Añadir</button>
                 <div class="cant" hidden><button type="button" data-d="-1" aria-label="Quitar uno de Chocolate italiano">−</button><output aria-live="polite">0</output><button type="button" data-d="1" aria-label="Añadir uno de Chocolate italiano">+</button></div></div></div>
           </div>
@@ -735,7 +725,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
   };
 
   // las muestras pequeñas de cada tostado usan el mismo grano realista
-  document.querySelectorAll('.grano-m').forEach(e => { const t = TONO[e.dataset.swatch]; if (!t) return; e.classList.add('real'); e.style.background = `url(${granoReal({ ...t, cara: true, sem: 5 }).toDataURL()}) center/112% auto no-repeat`; });
+  document.querySelectorAll('.grano-m').forEach(e => { const t = TONO[e.dataset.swatch]; if (!t) return; e.classList.add('pintado'); e.style.background = `url(${granoReal({ ...t, cara: true, sem: 5 }).toDataURL()}) center/112% auto no-repeat`; });
 
   /* segunda escena: los granos de la foto se desprenden del montón y caen por gravedad al bajar (y vuelven al subir) */
   const desarme = (() => {
@@ -805,7 +795,7 @@ footer details p{margin:8px 0 0;max-width:40rem;line-height:1.7}
     const LADO = [.4, .14, .32, .22, .37, .09, .28, .18, .42, .11, .25, .34, .16, .3];
     const G = LADO.flatMap((o, j) => { const rot = azar() * 6.28, giro = 2 + azar() * 3, vaiven = 8 + azar() * 12, tam = 40 + azar() * 8, d = j / 13 * .5;
       return [-1, 1].map(lado => ({ r: (lado < 0) === (j % 2 === 0) ? 'medio' : 'oscuro', v: j % 3, x0: .5 + lado * o, y0: -.08, d, rot: lado < 0 ? rot : -rot, giro: lado * giro, tam, vaiven: lado * vaiven })); });
-    const FIN = 26 / (.87 * 96); // al llegar mide lo mismo que el granito de cada café
+    const FIN = 44 / (.87 * 96); // al llegar mide lo mismo que el grano de cada café (.lb-datos .grano-m)
     let W = 0, H = 0, dpr = 1, vivo = false;
     const medir = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; };
     medir(); addEventListener('resize', () => { medir(); requestAnimationFrame(mover); });
