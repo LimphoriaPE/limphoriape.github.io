@@ -10,7 +10,7 @@ Se juega en https://limphoriape.github.io/juego/
 | `index.html`, `juego.css`, `interfaz.css` | La página del juego y su apariencia (`juego.css`: distribución; `interfaz.css`: colores, formas y letra) |
 | `juego.js` | El juego principal: mundo, jugador, avioneta, vehículos, pueblos, tiendas, mapa y HUD |
 | `core/` | Arranque de la app (instalar, actualizar), calidad gráfica y guardado de la partida |
-| `graficos/` | Cielo, nubes, nieve, terreno y su relieve, mapeo tonal, materiales PBR, partículas, desenfoque y formas procedurales |
+| `graficos/` | Cielo, nubes, nieve, terreno y su relieve, mapeo tonal, materiales PBR, partículas y formas procedurales |
 | `mundo/` | El duende (protagonista), agua, biomas, caminos, vegetación, motos, camioneta, física de objetos y la economía de los pueblos |
 | `fauna/` | Peces y Socio, el tigrecito |
 | `multiplayer.js` | Jugar con amigos (salas por link) |
@@ -229,6 +229,11 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.42.1: imagen nítida, sin desenfoque
+
+- El dueño pidió «Quita el desenfoque»: se quitó el **desenfoque de movimiento** en todas las calidades (al correr, al girar la cámara, en moto, en camioneta y volando) y su interruptor en Ajustes. No volver a ponerlo sin que lo pida.
+- El pasto de la pista de aterrizaje se veía borroso de cerca: ahora lleva el grano de la foto del pasto.
+
 ## Versión 4.42: el duende del café
 
 - El protagonista es ahora el **duende del café**, personaje original de Limphoria: bajito y robusto, piel café tostado, nariz ancha, orejas largas, barba, bigote y cejas de hojas de cafeto con cerezas, poncho añil tejido, sombrero de paja piurano, ojotas y su taza blanca colgada a la cintura. Reemplaza al duende verde.
@@ -351,7 +356,7 @@ Todo está en la carpeta `graficos/`, sin descargas nuevas ni servicios de pago,
 - **Dispersión atmosférica** (`graficos/atmosfera.js`): el color del cielo sale de cómo el aire dispersa la luz (Rayleigh, Mie y ozono). El mismo aire tiñe los cerros lejanos y los atardeceres. Reemplaza a `Sky.js`.
 - **Nubes volumétricas** (`graficos/nubes.js`): nubes con cuerpo, sombra propia y borde de luz; se puede volar por dentro y proyectan sombra en el suelo. En Baja son nubes volumétricas ya calculadas al cargar (imágenes que cambian con el sol).
 - **Partículas en GPU** (`graficos/particulas.js`): polvo de llantas y pasos, salpicaduras, estelas de vapor, hojas, polen y luciérnagas. De 384 (Baja) a 9 216 (Ultra).
-- **Desenfoque de movimiento** (`graficos/movimiento.js`): según la velocidad de la cámara; tu personaje o vehículo se queda nítido. En Baja es un barrido leve hacia los bordes, solo a velocidad. Se apaga en **Ajustes → Desenfoque de movimiento**; empieza apagado si el equipo pide menos movimiento.
+- **Desenfoque de movimiento**: se quitó en la 4.42.1 a pedido del dueño. `graficos/movimiento.js` sigue: junta las nubes volumétricas con el paisaje.
 
 - **Malla esculpida y esqueleto** (`graficos/escultura.js`): tu personaje, la gente y los 13 tipos de animales son una sola piel continua. Cada cuerpo se describe con volúmenes (como arcilla), un campo de distancias los funde y la malla sale de su superficie. Cada vértice va atado a huesos: cadera, rodilla, hombro, codo, pecho, cabeza y cuello. Rodillas y codos se doblan solos. Se talla una vez por tipo al cargar y se comparte. Ponchos y polleras son telas con pliegues que siguen al cuerpo.
 - **Ruido procedural** (`graficos/borde.js`): pelaje, tejido y manchas de los animales, desgaste de muros y tejas (Media o más) y el temblor del trazo de tinta. No usa imágenes.
@@ -365,7 +370,6 @@ Todo está en la carpeta `graficos/`, sin descargas nuevas ni servicios de pago,
 |---|---|---|---|---|
 | Materiales PBR | no | sí | sí | sí |
 | Nubes | precalculadas | volumétricas | volumétricas | volumétricas |
-| Desenfoque | leve, a los bordes | 5 muestras | 8 | 12 |
 | Partículas sueltas | 384 | 1 024 | 4 096 | 9 216 |
 | Peñascos y cabuyas hasta | 90 m | 130 m | 200 m | 260 m |
 | Sombras del sol | discos | suaves, 9 lecturas | 16 | 24 |
