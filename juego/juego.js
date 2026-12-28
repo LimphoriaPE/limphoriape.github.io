@@ -2460,7 +2460,7 @@ function cielos() {
   sol.intensity = 3.2 * clamp(elev * 4, 0, 1); { const c = ATMOS.color.sol, m = Math.max(c.r, .02); sol.color.setRGB(1, Math.pow(clamp(c.g / m, .2, 1), .85), Math.pow(clamp(c.b / m, .08, 1), .85)); } // el sol se enrojece solo al cruzar más aire
   hemi.intensity = 1.25 + .4 * dia;
   const luna01 = clamp((-elev - .03) * 7, 0, 1) * clamp(lunaDir.y * 5, 0, 1); if (elev > -.02) luzDir.copy(solDir); else { luzDir.copy(lunaDir); sol.intensity = .85 * luna01; sol.color.setRGB(.56, .7, 1); }
-  ATMOS.noche(lunaDir, clamp(-elev * 5 + .15, 0, 1) * (1 - CLIMA.ahora.nub * .92) * (1 - CLIMA.ahora.niebla * .6), E.hora); renderer.toneMappingExposure = lerp(.78, .95, dia);
+  ATMOS.noche(lunaDir, clamp(-elev * 5 + .15, 0, 1) * (1 - CLIMA.ahora.nub * .92) * (1 - CLIMA.ahora.niebla * .6)); renderer.toneMappingExposure = lerp(.78, .95, dia);
   escena.fog.color.copy(ATMOS.color.espalda).lerp(ATMOS.color.horizonte, .4); if (dia < .3) hemi.color.setRGB(.6, .72, 1); else hemi.color.setHex(0xcfe3ff);
   const luz = new THREE.Color().setRGB(lerp(.25, 1, dia), lerp(.27, lerp(1, .85, dorado), dia), lerp(.35, lerp(1, .78, dorado), dia));
   marNubes.malla.material.uniforms.uOpac.value = Math.max(.5, clamp(1 - (E.hora - 8) / 2.5, 0, 1) + clamp((E.hora - 18.5) / 2, 0, .6)); // el mar de nubes nunca se va del todo
