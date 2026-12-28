@@ -12,6 +12,7 @@ Agrega una línea nueva cada vez que el dueño decida algo importante.
 - Especificaciones como gráficos en blanco, negro y gris. «Proceso de preparación» corto: V60, filtrado.
 - Escena final: título «Café que conecta historias» (todo con el mismo estilo y tamaño), QR que se deslizan a la derecha con flechas, sin contornos; el QR del juego dice «Explorar» (antes «Demo», 27 dic 2026).
 - Menú de arriba: Ritual, Notas, Explorar (se quitó «Lotes»).
+- Tarjetas de café: afuera solo foto, nombre, el grano centrado y «Añadir»; las especificaciones (tueste, minutos, grados, notas, arábica, cierre zip) van adentro, en la ficha de cada café (28 dic 2026).
 
 ## Juego «Vuelo de Origen»
 - Relieve real de Lalaquiz con los nombres reales de los pueblos. Inicio: solo logo, «Simulador de topografía», Jugar y Ajustes.

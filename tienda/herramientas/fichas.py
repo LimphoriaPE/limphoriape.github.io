@@ -21,7 +21,7 @@ FICHAS = [
                 ('Vierte en calma','En V60 o filtro, en círculos lentos. El caramelo y la nuez tostada aparecen a su propio ritmo.'),
                 ('Saborea despacio','Dulzor, un brillo cítrico y un final limpio que se queda. Así se descubren todas sus notas.')],
          acento='#f4f4f2', color_grano='radial-gradient(70% 70% at 35% 30%,#b77a45,#7a4723 60%,#4a2a15)',
-         kpis=[('Tueste','9–11','min'),('Punto final','220','°C'),('Grano','','Marrón castaño')],
+         kpis=[('Tueste','9–11','min'),('Temperatura','210–220','°C'),('Grano','','Marrón castaño')],
          curva=[(0,100),(3,150),(6,185),(8,200),(10,215),(11,220)],
          radar=[('Acidez',.8),('Dulzor',.85),('Complejidad',.85),('Final',.75),('Amargor',.3),('Cuerpo',.55)],
          barras=[('Caramelo y miel',90),('Nuez tostada',70),('Cítrico y frutal',55),('Floral',40),('Ahumado',8)],
@@ -41,7 +41,7 @@ FICHAS = [
                 ('Extrae y observa','Una crema densa, color avellana oscuro, que anuncia lo que viene: cacao puro.'),
                 ('Disfruta la intensidad','Cuerpo denso, toffee oscuro y un final largo y ahumado. Un sorbo que despierta.')],
          acento='#f4f4f2', color_grano='radial-gradient(70% 70% at 35% 30%,#4a3326,#1c120d 60%,#0b0706)',
-         kpis=[('Tueste','12–15','min'),('Punto final','250','°C'),('Grano','','Casi negro, con aceites')],
+         kpis=[('Tueste','12–15','min'),('Temperatura','240–250','°C'),('Grano','','Casi negro, con aceites')],
          curva=[(0,100),(3,150),(6,185),(8,200),(11,230),(13,245),(15,250)],
          radar=[('Acidez',.1),('Dulzor',.3),('Complejidad',.5),('Final',.9),('Amargor',.95),('Cuerpo',1)],
          barras=[('Cacao puro',95),('Toffee oscuro',80),('Madera ahumada',75),('Tabaco y especias',60),('Frutal',5)],
@@ -223,7 +223,7 @@ footer{{padding-block:28px 40px;border-top:1px solid var(--linea);font-size:13px
     <p class="migas entra"><a href="../#coleccion">Lotes de Limphoria</a> / Limphoria Black</p>
     <p class="marca-p entra" style="--d:.05s">Limphoria Black</p>
     <h1 class="entra" style="--d:.1s">{nombre}</h1>
-    <p class="tueste entra" style="--d:.16s">{tueste} · Bolsa de 250 g</p>
+    <p class="tueste entra" style="--d:.16s">{tueste} · Arábica<br>Bolsa de 250 g · cierre zip</p>
 
     <div class="compra entra" style="--d:.22s">
       <span class="precio"><s>18,90</s> 17,01</span><span class="dcto">−10%</span>
