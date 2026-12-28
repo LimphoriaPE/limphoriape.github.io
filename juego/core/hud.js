@@ -42,7 +42,7 @@ export function crearHud({ TACTIL, enJuego, alAbrir, alCerrar }) {
 
   // ── barra del editor ──
   const barra = document.createElement('div'); barra.id = 'hud-editor'; barra.className = 'hud-editor'; barra.hidden = true;
-  barra.innerHTML = `<div class="he-cab"><b class="he-mover" title="Arrastra para mover esta barra">⠿ Custom HUD</b><span class="he-tabs" ${TACTIL ? '' : 'hidden'}><button type="button" data-tab="pie" class="on">A pie · moto · carro</button><button type="button" data-tab="aire">Avioneta</button></span></div>
+  barra.innerHTML = `<div class="he-cab"><b class="he-mover" title="Arrastra para mover esta barra">⠿ Acomodar controles</b><span class="he-tabs" ${TACTIL ? '' : 'hidden'}><button type="button" data-tab="pie" class="on">A pie · moto · carro</button><button type="button" data-tab="aire">Avioneta</button></span></div>
     <p class="he-ayuda">Arrastra cualquier pieza para moverla. Tócala para cambiar su tamaño o quitarla.</p>
     <div class="he-sel" hidden><span class="he-nombre"></span><label>Tamaño <input type="range" min="50" max="170" step="5" class="he-tam"><em class="he-pct"></em></label><button type="button" class="he-quitar"></button><button type="button" class="he-reset1">Como estaba</button></div>
     <div class="he-pie"><button type="button" class="he-todo">Restablecer todo</button><button type="button" class="he-listo">Listo</button></div>`;

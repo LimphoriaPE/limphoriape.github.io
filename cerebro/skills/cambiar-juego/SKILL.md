@@ -12,7 +12,7 @@ Lee `juego/README.md` (mapa de carpetas e historial de versiones) antes de tocar
 - `juego/juego.js` es el centro: estado de la partida `E` (se guarda), jugador `J`, avioneta, vehículos, pueblos, tiendas, paneles, mapa y bucle `cuadro()`.
 - 1 hora del juego = 1 minuto real. Con un panel abierto (`.panel`) el juego se pausa.
 - Guardado: `core/guardado.js` (clave `limphoria-partida`). Campos nuevos en `E`: agrégalos a `estadoInicial()`; las partidas viejas los reciben solas.
-- Economía de pueblos: `mundo/economia.js`. Multijugador: `multiplayer.js`. Apariencia: `juego.css` + `estilo-bloques.css`.
+- Economía de pueblos: `mundo/economia.js`. Multijugador: `multiplayer.js`. Apariencia: `juego.css` (distribución) + `interfaz.css` (colores, formas y letra).
 
 ## Reglas
 1. **Semilla del mundo**: `azar()` genera el mundo en orden. Código nuevo que se construye al cargar no debe llamar a `azar()` (ni a `persona()`/`animal()` que lo usan) sin guardar y restaurar `semilla`, o se mueven casas y árboles.
