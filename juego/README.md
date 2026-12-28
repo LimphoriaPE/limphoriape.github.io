@@ -229,6 +229,10 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.40.1: la línea de aliento, como antes
+
+- La línea que sale abajo al correr vuelve a ser blanca, fina y lisa (en la 4.40 había pasado a dorada y más gruesa). El dueño lo pidió.
+
 ## Versión 4.40: interfaz nueva, sin bloques
 
 - **Adiós al estilo de bloques** (`estilo-bloques.css` se borró): sin letra pixelada, bordes negros, biseles ni esquinas cuadradas. La interfaz nueva está en `interfaz.css`: café oscuro, crema y dorado, letra Jost, líneas finas y esquinas redondas. Cambia el inicio, la pantalla de juego, tiendas, mercados, haciendas, alforja, garaje, mapa, ajustes, avisos, sala de amigos y el editor de controles.

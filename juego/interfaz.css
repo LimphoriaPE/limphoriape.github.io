@@ -60,10 +60,12 @@ button:focus-visible,select:focus-visible,input:focus-visible,[role=button]:focu
 .garaje-lista .moto-color{width:6px;border-radius:3px}
 .garaje-lista b{font-weight:500}
 /* barras de avance */
-.barra,.m-carga i,.mapa-eco li i,.aire,.aliento{height:6px;border-radius:3px;background:rgba(255,236,208,.18);overflow:hidden}
+.barra,.m-carga i,.mapa-eco li i,.aire{height:6px;border-radius:3px;background:rgba(255,236,208,.18);overflow:hidden}
 .aire{overflow:visible}
-.barra i,.m-carga i b,.mapa-eco li i b,.aliento i{border-radius:3px;background:linear-gradient(90deg,var(--oro-bajo),var(--oro-alto))}
+.barra i,.m-carga i b,.mapa-eco li i b{border-radius:3px;background:linear-gradient(90deg,var(--oro-bajo),var(--oro-alto))}
 .mapa-eco li i{height:4px}
+/* la línea de aliento (al correr) se queda blanca y fina, como en juego.css: el dueño lo pidió */
+.aliento i{background:#f4f4f2}
 .panel-mapa canvas{border-radius:16px;border:1px solid var(--linea)}
 
 /* ── pestañas (hacienda y catastro) ── */
