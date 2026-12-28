@@ -87,13 +87,10 @@ function formas(fino) {
   const V = [[1.66, .42, 2.31], [1.2, .52, 2.72], [.5, .55, 3.0], [-.2, .53, 3.0], [-.85, .44, 2.74], [-1.55, .2, 2.36]], arco = ([z, w, h], n = 12) => Array.from({ length: n + 1 }, (_, k) => { const a = k / n * Math.PI; return new THREE.Vector3(Math.cos(a) * w, 2.24 + Math.sin(a) * (h - 2.24), z); });
   for (const i of [1, 3]) piezas.push(muestra(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arco(V[i], 8)), 20, .02, 6), 6));
   const vidrio = piel(V.map(v => [...arco(v, 12).map(p => [p.x, p.y, p.z, 0, 0]), [v[1], 2.24, v[0], 0, 0]]));
-  // piloto: el duende de Limphoria con casco claro, lentes y bufanda dorada
-  const piloto = mergeGeometries([bola(.31, [1, .95, .7], [0, 2.18, -.32], 2), bola(.17, [.95, 1.05, 1], [0, 2.63, -.28], 5), muestra(new THREE.SphereGeometry(.205, 16, 8, 0, Math.PI * 2, 0, 1.75).translate(0, 2.655, -.31), 1), muestra(new THREE.BoxGeometry(.26, .08, .08).translate(0, 2.63, -.12), 2), muestra(new THREE.TorusGeometry(.13, .055, 6, 12).rotateX(Math.PI / 2).translate(0, 2.44, -.28), 3)]);
-  piloto.translate(0, .02, .3);
   const pala = s => perfil([[.12, .13], [.5, .2], [.95, .17], [1.18, .08]].map(([y, k]) => ({ c: [0, y, k / 2], k, e: .16, t: 0 })), 1, true, () => [uvM(2)[0], 980 / L], 4).rotateY(1.15).rotateZ(s);
   const helice = mergeGeometries([pala(0), pala(Math.PI), muestra(new THREE.SphereGeometry(.27, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 2.1, 1).rotateX(Math.PI / 2), 3), muestra(new THREE.CylinderGeometry(.27, .27, .08, 16).rotateX(Math.PI / 2).translate(0, 0, -.04), 3)]);
   const luz = (x, r, g, b) => { const l = new THREE.SphereGeometry(.05, 8, 6).translate(x, 1.48, .72), c = new Float32Array(l.attributes.position.count * 3); for (let i = 0; i < c.length; i += 3) c.set([r, g, b], i); l.setAttribute('color', new THREE.BufferAttribute(c, 3)); return l; };
-  return GEO = { cuerpo: mergeGeometries(piezas), vidrio, piloto, helice, luces: mergeGeometries([luz(MEDIA_ALA, 1, .04, .02), luz(-MEDIA_ALA, .02, 1, .12)]) };
+  return GEO = { cuerpo: mergeGeometries(piezas), vidrio, helice, luces: mergeGeometries([luz(MEDIA_ALA, 1, .04, .02), luz(-MEDIA_ALA, .02, 1, .12)]) };
 }
 
 /* ── materiales compartidos ── */
@@ -103,12 +100,13 @@ const materiales = () => { if (MAT) return MAT; const op = { simple: 'MeshPhongM
   vidrio: material({ color: 0x9fb6c4, shininess: 140, specular: 0xaaaaaa, transparent: true, opacity: .16, depthWrite: false }, { roughness: .1, metalness: 0, envMapIntensity: .8 }, op),
   luces: new THREE.MeshBasicMaterial({ vertexColors: true }) }; };
 
-/** Arma una avioneta. Devuelve { g, cuerpo, helice, disco, piloto, cristal }. */
+/** Arma una avioneta. Devuelve { g, cuerpo, helice, disco, asiento, cristal }. */
 export function crearAvioneta({ fino = true, sombra = true } = {}) {
   const F = formas(fino), M = materiales(), g = new THREE.Group(), cuerpo = new THREE.Group(); // el cuerpo se inclina solo a la vista (sentado en la cola); el manejo usa el grupo de afuera
   const m = (geo, mt, s = sombra) => { const o = new THREE.Mesh(geo, mt); o.castShadow = s; return o; };
-  const piloto = m(F.piloto, M.pintura), cristal = m(F.vidrio, M.vidrio, false), helice = new THREE.Group(), disco = new THREE.Mesh(new THREE.CircleGeometry(1.2, 32), new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+  const cristal = m(F.vidrio, M.vidrio, false), helice = new THREE.Group(), disco = new THREE.Mesh(new THREE.CircleGeometry(1.2, 32), new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
   helice.add(m(F.helice, M.pintura), disco); helice.position.set(0, 1.6, 3.5); cristal.renderOrder = 1; cuerpo.position.z = EJE_RUEDAS;
-  const dentro = new THREE.Group(); dentro.position.z = -EJE_RUEDAS; dentro.add(m(F.cuerpo, M.pintura), piloto, cristal, helice, m(F.luces, M.luces, false)); cuerpo.add(dentro); g.add(cuerpo);
-  return { g, cuerpo, helice, disco, piloto, cristal };
+  const dentro = new THREE.Group(), asiento = new THREE.Group(); asiento.position.set(0, 1.66, .06); // aquí se sienta el duende
+   dentro.position.z = -EJE_RUEDAS; dentro.add(m(F.cuerpo, M.pintura), asiento, cristal, helice, m(F.luces, M.luces, false)); cuerpo.add(dentro); g.add(cuerpo);
+  return { g, cuerpo, helice, disco, asiento, cristal };
 }

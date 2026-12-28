@@ -58,3 +58,4 @@ Agrega una línea nueva cada vez que el dueño decida algo importante.
 - Juego: el dueño pidió «Este dejalo como antes, esa línea blanca»: la línea de aliento (la que sale abajo al correr) queda blanca y fina, no dorada. Va en la 4.40.1 (28 dic 2026).
 - Juego: el dueño pidió las ventanas como la de la tienda «a color blanco pero con un toque transparente»: todas las ventanas son blancas (85 % opacas abajo, 97 % en el título) con letra café. Va en la 4.41 (28 dic 2026).
 - Juego: el dueño eligió las ventanas «Más transparente»: 66 % de blanco y letra más oscura. Va en la 4.41.1 (28 dic 2026).
+- Juego: el dueño pidió un protagonista nuevo con acabado de agencia y eligió que fuera «un duende». Se diseñó el duende del café, original de Limphoria (piel tostada, barba de hojas de cafeto, poncho añil, sombrero de paja). No debe parecerse a personajes ajenos: sin pelaje verde. Va en la 4.42 y se publica cuando le guste (28 dic 2026).

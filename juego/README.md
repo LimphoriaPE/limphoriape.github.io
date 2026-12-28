@@ -11,7 +11,7 @@ Se juega en https://limphoriape.github.io/juego/
 | `juego.js` | El juego principal: mundo, jugador, avioneta, vehículos, pueblos, tiendas, mapa y HUD |
 | `core/` | Arranque de la app (instalar, actualizar), calidad gráfica y guardado de la partida |
 | `graficos/` | Cielo, nubes, nieve, terreno y su relieve, mapeo tonal, materiales PBR, partículas, desenfoque y formas procedurales |
-| `mundo/` | Agua, biomas, caminos, vegetación, motos, camioneta, física de objetos y la economía de los pueblos |
+| `mundo/` | El duende (protagonista), agua, biomas, caminos, vegetación, motos, camioneta, física de objetos y la economía de los pueblos |
 | `fauna/` | Peces y Socio, el tigrecito |
 | `multiplayer.js` | Jugar con amigos (salas por link) |
 | `terreno/` | Relieve real y caminos de Lalaquiz |
@@ -228,6 +228,15 @@ Se juega en https://limphoriape.github.io/juego/
 - **Al bajarlo** salta del hombro al suelo en arco y luego juega contigo.
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
+
+## Versión 4.42: el duende del café
+
+- El protagonista es ahora el **duende del café**, personaje original de Limphoria: bajito y robusto, piel café tostado, nariz ancha, orejas largas, barba, bigote y cejas de hojas de cafeto con cerezas, poncho añil tejido, sombrero de paja piurano, ojotas y su taza blanca colgada a la cintura. Reemplaza al duende verde.
+- **Esqueleto de 57 huesos** y animación por fórmulas (`mundo/duende.js`): camina y corre con los pies apoyados, salta, cae, se agacha, nada, bucea, parpadea, mira a la cámara y hace gestos cuando descansa (saluda, se acomoda el sombrero, se rasca la barba). Las orejas, la barba, el poncho, el sombrero y la taza rebotan con el movimiento y el viento.
+- **Vehículos**: sus manos agarran de verdad el manubrio de la moto y el timón de la camioneta. En la avioneta cambia el sombrero por gorro de cuero y lentes de aviador, y se ve pilotando.
+- **Amigos en línea**: cada uno es un duende con el poncho de su color (antes eran figuras sencillas).
+- Como es más bajito, la cámara y la vista en primera persona bajan a su altura, y Socio va en su hombro con otra talla.
+- Las mallas se esculpen con `herramientas/duende/` y se guardan en `mundo/duende.bin` en tres niveles de detalle. Con otra forma: `npm i meshoptimizer@1.3.0` en esa carpeta y `node esculpir.mjs`.
 
 ## Versión 4.41.1: ventanas más transparentes
 

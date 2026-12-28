@@ -30,6 +30,8 @@ import { crearRiberas } from './mundo/riberas.js';
 import { crearPeces } from './fauna/peces.js';
 import { crearMoto, motorMoto, DATOS_MOTO } from './mundo/motos.js';
 import { crearAvioneta, repintar, INCLINA, EJE_RUEDAS } from './mundo/avioneta3d.js';
+import { cargarDuende, crearDuende, animarDuende } from './mundo/duende.js';
+const DUENDE = cargarDuende(); DUENDE.catch(() => {}); // se descarga mientras carga lo demás
 import { ronronear } from './fauna/tigre.js';
 import { crearTigreCachorro } from './fauna/tigreCachorro.js';
 import { crearRaptor, motorRaptor } from './mundo/camioneta.js';
@@ -1587,44 +1589,24 @@ for (let i = 0; i < 10; i++) {
 }
 
 /* ───────────── jugador ───────────── */
-// protagonista propio de Limphoria: poncho verde con listas doradas, chullo rojo tejido con pompón, bufanda dorada y su bolsa de café
-// protagonista propio de Limphoria: un duende del monte de pelaje verde (diseño propio), con cara expresiva,
-// chullo rojo tejido, poncho verde con listas doradas, bufanda dorada y su bolsa de café cruzada
-const VERDE = 0x6fb83f, VERDE_OSC = 0x3f7a24, VERDE_CEJA = 0x24461a;
+// protagonista propio de Limphoria: el duende del café (mundo/duende.js): bajito y robusto, de piel tostada, barba de hojas de cafeto,
+// poncho añil tejido, sombrero de paja piurano, ojotas y su taza blanca colgada a la cintura
+const DUENDE_MALLAS = await DUENDE;
 function protagonista() {
-  const g = persona({ poncho: 0x2f6b3a, sombrero: false, adorno: 0xd9b46a, pielFija: VERDE, pantalon: VERDE_OSC, mangaFija: VERDE, peloFijo: VERDE_OSC, crudo: true }), { enC, enP } = g.userData, F = { pelo: .5 }, CLARO = new THREE.Color(VERDE).lerp(new THREE.Color(0x9fd86a), .22).getHex();
-  // cabeza de duende, de piel lisa: cara redonda, mejillas que se levantan con la sonrisa, cejas traviesas, nariz de bolita y orejas largas en punta
-  enC(bola(.102, VERDE, 16), 0, .03, -.004, 1, 1.02, 1.06, F); enC(bola(.088, VERDE), 0, -.038, .012, 1.1, .92, .98, F); enC(bola(.052, CLARO), 0, -.042, .072, 1.25, .82, .8, F); enC(bola(.032, VERDE), 0, -.098, .062, 1.3, .8, 1, F); // cráneo, quijada, hocico y mentón
-  for (const s of [-1, 1]) {
-    enC(bola(.038, CLARO), s * .064, -.028, .068, 1, .92, .82, F); enC(bola(.03, VERDE), s * .043, .03, .122, 1.1, 1.05, .8, { resta: true, k: .7 }); // mejilla y cuenca del ojo
-    enC(bola(.0315, 0xfbfaf2, 16), s * .042, .027, .083, 1, 1.12, .82, { dura: true, brillo: true }); enC(bola(.0165, 0xc98a1e, 14), s * .0395, .0245, .1, 1, 1, .55, { dura: true, brillo: true }); enC(bola(.0098, 0x140c06, 12), s * .039, .0245, .1065, 1, 1, .5, { dura: true, brillo: true }); enC(bola(.0036, 0xffffff, 6), s * .036 + .004, .031, .111, 1, 1, 1, { dura: true, brillo: true }); // ojo, iris, pupila y brillo
-    const pa = enC(new THREE.Mesh(new THREE.SphereGeometry(.0342, 16, 6, 0, Math.PI * 2, 0, Math.PI * .5), matS(VERDE)), s * .042, .0275, .083, 1.05, 1.07, 1.02, { dura: true, pelo: .5 }); pa.rotation.set(-.62, 0, s * -.12); // párpado
-    const ce = enC(capsula(.0125, .05, VERDE_CEJA, 8), s * .046, .071, .103, 1, 1, 1, { dura: true, pelo: 1 }); ce.rotation.set(0, s * .4, Math.PI / 2 + s * .32); // ceja traviesa
-    for (let k = 0; k < 5; k++) enC(bola(.031 - k * .0035, VERDE, 10), s * (.1 + k * .023), .008 + k * .006, -.008 - k * .005, 1.2, .95 - k * .04, .62, { pelo: .5, k: 1.2 }); enC(new THREE.Mesh(new THREE.ConeGeometry(.0165, .062, 10), matS(VERDE)), s * .222, .0395, -.0325, 1, 1, .68, { dura: true, pelo: .5 }).rotation.set(0, s * .2, s * -1.28); enC(bola(.017, VERDE_OSC), s * .135, .017, .004, 1.9, .75, .5, { pelo: .5, resta: true, k: .4 }); // oreja larga en punta y su hueco
-  }
-  enC(bola(.027, VERDE_OSC, 14), 0, -.004, .126, 1.12, .92, 1, { pelo: .5, k: .12 }); // nariz de bolita
-  for (let k = -7; k <= 7; k++) { const an = k / 7; enC(bola(.0088 - Math.abs(an) * .002, 0x1f3a14, 8), Math.sin(an * 1.45) * .052, -.036 - Math.cos(an * 1.45) * .03, .1155 - an * an * .018, 1.15, 1, .7, { dura: true, pelo: .5 }); } // sonrisa ancha
-  for (let k = -1; k <= 1; k++) { const m = enC(new THREE.Mesh(new THREE.ConeGeometry(.017, .062, 7), matS(VERDE_OSC)), k * .034, .094, .092, 1, 1, 1, { dura: true, pelo: 1 }); m.rotation.set(1, 0, k * -.24); } // mechones
-  // chullo rojo tejido con pompón
-  const chullo = enC(torno([[.124, -.012], [.127, .008], [.12, .02], [.119, .06], [.1, .14], [.066, .22], [.028, .285], [0, .3]], tela('manta', 0xb3262a, 0xf2efe8), 28), 0, .08, -.004); chullo.rotation.x = -.12;
-  for (let k = 0; k < 7; k++) { const a = k * 2.4, y = k / 3 - 1; enC(bola(.026, 0xf2efe8, 8), Math.cos(a) * .024, .384 + y * .02, -.043 + Math.sin(a) * .024, 1, 1, 1, { pelo: 1, k: .5 }); }
-  // bufanda dorada con su punta, bolsa de café cruzada
-  const orof = tela('lana', 0xd9b46a), buf = pano([[.07, -.05], [.128, -.045], [.146, -.01], [.138, .028], [.1, .046], [.066, .03]], orof, { pliegues: 5, hondo: .13, detalle: DET, pesos: () => ({ pecho: 1 }) }); buf.scale.z = .95; buf.position.y = 1.422; g.add(buf);
-  for (let k = 0; k < 5; k++) enP(bola(.036, 0xd9b46a), .075 + k * .004, 1.4 - k * .046, .124 + k * .017, 1.05, 1.2, .74, { pelo: 1, k: .8 });
-  enP(bola(.11, tela('manta', 0x1a1a1a, 0xd9b46a), 18), .12, 1.0, -.27, 1, 1.15, .5); enP(caja(.09, .03, .01, 0xd9b46a), .12, 1.04, -.326, 1, 1, 1, { dura: true }); enP(tubo(.012, .012, .62, 0x2a1e14, 6), 0, 1.28, -.235, 1, 1, 1, { dura: true }).rotation.set(.35, 0, -.75);
-  g.userData.terminar('duende', { pelo: .5, vetas: .05, contra: .06 });
-  // su entorno: chispitas verdes que flotan a su alrededor (una sola llamada de dibujo)
-  const n = 28, pos = new Float32Array(n * 3), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const brillo = lienzo(32, 32, (c, w) => { const r = c.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(220,255,170,1)'); r.addColorStop(.4, 'rgba(130,230,80,.6)'); r.addColorStop(1, 'rgba(80,200,40,0)'); c.fillStyle = r; c.fillRect(0, 0, w, w); }, false);
-  const chispas = new THREE.Points(geo, new THREE.PointsMaterial({ map: brillo, size: .11, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xb8ff7a }));
-  chispas.frustumCulled = false; chispas.userData.fase = Array.from({ length: n }, (_, i) => [i / n * 6.28, .35 + (i % 4) * .09, .2 + (i % 7) * .22, .6 + (i % 5) * .15]); g.add(chispas); g.userData.chispas = chispas;
+  azar(); personaN++; // el protagonista anterior gastaba un número de la semilla: se gasta igual para que el mundo no se mueva
+  const g = crearDuende(DUENDE_MALLAS, { detalle: DET > 1 ? 2 : 1, baja: BAJA }); g.userData.anim = animarDuende(g); PIELES.add(g);
+  // su entorno: motitas doradas, como el aroma del café (una sola llamada de dibujo)
+  const n = 12, pos = new Float32Array(n * 3), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const brillo = lienzo(32, 32, (c, w) => { const r = c.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,244,205,1)'); r.addColorStop(.4, 'rgba(255,200,90,.55)'); r.addColorStop(1, 'rgba(230,150,40,0)'); c.fillStyle = r; c.fillRect(0, 0, w, w); }, false);
+  const chispas = new THREE.Points(geo, new THREE.PointsMaterial({ map: brillo, size: .02, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffd98a }));
+  chispas.frustumCulled = false; chispas.userData.fase = Array.from({ length: n }, (_, i) => [i / n * 6.28, .42 + (i % 4) * .08, .1 + (i % 7) * .18, .5 + (i % 5) * .12]); g.add(chispas); g.userData.chispas = chispas;
   return g;
 }
 function moverChispas(t) { const c = jugador.userData.chispas, p = c.geometry.attributes.position; c.userData.fase.forEach(([a, r, y, v], i) => { const an = a + t * v; p.setXYZ(i, Math.cos(an) * r, y + ((t * .25 * v + a) % 1.7), Math.sin(an) * r); }); p.needsUpdate = true; }
 const jugador = protagonista(); escena.add(jugador);
 const J = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, suelo: true, agachado: false, aliento: 1, primera: false, agua: 'tierra', aire: 40, tSalp: 0 };
 const AIRE_MAX = 40; jugador.rotation.order = 'YXZ';
-const camAng = { yaw: Math.PI, pitch: .25, dist: 6.5 }; let camManual = 0;
+const camAng = { yaw: Math.PI, pitch: .25, dist: 5.6 }; let camManual = 0;
 
 /* ───────────── avioneta ───────────── */
 const avion = new THREE.Group();
@@ -1640,9 +1622,11 @@ function avionEnPista() {
   avion.position.set(x, altura(x, z), z); avion.quaternion.setFromEuler(new THREE.Euler(0, Math.PI / 2 - PISTA.ang, 0)); A.vel = 0; A.acel = 0; A.enSuelo = true; A.caida = 0;
 }
 
-// solo a la vista (el manejo no cambia): en tierra se sienta sobre la rueda de cola y levanta la cola al tomar velocidad; el piloto se ve al volar
-function posarAvion(dt) { const u = avion.userData, meta = A.enSuelo && !(A.rota > 0) ? -INCLINA * (1 - clamp((A.vel - 9) / 13, 0, 1)) : 0;
-  u.cuerpo.rotation.x = lerp(u.cuerpo.rotation.x, meta, 1 - Math.exp(-dt * 5)); u.piloto.visible = E.modo === 'avion' && A.cam === 0; }
+// solo a la vista (el manejo no cambia): en tierra se sienta sobre la rueda de cola y levanta la cola al tomar velocidad; el duende pilota de verdad y se ve al volar
+function posarAvion(dt) { const u = avion.userData; jugador.userData.chispas.visible = E.modo === 'pie' && !J.moto && !J.carro; const meta = A.enSuelo && !(A.rota > 0) ? -INCLINA * (1 - clamp((A.vel - 9) / 13, 0, 1)) : 0;
+  u.cuerpo.rotation.x = lerp(u.cuerpo.rotation.x, meta, 1 - Math.exp(-dt * 5)); const va = E.modo === 'avion', p = va ? u.asiento : null; if (va && jugador.parent !== p) { p.add(jugador); jugador.position.set(0, 0, 0); jugador.rotation.set(0, 0, 0); jugador.scale.setScalar(ASIENTO_AVION); jugador.userData.anim.fijar('avion'); } else if (!va && jugador.parent === u.asiento) { escena.add(jugador); jugador.scale.setScalar(1); jugador.rotation.set(0, J.yaw, 0); jugador.userData.anim.fijar('quieto'); }
+  if (va) { jugador.visible = A.cam === 0; if (jugador.visible) jugador.userData.anim.paso(dt, { modo: 'avion', v: 0, vy: fwd.y * 20, timon: clamp(derecha.y * 1.4, -1, 1) }); } }
+const ASIENTO_AVION = .94;
 
 /* ───────────── entrada (teclado, mouse, táctil, gamepad) ───────────── */
 const T = {}; const pulsado = k => !!T[k];
@@ -1776,23 +1760,21 @@ function tecla(k) {
   }
 }
 let modoFoto = false;
-function montar(a) { const [pa, pb] = jugador.userData.piernas; pa.rotation.z = -.55; pb.rotation.z = .55; J.burro = a; a.montado = true; J.agachado = false; aviso('Montado en el burro · E o «Usar» para bajar', 2400); }
-function desmontar() { const a = J.burro; if (!a) return; for (const p of jugador.userData.piernas) p.rotation.z = 0; a.montado = false; a.dest.copy(a.g.position); a.base.copy(a.g.position); J.burro = null; J.pos.x += Math.cos(J.yaw) * 1.4; J.pos.z -= Math.sin(J.yaw) * 1.4; jugador.position.y = J.pos.y; }
+function montar(a) { J.burro = a; a.montado = true; J.agachado = false; aviso('Montado en el burro · E o «Usar» para bajar', 2400); }
+function desmontar() { const a = J.burro; if (!a) return; a.montado = false; a.dest.copy(a.g.position); a.base.copy(a.g.position); J.burro = null; J.pos.x += Math.cos(J.yaw) * 1.4; J.pos.z -= Math.sin(J.yaw) * 1.4; jugador.position.y = J.pos.y; }
 
 /* ───────────── motos: subir, manejar y bajar ───────────── */
 let motorSon = null;
 const angDif = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-function poseMoto(on) { // sentado: piernas a las estriberas, brazos al manubrio, el cuerpo un poco adelante
-  const [a, b] = jugador.userData.piernas, [c, d] = jugador.userData.brazos;
-  if (on) { for (const [p, sx] of [[a, -1], [b, 1]]) { p.rotation.set(-1.05, 0, sx * -.12); p.position.set(sx * .13, p.userData.base.y, .04); } c.rotation.set(-.85, 0, .12); d.rotation.set(-.85, 0, -.12); }
-  else { for (const p of [a, b]) { p.rotation.set(0, 0, 0); p.position.copy(p.userData.base); } c.rotation.set(0, 0, 0); d.rotation.set(0, 0, 0); }
-}
+// el duende va sentado (la pose la da mundo/duende.js): sus manos y sus pies buscan estos agarres, así giran con el manubrio o el timón
+const agarre = (o, x, y, z) => ({ o, v: new THREE.Vector3(x, y, z) });
+const ASIENTO = { burro: .77, moto: [0, .80, .02], carro: [.5, 1.36, -.30], escala: .80 }; // a qué altura va para que la cadera quede en el asiento
 const ICO_MOTO = { salto: '<circle cx="12" cy="12" r="8"/><path d="M8 12h8"/>', agachar: '<path d="M5 17l7-7 7 7M5 11l7-7 7 7"/>' }, ICO_PIE = {};
 function etiquetasMoto(on) { if (!TACTIL) return; // en la moto: «Frenar» con señal de alto y «Turbo» con doble flecha
   for (const [k, pie, moto] of [['salto', 'Saltar', 'Frenar'], ['agachar', 'Agachar', 'Turbo']]) { const b = $(`#tactil .a-pie [data-k=${k}]`), svg = b.querySelector('svg'); ICO_PIE[k] ??= svg.innerHTML; svg.innerHTML = on ? ICO_MOTO[k] : ICO_PIE[k]; b.querySelector('span').textContent = on ? moto : pie; } }
 function montarMoto(m) {
   J.moto = m; m.montada = true; J.agachado = false; m.yaw = m.g.rotation.y; m.y = m.g.position.y; m.v = 0; m.vy = 0; m.pitch = 0; m.caballito = 0; m.suelo = true; m.pata.visible = false;
-  m.g.add(jugador); jugador.position.set(0, .48, -.28); jugador.rotation.set(.22, 0, 0); jugador.scale.y = 1; poseMoto(true); jugador.visible = !J.primera;
+  m.g.add(jugador); jugador.position.set(...ASIENTO.moto); jugador.rotation.set(0, 0, 0); m.agarres ??= [[-1, 1].map(s => agarre(m.giro, s * .30, .13, -.06)), [-1, 1].map(s => agarre(m.g, s * .20, .60, -.10))]; jugador.userData.anim.fijar('moto'); jugador.visible = !J.primera;
   camAng.yaw = m.yaw + Math.PI; camManual = 0;
   try { audio(); AU.ac.resume?.(); motorSon = motorMoto(AU.ac, AU.maestro, m.tipo); } catch { motorSon = null; }
   $('#moto-nom').textContent = m.M.nombre; $('#moto-hud').hidden = false; etiquetasMoto(true);
@@ -1801,7 +1783,7 @@ function montarMoto(m) {
 function bajarMoto(forzar = false) {
   const m = J.moto; if (!m) return;
   if (!forzar && Math.abs(m.v) > 7) return aviso('Frena un poco para bajar', 1400);
-  escena.add(jugador); poseMoto(false); jugador.rotation.set(0, m.yaw, 0); jugador.visible = !J.primera;
+  escena.add(jugador); jugador.userData.anim.fijar('quieto'); jugador.rotation.set(0, m.yaw, 0); jugador.visible = !J.primera;
   m.montada = false; J.moto = null; J.agachado = false; m.v = m.vy = 0; m.pata.visible = true;
   const gx = m.g.position.x, gz = m.g.position.z; m.g.position.y = sueloEn(gx, gz, m.y + 1); m.g.rotation.set(0, m.yaw, -.16); m.giro.rotation.y = .35;
   let x = gx, z = gz; for (const sx of [1.15, -1.15]) { x = gx + Math.cos(m.yaw) * sx; z = gz - Math.sin(m.yaw) * sx; if (!COLISION.some(c => { const dx = x - c.x, dz = z - c.z, u = dx * c.c - dz * c.s, w = dx * c.s + dz * c.c; return Math.abs(u) < c.w && Math.abs(w) < c.d; })) break; }
@@ -1850,6 +1832,7 @@ function pasoMoto(dt) {
   g.position.set(x, m.y + Math.sin(m.caballito) * .88 + salto, z); g.rotation.set(-(m.pitch + m.caballito), m.yaw, m.lean);
   m.trasera.rotation.x += m.v * dt / (.35 * m.escala); m.delantera.rotation.x += m.v * dt / (.37 * m.escala); m.giro.rotation.y = lerp(m.giro.rotation.y, -giroIn * .42 * (1 - Math.min(.75, Math.abs(m.v) / 18)), 1 - Math.exp(-dt * 10));
   J.pos.set(x, m.y, z); J.yaw = m.yaw; J.vel.set(Math.sin(m.yaw) * m.v, m.vy, Math.cos(m.yaw) * m.v); J.agua = 'tierra'; CASA_ACTUAL = null; luzCasa.intensity = Math.max(0, luzCasa.intensity - dt * 30);
+  if (!J.primera) jugador.userData.anim.paso(dt, { modo: 'moto', v: Math.abs(m.v), vy: m.vy, timon: -m.giro.rotation.y / .42, manos: m.agarres[0], pies: m.agarres[1] });
   // sonido: cinco cambios, las revoluciones caen al pasar de marcha
   if (motorSon) { const av = Math.abs(m.v), tramo = D.vmax / 5, mar = Math.min(4, Math.floor(av / tramo)), fr2 = clamp((av - mar * tramo) / tramo, 0, 1.2);
     const rpm = av < 1 ? .1 + ac * .55 : clamp(.22 + fr2 * .66 + ac * .1 + (m.suelo ? 0 : ac * .25), 0, 1); motorSon.poner(rpm, ac, AGUA_EST.bajo ? .15 : 1); }
@@ -1870,13 +1853,10 @@ function motosLOD() { const cx = camara.position.x, cz = camara.position.z; for 
 /* ───────────── la Ford Raptor: subir, manejar y bajar (adentro se ve la cabina) ───────────── */
 let motorCam = null, velCarroTxt = -1;
 const qLocal = new THREE.Quaternion(), eLocal = new THREE.Euler();
-function poseCarro(on) { // sentado al timón: piernas adelante, brazos al volante
-  const [a, b] = jugador.userData.piernas, [c, d] = jugador.userData.brazos;
-  if (on) { for (const [p, sx] of [[a, -1], [b, 1]]) { p.rotation.set(-1.45, 0, 0); p.position.set(sx * .11, p.userData.base.y, 0); } c.rotation.set(-1.2, 0, .18); d.rotation.set(-1.2, 0, -.18); } else poseMoto(false); }
 function montarCarro(r) {
   if (J.moto) bajarMoto(true); if (J.burro) desmontar();
   J.carro = r; r.montada = true; J.agachado = false; r.v = r.vy = 0; r.suelo = true; r.g.visible = true;
-  r.cuerpo.add(jugador); jugador.position.set(.5, 1.1, -.34); jugador.rotation.set(0, 0, 0); jugador.scale.setScalar(.82); poseCarro(true); jugador.visible = !J.primera;
+  r.cuerpo.add(jugador); jugador.position.set(...ASIENTO.carro); jugador.rotation.set(0, 0, 0); jugador.scale.setScalar(ASIENTO.escala); r.agarres ??= [-1, 1].map(s => agarre(r.giroT, s * .19, .05, -.02)); jugador.userData.anim.fijar('carro'); jugador.visible = !J.primera;
   camAng.yaw = r.yaw + Math.PI; camManual = 0;
   try { audio(); AU.ac.resume?.(); motorCam = motorRaptor(AU.ac, AU.maestro); } catch { motorCam = null; }
   $('#moto-nom').textContent = r.M.nombre; $('#moto-hud').hidden = false; etiquetasMoto(true); velCarroTxt = -1;
@@ -1885,7 +1865,7 @@ function montarCarro(r) {
 function bajarCarro(forzar = false) {
   const r = J.carro; if (!r) return;
   if (!forzar && Math.abs(r.v) > 4) return aviso('Frena la camioneta para bajar', 1400);
-  escena.add(jugador); poseCarro(false); jugador.scale.setScalar(1); jugador.rotation.set(0, r.yaw, 0);
+  escena.add(jugador); jugador.userData.anim.fijar('quieto'); jugador.scale.setScalar(1); jugador.rotation.set(0, r.yaw, 0);
   r.montada = false; J.carro = null; r.v = r.vy = 0; r.manos.forEach(m => m.visible = false); r.cuerpo.rotation.set(0, 0, 0);
   const gx = r.g.position.x, gz = r.g.position.z, fx = Math.sin(r.yaw), fz = Math.cos(r.yaw), lx = Math.cos(r.yaw), lz = -Math.sin(r.yaw);
   let x = gx, z = gz; for (const [a, b] of [[2.1, .2], [-2.1, .2], [0, -4.3], [0, 4.4], [2.6, -2.5]]) { x = gx + lx * a + fx * b; z = gz + lz * a + fz * b; if (!COLISION.some(c => enCaja(c, x, z, .15))) break; }
@@ -1939,6 +1919,7 @@ function pasoCarro(dt) {
   for (const w of r.ruedas) { w.l.rotation.x += r.v * dt / r.radio; if (w.adelante) w.piv.rotation.y = -r.dir; }
   r.giroT.rotation.y = -r.dir * 4.2;
   J.pos.set(x, r.y, z); J.yaw = r.yaw; J.vel.set(fx * r.v, r.vy, fz * r.v); J.agua = 'tierra'; CASA_ACTUAL = null; luzCasa.intensity = Math.max(0, luzCasa.intensity - dt * 30); r.actualizarCol();
+  if (!J.primera) jugador.userData.anim.paso(dt, { modo: 'carro', v: Math.abs(r.v), timon: r.dir * 1.6, manos: r.agarres });
   // sonido: caja automática de seis cambios
   if (motorCam) { const av = Math.abs(r.v), tramo = D.vmax / 6, mar = Math.min(5, Math.floor(av / tramo)), fr2 = clamp((av - mar * tramo) / tramo, 0, 1.2);
     const rpm = av < 1 ? .08 + ac * .4 : clamp(.2 + fr2 * .6 + ac * .12, 0, 1); motorCam.poner(rpm, ac, AGUA_EST.bajo ? .15 : 1); }
@@ -1962,7 +1943,7 @@ function pasoCarro(dt) {
 /* ───────────── el tigrecito ───────────── */
 // Socio de paseo: va echado sobre tu hombro derecho, en la moto detrás tuyo, en la Raptor de copiloto y en la avioneta adentro, sin verse
 const POSE_TIGRE = { // dónde va según quién lo lleva: [x, y, z, giro, escala]
-  espalda: [.19, 1.22, -.05, -.08, .75], // en el hombro: la panza sobre el hombro, la cabeza junto a tu cara
+  espalda: [.228, .848, -.055, -.05, .48], // en el hombro: la panza sobre el hombro, la cabeza junto a tu cara
   moto: [0, 1.04, -.86, Math.PI / 2, .85], carro: [-.35, 1.44, -.74, 0, 1.1], avion: [0, 1.4, -.3, 0, 1] };
 function llevarTigre() { const T = TIGRE, g = T.g; if (T.llevado || T.bajada) return;
   const desde = g.parent === escena ? g.position.clone() : null, giro = g.rotation.y; // de dónde salta
@@ -2686,28 +2667,30 @@ function pasoJugador(dt) {
   if (CASA_ACTUAL) { luzCasa.position.set(CASA_ACTUAL.x, CASA_ACTUAL.piso + CASA_ACTUAL.h - .7, CASA_ACTUAL.z); luzCasa.intensity = lerp(luzCasa.intensity, 14 + 10 * HALO.U.uNoche.value, 1 - Math.exp(-dt * 4)); }
   else luzCasa.intensity = Math.max(0, luzCasa.intensity - dt * 30);
   const nada = J.agua === 'nado' || J.agua === 'buceo', vh = Math.hypot(J.vel.x, J.vel.z);
-  jugador.position.copy(J.pos); jugador.scale.y = J.agachado ? .72 : 1;
+  jugador.position.copy(J.pos);
   // quieto un ratito: voltea la cara hacia la cámara para que lo veas
   J.quieto = !J.burro && !J.moto && !J.carro && !J.primera && vh < .3 && !nada ? (J.quieto || 0) + dt : 0;
   const haciaCam = Math.atan2(camara.position.x - J.pos.x, camara.position.z - J.pos.z);
   J.giro = lerp(J.giro || 0, J.quieto > 1.2 ? clamp(angDif(haciaCam, J.yaw), -2.6, 2.6) : 0, 1 - Math.exp(-dt * (J.quieto > 1.2 ? 2.5 : 10)));
   jugador.rotation.y = J.yaw + J.giro; moverChispas(tiempo);
-  if (J.burro) { const b = J.burro.g; b.position.set(J.pos.x, J.pos.y, J.pos.z); b.rotation.y = J.yaw - Math.PI / 2; b.position.y += Math.abs(Math.sin(tiempo * 9)) * Math.min(1, Math.hypot(J.vel.x, J.vel.z) / 6) * .08; jugador.position.y += .42; }
+  if (J.burro) { const b = J.burro.g; b.position.set(J.pos.x, J.pos.y, J.pos.z); b.rotation.y = J.yaw - Math.PI / 2; b.position.y += Math.abs(Math.sin(tiempo * 9)) * Math.min(1, Math.hypot(J.vel.x, J.vel.z) / 6) * .08; jugador.position.y += ASIENTO.burro; }
   jugador.rotation.x = lerp(jugador.rotation.x, nada ? (J.agua === 'buceo' ? clamp(1.25 - J.vel.y * .35, .3, 2.2) : vh > .5 ? 1.15 : .25) : 0, 1 - Math.exp(-dt * 5));
-  if (J.burro) animarPasos(jugador, 0, 0); else if (nada) { jugador.position.y += Math.sin(jugador.rotation.x) * .9 * (J.agua === 'nado' ? 1 : 0); animarPasos(jugador, tiempo * 1.6, Math.min(1, vh / 2 + .3)); } else animarPasos(jugador, tiempo, vh / 4);
+  if (J.agua === 'nado') jugador.position.y += Math.sin(jugador.rotation.x) * .55 + .42; // flota con la cabeza afuera
+  { const ay = angDif(J.yaw, J.yawAnt ?? J.yaw) / Math.max(dt, .001); J.yawAnt = J.yaw; const mira = J.quieto > 1.2 ? angDif(haciaCam, J.yaw + J.giro) : 0;
+    if (jugador.visible || !J.primera) jugador.userData.anim.paso(dt, { modo: J.burro ? 'burro' : nada ? J.agua : 'pie', v: vh, vy: J.vel.y, suelo: J.suelo, agachado: J.agachado, giro: ay, quieto: J.quieto, miraY: mira, miraX: J.quieto > 1.2 ? -clamp(camAng.pitch * .6, -.4, .3) : 0, carga: TIGRE.llevado }); }
   if (Math.hypot(J.pos.x - CUMBRE.x, J.pos.z - CUMBRE.z) < 25) { cumplir('cumbre'); logro('cumbre', 'Altura sin límite'); }
   // cámara
-  if (J.primera) { camara.position.set(J.pos.x, J.pos.y + (J.agachado ? 1.2 : 1.72), J.pos.z); camara.rotation.set(0, 0, 0); camara.up.set(0, 1, 0); camara.quaternion.setFromEuler(new THREE.Euler(-camAng.pitch * .8, camAng.yaw, 0, 'YXZ')); jugador.visible = false; }
+  if (J.primera) { camara.position.set(J.pos.x, J.pos.y + (J.agachado ? .82 : 1.3), J.pos.z); camara.rotation.set(0, 0, 0); camara.up.set(0, 1, 0); camara.quaternion.setFromEuler(new THREE.Euler(-camAng.pitch * .8, camAng.yaw, 0, 'YXZ')); jugador.visible = false; }
   else {
     jugador.visible = true; camara.up.set(0, 1, 0); const d = camAng.dist, cy = Math.cos(camAng.pitch);
-    const ojo = J.agua === 'buceo' ? .9 : J.agua === 'nado' ? 1.4 : 1.6; objetivoCam.set(J.pos.x + Math.sin(camAng.yaw) * d * cy, J.pos.y + ojo + Math.sin(camAng.pitch) * d, J.pos.z + Math.cos(camAng.yaw) * d * cy);
+    const ojo = J.agua === 'buceo' ? .9 : J.agua === 'nado' ? 1.4 : J.burro ? 1.6 : 1.35; objetivoCam.set(J.pos.x + Math.sin(camAng.yaw) * d * cy, J.pos.y + ojo + Math.sin(camAng.pitch) * d, J.pos.z + Math.cos(camAng.yaw) * d * cy);
     objetivoCam.y = Math.max(objetivoCam.y, sueloEn(objetivoCam.x, objetivoCam.z, objetivoCam.y) + .6);
     { // la cámara no atraviesa paredes ni el techo: se acerca al jugador si algo se interpone
-      const hx = J.pos.x, hy = J.pos.y + 1.5, hz = J.pos.z, t = camLibre(hx, hy, hz, objetivoCam.x, objetivoCam.y, objetivoCam.z);
+      const hx = J.pos.x, hy = J.pos.y + 1.3, hz = J.pos.z, t = camLibre(hx, hy, hz, objetivoCam.x, objetivoCam.y, objetivoCam.z);
       if (t < 1) objetivoCam.set(hx + (objetivoCam.x - hx) * t, hy + (objetivoCam.y - hy) * t, hz + (objetivoCam.z - hz) * t);
       if (CASA_ACTUAL) objetivoCam.y = Math.min(objetivoCam.y, CASA_ACTUAL.piso + CASA_ACTUAL.h - .3);
     }
-    camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * (CASA_ACTUAL || camAcerca ? 25 : 12))); camara.lookAt(J.pos.x, J.pos.y + (J.agua === 'buceo' ? .8 : 1.4), J.pos.z);
+    camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * (CASA_ACTUAL || camAcerca ? 25 : 12))); camara.lookAt(J.pos.x, J.pos.y + (J.agua === 'buceo' ? .8 : J.agua === 'nado' || J.burro ? 1.4 : 1.1), J.pos.z);
   }
   // indicaciones
   const c = J.burro ? null : cercano(); if (TACTIL) { const t = J.burro ? 'Bajar' : c?.tipo === 'avion' || c?.tipo === 'raptor' ? 'Subir' : c?.tipo === 'burro' || c?.tipo === 'moto' ? 'Montar' : c?.tipo === 'tigre' ? 'Llevar' : c?.tipo === 'mercado' ? 'Mercado' : c?.tipo === 'hacienda' ? 'Hacienda' : c?.tipo === 'viajero' ? 'Comerciar' : c ? 'Hablar' : TIGRE.llevado && !J.moto && !J.carro ? 'Bajar a Socio' : 'Usar'; const bu = $('#tactil .a-pie [data-k=usar] span'); if (bu.textContent !== t) bu.textContent = t; }
@@ -3510,7 +3493,7 @@ function irA(x, y, z) { // aparecer junto a un amigo
   if (J.moto || J.carro || J.burro) return 'Primero bájate del vehículo';
   const nx = x + 1.5, nz = z + 1.2; J.pos.set(nx, Math.max(y, altura(nx, nz)), nz); J.vel.set(0, 0, 0); return null;
 }
-import('./multiplayer.js').then(m => { MP = m.iniciarMultijugador({ THREE, escena, estado: estadoRed, irA, aviso, entrar: () => empezar(), enJuego: () => jugando, guardar: () => { guardarAhora(); return jugando; } }); pintarModoRed(); }).catch(e => console.warn('Multijugador no disponible', e));
+import('./multiplayer.js').then(m => { MP = m.iniciarMultijugador({ THREE, escena, crearAmigo: color => { const g = crearDuende(DUENDE_MALLAS, { detalle: BAJA ? 0 : 1, baja: BAJA, sombra: !BAJA, color }); return { g, anim: animarDuende(g) }; }, estado: estadoRed, irA, aviso, entrar: () => empezar(), enJuego: () => jugando, guardar: () => { guardarAhora(); return jugando; } }); pintarModoRed(); }).catch(e => console.warn('Multijugador no disponible', e));
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
 window.__juego = { get FISICA() { return FISICA; }, pasoFisica, conversar, tratoParejo, arrieroComo, ITEMS, LUGAR_TIENDA, TINTA, usarTinta, REFLEJO, PIELES, TY, get H3D() { return H3D; }, abrirHacienda, pintarHacienda, pintarCatastro, renderer, RIBERAS, llevarTigre, soltarTigre, subirAvion: () => subir(), avion, jugador, montar, ponerSilvestre, SILV_INFO, SILVESTRES, FAUNA, AVES, NPCS, persona, animal, bajar, CAMINANTES, CAMIONES, VIAJEROS, cargarViajero, enVia, cercano, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, NEVADA, NIEVE, get RELIEVE() { return RELIEVE; }, TERRENO, lunaDir, ATMOS, NUBES3D, PBR, get PART() { return PART; }, get MONTE() { return MONTE; }, MOJADO, solDir, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
