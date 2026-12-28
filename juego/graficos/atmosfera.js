@@ -110,6 +110,17 @@ const GLSL_CIELO = pasos => `precision highp float; varying vec2 vUv; uniform fl
     S = mix(S, vec3(.93, .97, 1.) * l, uGris.x) * uGris.y + uNoche * (1. - .55 * vUv.y);
     gl_FragColor = vec4(S, 1.); }`;
 
+// noche: estrellas con distinto brillo y color, la franja de la Vía Láctea y una luna con sus manchas. Todo con fórmulas.
+const GLSL_NOCHE = `
+      vec3 hE(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+      float nE(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0., 1.); return mix(mix(mix(hE(i).x, hE(i + e.yxx).x, f.x), mix(hE(i + e.xyx).x, hE(i + e.yyx).x, f.x), f.y), mix(mix(hE(i + e.xxy).x, hE(i + e.yxy).x, f.x), mix(hE(i + e.xyy).x, hE(i + e.yyy).x, f.x), f.y), f.z); }
+      vec3 estrellas(vec3 d){ float via = exp(-pow(dot(d, normalize(vec3(.5, .32, -.8))) * 3.4, 2.)), n = nE(d * 5.) * .6 + nE(d * 13.) * .4, polvo = via * smoothstep(.28, .75, n); vec3 s = vec3(.055, .062, .085) * polvo;
+        vec3 a = abs(d); float k = a.x > a.y && a.x > a.z ? 0. : a.y > a.z ? 1. : 2.; vec2 q = k < .5 ? d.yz / a.x : k < 1.5 ? d.xz / a.y : d.xy / a.z; k = k * 2. + step(0., k < .5 ? d.x : k < 1.5 ? d.y : d.z);
+        for (int i = 0; i < 2; i++) { float f = i == 0 ? 26. : 62.; vec2 c = floor(q * f), u = fract(q * f) - .5; vec3 h = hE(vec3(c, k * 17. + f)), g = hE(vec3(c + 91., k * 7. + f)); float ver = i == 0 ? .11 : .1 + .4 * via; if (h.z > ver) continue;
+          float r = length(u - (h.xy - .5) * .8) / f, w = max(fwidth(q.x) + fwidth(q.y), 1e-4) * .55, b = i == 0 ? .16 + 1.1 * g.x * g.x * g.x * g.x : .07 + .14 * g.x; s += b * smoothstep(w * (1. + g.x * .8), 0., r) * mix(vec3(1., .82, .62), vec3(.72, .85, 1.), g.y); }
+        return s; }
+      vec3 luna(vec3 d){ float k = dot(d, uLunaD); if (k < .9) return vec3(0.); vec3 e = normalize(cross(vec3(0., 1., 0.), uLunaD)), t = cross(uLunaD, e); vec2 p = vec2(dot(d, e), dot(d, t)) / .024; float r = length(p); vec3 c = vec3(.5, .62, .9) * .05 * pow(max(k, 0.), 260.);
+        if (r < 1.1) { float z = sqrt(max(0., 1. - r * r)), m = nE(vec3(p * 1.7, 4.)) * .6 + nE(vec3(p * 4.1, 9.)) * .4; vec3 cr = vec3(p, z); c += vec3(1., .97, .88) * smoothstep(1.03, .95, r) * (.62 + .38 * z) * mix(.55, 1.15, smoothstep(.36, .6, m)) * 1.5; } return c; }`;
 export function crearAtmosfera({ renderer, escena, nivel }) {
   const liviano = nivel === 'baja'; elegirAire(liviano);
   const AN = liviano ? 48 : 96, AL = liviano ? 64 : 128;
@@ -120,16 +131,18 @@ export function crearAtmosfera({ renderer, escena, nivel }) {
   const esc = new THREE.Scene(); esc.add(tri); const cam = new THREE.Camera();
 
   // domo: siempre al fondo (profundidad 1), se lee de la tabla; bajo el horizonte sigue el color de la bruma
-  const UD = { uLut: { value: lut.texture }, uSolD: ATM.uAtSol, uDisco: { value: new THREE.Color() }, uAtA: ATM.uAtA, uAtS: ATM.uAtS, uAtM: ATM.uAtM };
+  const UD = { uLut: { value: lut.texture }, uSolD: ATM.uAtSol, uDisco: { value: new THREE.Color() }, uAtA: ATM.uAtA, uAtS: ATM.uAtS, uAtM: ATM.uAtM, uLunaD: { value: new THREE.Vector3(0, 1, 0) }, uEstr: { value: 0 }, uGiro: { value: new THREE.Matrix3() } };
   const matDomo = new THREE.ShaderMaterial({ uniforms: UD, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
-    fragmentShader: `uniform sampler2D uLut; uniform vec3 uSolD, uDisco; varying vec3 vD;
+    fragmentShader: `uniform sampler2D uLut; uniform vec3 uSolD, uDisco, uLunaD; uniform float uEstr; uniform mat3 uGiro; varying vec3 vD;
+      ${GLSL_NOCHE}
       vec3 cieloEn(vec3 d){ float el = asin(clamp(d.y, 0., 1.)), v = sqrt(el / 1.5707963);
         vec2 a = normalize(d.xz + 1e-5), s = normalize(uSolD.xz + 1e-5); float u = acos(clamp(dot(a, s), -1., 1.)) / 3.14159265;
         return texture2D(uLut, vec2(u, v) * vec2(${((AN - 1) / AN).toFixed(5)}, ${((AL - 1) / AL).toFixed(5)}) + vec2(${(.5 / AN).toFixed(5)}, ${(.5 / AL).toFixed(5)})).rgb; }
       void main(){ vec3 d = normalize(vD), c = cieloEn(d);
         float lz = dot(c, vec3(.3, .5, .2)); c = mix(c, lz * vec3(.5, .62, .66), smoothstep(0., -.45, d.y) * .7); // tierras bajas a lo lejos
         float k = dot(d, uSolD); c += uDisco * (smoothstep(.99986, .99993, k) * 60. + pow(max(k, 0.), 900.) * .9) * step(-.01, d.y); // disco del sol
+        if (uEstr > .01 && d.y > -.02) c += (estrellas(uGiro * d) * smoothstep(0., .22, d.y) + luna(d)) * uEstr;
         float r = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5; // sin franjas en el degradado
         gl_FragColor = vec4(max(c + r * .006 * (c + .02), 0.), 1.); }` });
   const domo = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), matDomo); domo.frustumCulled = false; domo.renderOrder = -10; escena.add(domo);
@@ -139,6 +152,8 @@ export function crearAtmosfera({ renderer, escena, nivel }) {
   const gris = (c, k, b) => { const l = c.r * .3 + c.g * .5 + c.b * .2; c.r += (l * .93 - c.r) * k; c.g += (l * .97 - c.g) * k; c.b += (l - c.b) * k; return c.multiplyScalar(b); };
   return {
     lut, domo, color, matDomo,
+    /** luna: hacia dónde está · f: 0–1 cuánto se ven las estrellas · hora: el cielo gira con la noche */
+    noche(luna, f, hora) { UD.uLunaD.value.copy(luna); UD.uEstr.value = f; const a = hora / 24 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), e = .12, ce = Math.cos(e), se = Math.sin(e); UD.uGiro.value.set(c, -s * ce, s * se, s, c * ce, -c * se, 0, se, ce); },
     /** sol: dirección · alt: altura de la cámara · nub: 0–1 nublado · bruma: 0–1 · oscuro: 0–1 tormenta */
     actualizar(sol, alt, { nub = 0, bruma = 0, oscuro = 0 } = {}) {
       const clave = [sol.x.toFixed(3), sol.y.toFixed(3), sol.z.toFixed(3), Math.round(alt / 150), nub.toFixed(2), bruma.toFixed(2), oscuro.toFixed(2)].join(); if (clave === ultimo) return false; ultimo = clave;

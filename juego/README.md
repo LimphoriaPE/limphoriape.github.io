@@ -10,7 +10,7 @@ Se juega en https://limphoriape.github.io/juego/
 | `index.html`, `juego.css`, `estilo-bloques.css` | La página del juego y su apariencia (`estilo-bloques.css`: letra pixelada y botones de bloque) |
 | `juego.js` | El juego principal: mundo, jugador, avioneta, vehículos, pueblos, tiendas, mapa y HUD |
 | `core/` | Arranque de la app (instalar, actualizar), calidad gráfica y guardado de la partida |
-| `graficos/` | Cielo, nubes, mapeo tonal, materiales PBR, partículas, desenfoque y formas procedurales |
+| `graficos/` | Cielo, nubes, nieve, terreno y su relieve, mapeo tonal, materiales PBR, partículas, desenfoque y formas procedurales |
 | `mundo/` | Agua, biomas, caminos, vegetación, motos, camioneta, física de objetos y la economía de los pueblos |
 | `fauna/` | Peces y Socio, el tigrecito |
 | `multiplayer.js` | Jugar con amigos (salas por link) |
@@ -228,6 +228,18 @@ Se juega en https://limphoriape.github.io/juego/
 - **Al bajarlo** salta del hombro al suelo en arco y luego juega contigo.
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
+
+## Versión 4.39: montañas con detalle, noche con luna y nieve
+
+(La 4.38 es la rama de Play Store, sin publicar; por eso `sw.js` pasa de v40 a v42.)
+
+- **Relieve procedural** (`graficos/relieve.js`): al cargar, la GPU dibuja con fórmulas tres mapas (roca, copas de árboles y chacras). En los barrancos una malla fina acompaña a la cámara y empuja la roca hacia afuera (desplazamiento). Es solo a la vista: `altura()` y los choques no cambian, y no se dibuja sobre caminos, casas ni agua.
+- **Terreno nuevo** (`graficos/terreno.js`): roca en capas con chorreras y musgo, tierra suelta entre el pasto y hojarasca bajo los árboles. De lejos el bosque se ve copa por copa y los claros como chacras (antes eran manchas lisas de un solo verde).
+- **Nieve** (`graficos/nieve.js`): las cumbres (desde unos 2 400 m) siempre están blancas y allá arriba caen copos. En **Ajustes → Nieve** se puede pedir «Que nieve en todas partes» (el suelo, los árboles, los techos y los caminos se cubren en medio minuto) o «Sin nieve». Dentro de las casas no nieva. No cambia manejo, precios ni multijugador, y se guarda en `limphoria-nieve`.
+- **Noche**: estrellas, Vía Láctea y una luna que alumbra y da sombra. **Madrugada**: la niebla se junta en bancos en los valles.
+- El resplandor del sol ya no se ve a través de los cerros ni de las nubes.
+- **Modelado**: casas con vigas, cumbrera, alféizares y ventanas con travesaños; calamina con canales y brillo de metal; cafetería de tablas negras con filos dorados y su letrero a la vista; palmeras con tronco anillado y cocos.
+- En Baja todo va en versión liviana (malla fina más chica, menos copos, mapas de 256).
 
 ## Versión 4.37: ícono nuevo con la taza blanca
 

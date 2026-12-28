@@ -51,12 +51,12 @@ export function crearPBR({ renderer, escena, activo, liviano }) {
     for (const { rt, foto, op } of PEND.splice(0)) { if (!foto.image) continue; m.uniforms.foto.value = foto; m.uniforms.nor.value = op.normal || null; m.uniforms.uN.value = op.normal ? 1 : 0; m.uniforms.uF.value = (op.fuerza ?? 1) * 5 * (L / 512); m.uniforms.uR.value.set(...(op.rug || [.6, 1])); renderer.setRenderTarget(rt); renderer.render(esc, cam); }
     renderer.setRenderTarget(a); m.dispose();
   }
-  const parche = f => function (sh, r) { f?.call(this, sh, r); PARCHE(sh); if (!f && !liviano) desgastar(sh); };
+  const parche = (f, desgaste) => function (sh, r) { f?.call(this, sh, r); PARCHE(sh); if ((!f || desgaste) && !liviano) desgastar(sh); };
   /** Devuelve el material que toca al nivel actual y recuerda su pareja (sencillo ↔ físico) por si cambia la calidad. */
   function par(p, fis = {}, opc = {}) {
     const a = new THREE[opc.simple || 'MeshLambertMaterial'](p), q = { ...p }; delete q.shininess; delete q.specular; if (opc.sinNormalSimple) a.normalMap = null;
     const b = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0, envMapIntensity: .5, ...q, ...fis });
-    if (p.normalMap?.userData.pbr) { a.onBeforeCompile = parche(opc.obc); b.onBeforeCompile = parche(opc.obc); const k = 'pbr' + (opc.clave || ''); a.customProgramCacheKey = b.customProgramCacheKey = CLAVES[k] ??= () => k; }
+    if (p.normalMap?.userData.pbr) { a.onBeforeCompile = parche(opc.obc, opc.desgaste); b.onBeforeCompile = parche(opc.obc, opc.desgaste); const k = 'pbr' + (opc.clave || ''); a.customProgramCacheKey = b.customProgramCacheKey = CLAVES[k] ??= () => k; }
     else if (opc.borde) { a.onBeforeCompile = b.onBeforeCompile = bordear; } // vehículos: filo de luz en la silueta
     else if (opc.obc) { a.onBeforeCompile = b.onBeforeCompile = opc.obc; }
     a.userData.par = b; b.userData.par = a; a.userData.fisico = false; b.userData.fisico = true; PARES.push([a, b]); return on ? b : a;
