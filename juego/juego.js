@@ -7,7 +7,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { PaseTono } from './graficos/tono.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { crearPBR, MOJADO } from './graficos/pbr.js';
@@ -26,6 +26,7 @@ import { crearCaminos, mascaraCaminos } from './mundo/caminos.js';
 import { crearRiberas } from './mundo/riberas.js';
 import { crearPeces } from './fauna/peces.js';
 import { crearMoto, motorMoto, DATOS_MOTO } from './mundo/motos.js';
+import { crearAvioneta, repintar, INCLINA, EJE_RUEDAS } from './mundo/avioneta3d.js';
 import { ronronear } from './fauna/tigre.js';
 import { crearTigreCachorro } from './fauna/tigreCachorro.js';
 import { crearRaptor, motorRaptor } from './mundo/camioneta.js';
@@ -34,6 +35,7 @@ import { dialogo } from './core/app.js';
 import { crearEconomia } from './mundo/economia.js';
 import { crearTycoon } from './mundo/tycoon.js';
 import { crearHaciendas3d } from './mundo/haciendas3d.js';
+import { crearFisica } from './mundo/fisica.js';
 import { crearHud } from './core/hud.js';
 let MP = null, HUD = null; // multijugador (multiplayer.js); null mientras no se cargue
 
@@ -76,7 +78,7 @@ const CAMINOS_OSM = await fetch('terreno/caminos.json').then(r => r.json()).catc
 const CASERIOS_OSM = [['Tunal', 'village', -3867, -1317], ['La Laguna', 'village', -189, -3368], ['Los Ranchos', 'village', 1, 0], ['San Martín de Pajonal', 'village', -3265, 4960],
   ['Papayal Bajo', 'hamlet', 120, 650], ['Sapse', 'hamlet', 1247, -2083], ['Chacchacal', 'hamlet', 3948, -2051], ['Shuturume', 'hamlet', 1164, -4888], ['La Santísima Cruz', 'hamlet', -1118, -5582],
   ['Maray', 'hamlet', -4246, -4532], ['Maray Chico', 'hamlet', -4764, -4197], ['San Juan de los Guayaquiles', 'hamlet', -5446, 853]];
-const LARGO_PISTA = 320, ANCHO_PISTA = 13.5, FINCA_V = 74; // la avioneta mide 11,4 m de punta a punta: la pista le queda justa
+const LARGO_PISTA = 320, ANCHO_PISTA = 13.5, FINCA_V = 74; // la avioneta mide 12,1 m de punta a punta: la pista le queda justa
 const PISTA = (() => {
   const celG = 40, nG = Math.ceil(MITAD * 2 / celG), via = new Uint8Array(nG * nG);
   for (const c of CAMINOS_OSM.caminos) for (let i = 0; i < c.p.length - 2; i += 2) { const ax = c.p[i], az = c.p[i + 1], bx = c.p[i + 2], bz = c.p[i + 3], L = Math.hypot(bx - ax, bz - az) || 1;
@@ -253,7 +255,7 @@ const enPista = (x, z) => { const dx = x - PISTA.x, dz = z - PISTA.z, c = Math.c
 const renderer = new THREE.WebGLRenderer({ canvas: $('#lienzo'), antialias: false, powerPreference: 'high-performance' });
 let ratio = Math.min(devicePixelRatio, Q.pixelMax); renderer.setPixelRatio(ratio);
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .55;
+renderer.toneMapping = THREE.NoToneMapping; renderer.toneMappingExposure = .95; // la curva la pone graficos/tono.js al final
 renderer.shadowMap.enabled = NIVEL !== 'baja'; renderer.shadowMap.type = THREE.PCFSoftShadowMap; sombrasSuaves(NIVEL);
 const escena = new THREE.Scene();
 const camara = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .3, 16000);
@@ -266,7 +268,7 @@ const OPC_DESENFOQUE = () => { try { const v = localStorage.getItem('limphoria-d
 let POST = null;
 {
   const comp = new EffectComposer(renderer), render = new RenderPass(escena, camara);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .35, .6, .82), salida = new OutputPass();
+  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .35, .6, .82), tono = new PaseTono();
   const fxaa = new ShaderPass(FXAAShader); let smaa = null;
   const grado = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uSol: { value: new THREE.Vector2(-9, -9) }, uSolI: { value: 0 }, uAsp: { value: 1 }, uNoche: { value: 0 }, uTexel: { value: new THREE.Vector2(1 / innerWidth, 1 / innerHeight) }, uNitidez: { value: .25 }, uRayos: { value: 0 }, uVel: { value: 0 }, uFoco: { value: new THREE.Vector2(.5, .5) } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -280,14 +282,13 @@ let POST = null;
         // rayos de sol (Ultra): desenfoque radial de las zonas brillantes hacia el sol
         if (uRayos > .5 && uSolI > .01) { vec2 dv = (uSol - vUv) / 24.; vec2 q = vUv; float acc = 0., w = 1.; for (int i = 0; i < 24; i++) { q += dv; vec3 m = texture2D(tDiffuse, q).rgb; acc += smoothstep(.72, .95, dot(m, vec3(.33))) * w; w *= .94; } c += vec3(1., .86, .62) * acc * .035 * uSolI; }
         float l = dot(c, vec3(.2126,.7152,.0722));
-        c = mix(vec3(l), c, 1.22);                                   // más color
-        c = (c - .5) * 1.07 + .5;                                    // contraste
-        c = mix(c, c * vec3(.9, .97, 1.08), (1. - l) * .35);          // sombras frías
-        c = mix(c, c * vec3(1.08, 1.01, .88), l * .35);               // luces cálidas
+        c = mix(c, c * vec3(.9, .97, 1.08), (1. - l) * .18);          // sombras apenas frías (el color y el contraste ya los pone el mapeo tonal)
+        c = mix(c, c * vec3(1.08, 1.01, .88), l * .22);               // luces apenas cálidas
         vec2 d = (vUv - uSol) * vec2(uAsp, 1.); float r = length(d);
         c += vec3(1., .82, .55) * (pow(max(0., 1. - r * 1.2), 5.) * .45 + pow(max(0., 1. - r * 4.), 3.) * .35) * uSolI; // destello del sol
-        c = mix(c, c * vec3(.75, .82, 1.1), uNoche * .35);
-        float v = smoothstep(1.05, .38, length((vUv - .5) * vec2(uAsp * .8, 1.))); c *= mix(.74, 1., v);
+        c = mix(c, c * vec3(.75, .82, 1.1), uNoche * .3);
+        float v = smoothstep(1.05, .38, length((vUv - .5) * vec2(uAsp * .8, 1.))); c *= mix(.86, 1., v);
+        c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; // sin franjas en cielos y noches
         gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }` });
   let ao = null, aoCargando = false;
   const mov = new PaseMovimiento(camara, null); const conAO = q => q.post.ao === true || (q.post.ao === 'pc' && !TACTIL);
@@ -300,7 +301,7 @@ let POST = null;
     comp.addPass(conAO(q) && ao ? ao : render);
     if (usa) { mov.muestras = OPC_DESENFOQUE() ? q.graf.desenfoque : 0; comp.addPass(mov); } // nubes volumétricas y desenfoque de movimiento
     if (q.post.bloom) comp.addPass(bloom);
-    comp.addPass(salida);
+    tono.cada = NIVEL === 'baja' ? 4 : 3; comp.addPass(tono); // de luz real a colores de pantalla
     if (q.post.aa === 'smaa') { if (!smaa) smaa = new SMAAPass(innerWidth * ratio, innerHeight * ratio); comp.addPass(smaa); } else comp.addPass(fxaa);
     comp.addPass(grado); grado.uniforms.uRayos.value = q.post.rayos ? 1 : 0; grado.uniforms.uNitidez.value = q.post.aa === 'fxaa' ? .35 : .22;
     tamPost();
@@ -309,7 +310,7 @@ let POST = null;
     }
   }
   function tamPost() { const w = innerWidth * renderer.getPixelRatio(), h = innerHeight * renderer.getPixelRatio(); comp.setPixelRatio(renderer.getPixelRatio()); comp.setSize(innerWidth, innerHeight); fxaa.material.uniforms.resolution.value.set(1 / w, 1 / h); smaa?.setSize(w, h); grado.uniforms.uTexel.value.set(1 / w, 1 / h); }
-  POST = { comp, bloom, grado, armar, tamPost, mov };
+  POST = { comp, bloom, grado, tono, armar, tamPost, mov };
   addEventListener('resize', tamPost);
 }
 // cielo y perspectiva aérea con dispersión atmosférica (graficos/atmosfera.js)
@@ -1173,18 +1174,22 @@ let PISCINA = null; const MOTOS_FINCA = [];
   const TECHO = {};
   const casona = (() => {
     const pc = P(0, 20), rot = rotF, cR = Math.cos(rot), sR = Math.sin(rot);
-    const X1 = 12.2, CX = 9.5, ZB = -6, ZF = 4.6, ZV = 7.6, H1 = 3.4, P2 = 3.7, H2 = 3.1, ALERO = P2 + H2, T = .25, TI = .15;
-    const HX0 = 2.15, HX1 = 3.45, HZ0 = -5.7, HZ1 = .9; // hueco de la escalera
+    const X1 = 12.2, CX = 9.5, ZB = -6, ZF = 4.6, ZV = 7.6, ZA = ZB - 2.7, H1 = 3.4, P2 = 3.7, H2 = 3.1, ALERO = P2 + H2, T = .25, TI = .15;
+    const HX0 = 2.15, HX1 = 3.45, HZ0 = -5.7, HZ1 = .9; // hueco de la escalera · ZB y ZF: paredes de atrás y de adelante · ZA y ZV: borde del balcón, que da toda la vuelta
     const W = (lx, lz) => aMundo(pc.x, pc.z, rot, lx, lz);
-    const esq = []; for (const lx of [-X1, 0, X1]) for (const lz of [ZB, (ZB + ZV) / 2, ZV]) esq.push(altura(...W(lx, lz)));
+    // plano de la casa (medidas desde el piso): con él se levanta la misma casona en las haciendas (mundo/haciendas3d.js)
+    const PLANO = FINCA.plano = { g: null, cols: [], suelos: [], propias: new Set(), muebles: 0, X1, CX, ZA, ZB, ZF, ZV, H1, H2, P2 }; let anotar = true;
+    const esq = []; for (const lx of [-X1, 0, X1]) for (const lz of [ZA, (ZA + ZV) / 2, ZV]) esq.push(altura(...W(lx, lz)));
     const piso = Math.max(...esq) + .15, bajo = Math.min(...esq) - .4, g = new THREE.Group();
     const M = (o, lx, y, lz, ry = 0) => { o.position.set(lx, y, lz); o.rotation.y = ry; g.add(o); return o; };
     const crema = 0xf4ecdc, oscura = 0x4a2e1c;
     // colisiones con altura: así lo de arriba no estorba abajo y al revés
     const yr = n => n ? [piso + P2 - .6, piso + ALERO] : [bajo - 1.5, piso + H1 - .3];
-    const col = (lx, lz, w, d, n, { m = .3, casa = false, top } = {}) => { const [wx, wz] = W(lx, lz), [y0, y1] = yr(n); COLISION.push({ x: wx, z: wz, w: w / 2 + m, d: d / 2 + m, c: cR, s: sR, m, y0, y1, ...(casa ? { casa: true, top } : {}) }); };
+    const col = (lx, lz, w, d, n, { m = .3, casa = false, top } = {}) => { const [wx, wz] = W(lx, lz), [y0, y1] = yr(n); COLISION.push({ x: wx, z: wz, w: w / 2 + m, d: d / 2 + m, c: cR, s: sR, m, y0, y1, ...(casa ? { casa: true, top } : {}) });
+      PLANO.cols.push({ lx, lz, w: w / 2 + m, d: d / 2 + m, m, n, ...(casa ? { top: top - piso } : {}) }); };
     const mueble = (o, lx, lz, mw, md, n = 0, ry = 0, y = 0) => { M(o, lx, (n ? P2 : 0) + y, lz, ry); if (mw) col(lx, lz, ry % Math.PI ? md : mw, ry % Math.PI ? mw : md, n, { m: .18 }); return o; };
-    const suelo = (x0, x1, z0, z1, y0, y1 = y0) => { const [wx, wz] = W((x0 + x1) / 2, (z0 + z1) / 2); SUELOS.push({ x: wx, z: wz, c: cR, s: sR, w: (x1 - x0) / 2, d: (z1 - z0) / 2, y0, y1, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 1 }); };
+    const suelo = (x0, x1, z0, z1, y0, y1 = y0) => { const [wx, wz] = W((x0 + x1) / 2, (z0 + z1) / 2); SUELOS.push({ x: wx, z: wz, c: cR, s: sR, w: (x1 - x0) / 2, d: (z1 - z0) / 2, y0, y1, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 1 });
+      if (anotar) PLANO.suelos.push([x0, x1, z0, z1, y0 - piso, y1 - piso]); };
     // texturas propias (sin azar)
     const estuco = lienzo(128, 128, (c, w, h) => { c.fillStyle = '#f6f1e8'; c.fillRect(0, 0, w, h); for (let i = 0; i < 400; i++) { const x = (i * 37) % w, y = (i * 61 + (i >> 3) * 17) % h; c.fillStyle = `rgba(150,130,100,${.03 + (i % 5) * .012})`; c.fillRect(x, y, 2 + i % 4, 1 + i % 2); } });
     const baldosa = lienzo(128, 128, (c, w, h) => { for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 32) { const k = ((x * 7 + y * 13) / 32) % 5; c.fillStyle = `rgb(${176 + k * 6},${96 + k * 4},${58 + k * 3})`; c.fillRect(x, y, 32, 32); c.fillStyle = 'rgba(80,40,20,.55)'; c.fillRect(x, y, 32, 2); c.fillRect(x, y, 2, 32); } });
@@ -1220,23 +1225,25 @@ let PISCINA = null; const MOTOS_FINCA = [];
       pieza(b, a1, 0, h); solido(bs, a1);
     };
     // ── estructura
-    M(cajaT(2 * X1 + .1, piso - bajo, ZV - ZB + .1, F.piedra, 0xb8b0a0, 2), 0, -(piso - bajo) / 2, (ZB + ZV) / 2); // base de piedra
+    PLANO.propias.add(M(cajaT(2 * X1 + .1, piso - bajo, ZV - ZA + .1, F.piedra, 0xb8b0a0, 2), 0, -(piso - bajo) / 2, (ZA + ZV) / 2)); // base de piedra
     M(cajaT(2 * CX - .3, .06, ZF - ZB - .3, baldosa, 0xffffff, 1.6), 0, .03, (ZB + ZF) / 2);                         // piso de baldosa
-    for (const [x0, x1, z0, z1] of [[-X1, X1, ZF, ZV], [-X1, -CX, ZB, ZF], [CX, X1, ZB, ZF]]) M(cajaT(x1 - x0, .06, z1 - z0, TX.empedrado, 0xe0d4c0, 1.4), (x0 + x1) / 2, .03, (z0 + z1) / 2); // corredor de piedra
-    suelo(-X1, X1, ZB, ZV, piso);
+    for (const [x0, x1, z0, z1] of [[-X1, X1, ZF, ZV], [-X1, X1, ZA, ZB], [-X1, -CX, ZB, ZF], [CX, X1, ZB, ZF]]) M(cajaT(x1 - x0, .06, z1 - z0, TX.empedrado, 0xe0d4c0, 1.4), (x0 + x1) / 2, .03, (z0 + z1) / 2); // corredor de piedra
+    suelo(-X1, X1, ZA, ZV, piso);
     // losa del segundo piso (también es el balcón que rodea la casa) con el hueco de la escalera
-    const losas = [[-X1, HX0, ZB, ZV], [HX1, X1, ZB, ZV], [HX0, HX1, HZ1, ZV], [HX0, HX1, ZB, HZ0]];
+    const losas = [[-X1, HX0, ZA, ZV], [HX1, X1, ZA, ZV], [HX0, HX1, HZ1, ZV], [HX0, HX1, ZA, HZ0]];
     for (const [x0, x1, z0, z1] of losas) { M(cajaT(x1 - x0, P2 - H1, z1 - z0, F.deck, 0xffffff, 2), (x0 + x1) / 2, (H1 + P2) / 2, (z0 + z1) / 2); suelo(x0, x1, z0, z1, piso + P2); }
-    M(cajaT(2 * X1 + .2, .3, .2, TX.madera, 0x8a5a36, 1), 0, H1 + .1, ZV); for (const sx of [-1, 1]) M(cajaT(.2, .3, ZV - ZB, TX.madera, 0x8a5a36, 1), sx * X1, H1 + .1, (ZB + ZV) / 2); // viga de borde
+    for (const lz of [ZA, ZV]) M(cajaT(2 * X1 + .2, .3, .2, TX.madera, 0x8a5a36, 1), 0, H1 + .1, lz); for (const sx of [-1, 1]) M(cajaT(.2, .3, ZV - ZA, TX.madera, 0x8a5a36, 1), sx * X1, H1 + .1, (ZA + ZV) / 2); // viga de borde
     // pilares: de piedra abajo y de madera arriba (mismo lugar, una sola colisión)
-    const pilares = []; for (let k = 0; k <= 9; k++) pilares.push([-X1 + .25 + k * (2 * X1 - .5) / 9, ZV - .25]); // sin pilar al medio: ahí llegan las gradas for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) pilares.push([sx * (X1 - .25), ZB + .25 + k * (ZV - ZB - .5) / 4]);
-    for (const [lx, lz] of pilares) { M(cajaT(.45, H1, .45, F.piedra, 0xd8d0c0, 1.2), lx, H1 / 2, lz); M(cajaT(.24, H2, .24, TX.madera, 0x6a4024, 1), lx, P2 + H2 / 2, lz); const [wx, wz] = W(lx, lz); solidoM(wx, wz, .45, .45, rot, .12); }
+    const pilares = [], ladoP = k => ZA + .25 + k * (ZV - ZA - .5) / 6; // sin pilar al medio: ahí llegan las gradas
+    for (const lz of [ZV - .25, ZA + .25]) for (let k = 0; k <= 9; k++) pilares.push([-X1 + .25 + k * (2 * X1 - .5) / 9, lz]);
+    for (const sx of [-1, 1]) for (let k = 1; k < 6; k++) pilares.push([sx * (X1 - .25), ladoP(k)]);
+    for (const [lx, lz] of pilares) { M(cajaT(.45, H1, .45, F.piedra, 0xd8d0c0, 1.2), lx, H1 / 2, lz); M(cajaT(.24, H2, .24, TX.madera, 0x6a4024, 1), lx, P2 + H2 / 2, lz); const [wx, wz] = W(lx, lz); solidoM(wx, wz, .45, .45, rot, .12); PLANO.cols.push({ lx, lz, w: .45 / 2 + .12, d: .45 / 2 + .12 }); }
     // baranda del balcón: pasamanos y balaustres oscuros
     { const geos = [], tramo = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / .24), ang = Math.atan2(x1 - x0, z1 - z0);
         for (let k = 1; k < n; k++) { const t = k / n; geos.push(new THREE.BoxGeometry(.05, .85, .05).translate(x0 + (x1 - x0) * t, P2 + .45, z0 + (z1 - z0) * t)); }
         for (const yy of [P2 + .08, P2 + .93]) geos.push(new THREE.BoxGeometry(.1, yy > P2 + .5 ? .09 : .06, L).rotateY(ang).translate((x0 + x1) / 2, yy, (z0 + z1) / 2));
         const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; col(mx, mz, Math.abs(x1 - x0) + .1, Math.abs(z1 - z0) + .1, 1, { m: .2 }); };
-      tramo(-X1 + .12, ZV - .12, X1 - .12, ZV - .12); for (const sx of [-1, 1]) { tramo(sx * (X1 - .12), ZB + .12, sx * (X1 - .12), ZV - .12); tramo(sx * CX, ZB + .12, sx * (X1 - .12), ZB + .12); }
+      for (const lz of [ZV - .12, ZA + .12]) tramo(-X1 + .12, lz, X1 - .12, lz); for (const sx of [-1, 1]) tramo(sx * (X1 - .12), ZA + .12, sx * (X1 - .12), ZV - .12);
       tramo(HX0 - .06, HZ0 + 1.6, HX0 - .06, HZ1 + .06); tramo(HX0 - .06, HZ1 + .06, HX1 + .1, HZ1 + .06); // alrededor del hueco de la escalera
       M(new THREE.Mesh(mergeGeometries(geos), mat(oscura)), 0, 0, 0); }
     // ── primer piso: paredes (cocina-comedor | sala | oficina del café y baño)
@@ -1262,17 +1269,18 @@ let PISCINA = null; const MOTOS_FINCA = [];
     { const n = 18, run = (HZ1 - HZ0) / n; for (let k = 0; k < n; k++) { const hT = (k + 1) * P2 / n; M(cajaT(HX1 - HX0, hT, run + .01, TX.madera, 0xb07a4a, 1), (HX0 + HX1) / 2, hT / 2, HZ1 - (k + .5) * run); }
       suelo(HX0, HX1, HZ0, HZ1, piso + P2, piso + .05); col(HX0 - .05, (HZ0 + HZ1) / 2 - .8, .1, HZ1 - HZ0 - 1.6, 0, { m: .2 }); }
     // ── techo rojo, viga y mirador con su propio techo
-    M(techoHip(2 * X1 + 1.8, ZV - ZB + 1.8, 3.4), 0, ALERO, (ZB + ZV) / 2);
+    M(techoHip(2 * X1 + 1.8, ZV - ZA + 1.8, 3.4), 0, ALERO, (ZA + ZV) / 2);
     { const mw = 5.6, md = 4.6, y0 = ALERO + 1.2, mh = 3.2; M(cajaT(mw, mh, md, estuco, 0xffffff, 2.5), 0, y0 + mh / 2, -1.2);
       for (const [lx, lz, ry] of [[-1.3, -1.2 + md / 2 + .03, 0], [1.3, -1.2 + md / 2 + .03, 0], [-1.3, -1.2 - md / 2 - .03, 0], [1.3, -1.2 - md / 2 - .03, 0], [mw / 2 + .03, -1.2, Math.PI / 2], [-mw / 2 - .03, -1.2, Math.PI / 2]]) M(ventana(), lx, y0 + mh - 1.05, lz, ry);
       M(techoHip(mw + 1.2, md + 1.2, 1.7), 0, y0 + mh, -1.2); }
     // gradas de piedra al frente, hasta el camino
-    const [px, pz] = W(0, ZV + .9), salto = piso - altura(px, pz); let largo = 0;
+    const [px, pz] = W(0, ZV + .9), salto = piso - altura(px, pz); let largo = 0; anotar = false; // las gradas dependen del terreno de cada casa
     if (salto > .2) { const n = Math.min(9, Math.ceil(salto / .2)); largo = n * .32;
-      for (let k = 0; k < n; k++) { const top = -(k + 1) * salto / (n + 1), hb = top + salto + .2; M(cajaT(4.2, hb, .32, F.piedra, 0xb8b0a0, 2), 0, top - hb / 2, ZV + .16 + k * .32); }
+      for (let k = 0; k < n; k++) { const top = -(k + 1) * salto / (n + 1), hb = top + salto + .2; PLANO.propias.add(M(cajaT(4.2, hb, .32, F.piedra, 0xb8b0a0, 2), 0, top - hb / 2, ZV + .16 + k * .32)); }
       suelo(-2.1, 2.1, ZV, ZV + largo + .05, piso, piso - salto + .05); }
 
     // ── muebles ─────────────────────────────
+    PLANO.muebles = g.children.length; PLANO.g = g;
     const mesa = (w, d, alto = .78, color = 0xd8b890) => { const b = new THREE.Group(), tb = cajaT(w, .07, d, madera, color, 1); tb.position.y = alto; b.add(tb); for (const [px2, pz2] of [[-w / 2 + .08, -d / 2 + .08], [w / 2 - .08, -d / 2 + .08], [-w / 2 + .08, d / 2 - .08], [w / 2 - .08, d / 2 - .08]]) { const p = caja(.07, alto, .07, 0x5a3a22); p.position.set(px2, alto / 2, pz2); b.add(p); } return b; };
     const sofa = (w, color) => { const b = new THREE.Group(), ba = caja(w, .42, .85, color); ba.position.y = .21; const re = caja(w, .5, .2, color); re.position.set(0, .62, -.33); b.add(ba, re); for (const sx of [-1, 1]) { const br = caja(.18, .55, .85, color); br.position.set(sx * (w / 2 - .09), .3, 0); b.add(br); } for (let k = 0; k < Math.round(w / .7); k++) { const co = caja(.55, .14, .6, 0xf2ece0); co.position.set(-w / 2 + .45 + k * .7, .49, .02); if (Math.abs(co.position.x) < w / 2 - .3) b.add(co); } return b; };
     const cama = (w, colcha) => { const b = new THREE.Group(), ma = cajaT(w, .4, 2.1, madera, 0xffffff, 1); ma.position.y = .2; const co = caja(w - .08, .2, 2, 0xf2efe8); co.position.y = .5; const fz = caja(w - .06, .06, 1.3, colcha); fz.position.set(0, .62, .35); const ca = cajaT(w, 1.2, .1, madera, 0xffffff, 1); ca.position.set(0, .6, -1.02); b.add(ma, co, fz, ca); for (const sx of (w > 1.4 ? [-1, 1] : [0])) { const al = caja(.55, .14, .35, 0xffffff); al.position.set(sx * w / 4, .67, -.75); b.add(al); } return b; };
@@ -1314,7 +1322,7 @@ let PISCINA = null; const MOTOS_FINCA = [];
     for (const lx of [-8.7, -6.5, 5.5, 7.7]) mueble(mecedora(0), lx, ZF + .95, .7, .9); // pegadas a la pared: el corredor queda libre
     for (const lx of [-7.6, 6.6]) mueble(mesa(.6, .6, .5, 0x9a6a40), lx, ZF + .95, .6, .6);
     for (const lx of [-11.7, -4, 4, 11.7]) M(planta(), lx, 0, ZV - .55);
-    for (const sx of [-1, 1]) for (const lz of [-4.6, -.6]) M(planta(), sx * 11.7, 0, lz);
+    for (const sx of [-1, 1]) for (const k of [1.5, 2.5]) M(planta(), sx * 11.7, 0, ladoP(k));
     { const x0 = -X1 + .25 + (2 * X1 - .5) / 9, x1 = -X1 + .25 + 2 * (2 * X1 - .5) / 9; const ha = hamaca(x1 - x0 - .4); g.add(ha); ha.position.set((x0 + x1) / 2, 1.5, ZV - .25); }
     for (let k = 0; k < 3; k++) M(saco(), 9.8 + k * .6, 0, ZF + .45);
     // SALA ALTA: rincón de lectura, mesa de juego y librero
@@ -1344,11 +1352,11 @@ let PISCINA = null; const MOTOS_FINCA = [];
     for (const lx of [-9.8, -8.2, -2.6, 2.6, 8.2, 9.8]) mueble(mecedora(0), lx, ZF + .95, .7, .9, 1);
     for (const lx of [-9, 9]) mueble(mesa(.55, .55, .5, 0x9a6a40), lx, ZF + .95, .55, .55, 1);
     for (const lx of [-4.5, 4.5]) M(planta(.7), lx, P2, ZV - .6);
-    { const z0 = ZB + .25 + 1 * (ZV - ZB - .5) / 4, z1 = ZB + .25 + 2 * (ZV - ZB - .5) / 4, ha = hamaca(z1 - z0 - .4, true); g.add(ha); ha.position.set(X1 - .25, P2 + 1.4, (z0 + z1) / 2); }
+    { const z0 = ladoP(2), z1 = ladoP(3), ha = hamaca(z1 - z0 - .4, true); g.add(ha); ha.position.set(X1 - .25, P2 + 1.4, (z0 + z1) / 2); }
 
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     g.position.set(pc.x, piso, pc.z); g.rotation.y = rot; escena.add(g);
-    { const [mx, mz] = W(0, (ZB + ZV) / 2 + largo / 2); marcarMascara(mx, mz, 2 * X1 + 2, ZV - ZB + largo + 2, rot, 2.5); }
+    { const [mx, mz] = W(0, (ZA + ZV) / 2 + largo / 2); marcarMascara(mx, mz, 2 * X1 + 2, ZV - ZA + largo + 2, rot, 2.5); }
     const [cx, cz] = W(0, (ZB + ZF) / 2), puerta = W(0, ZV + largo + 1.2);
     const abajo = { x: cx, z: cz, w: 2 * CX, d: ZF - ZB, c: cR, s: sR, piso, h: H1, rot, puerta, g, nombre: 'Casona de la finca' };
     CASAS.push(abajo, { ...abajo, piso: piso + P2, h: H2, nombre: 'Casona de la finca · segundo piso' });
@@ -1650,46 +1658,9 @@ const camAng = { yaw: Math.PI, pitch: .25, dist: 6.5 }; let camManual = 0;
 
 /* ───────────── avioneta ───────────── */
 const avion = new THREE.Group();
-{
-  const PINT = { roughness: .28, metalness: .15, envMapIntensity: 1 }, ph = { simple: 'MeshPhongMaterial', borde: true }; // pintura de avión: refleja el cielo
-  const pintura = c => PBR.par({ color: c, shininess: 70, specular: 0x555555 }, PINT, ph);
-  const blanco = pintura(0xf4f4f0), oro = 0xd9b46a, vidrio = PBR.par({ color: 0x18242c, shininess: 120, specular: 0x99aabb }, { roughness: .04, metalness: .2, envMapIntensity: 1.4 }, ph), negro = pintura(0x1a1a1a);
-  // fuselaje torneado con la franja dorada y la palabra LIMPHORIA pintadas
-  const perfil = [[.02, -6], [.16, -5.6], [.38, -4.2], [.6, -2.4], [.72, -.6], [.76, .8], [.72, 2.2], [.62, 3.2], [.5, 3.75], [.38, 4.05], [.02, 4.2]].map(([r, y]) => new THREE.Vector2(r, y));
-  const fuseG = new THREE.LatheGeometry(perfil, 28); fuseG.rotateX(Math.PI / 2); fuseG.scale(1, 1.12, 1);
-  const pint = lienzo(1024, 512, (g, w, h) => {
-    g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, w, h); g.fillStyle = '#c9c9c4'; g.fillRect(0, 0, w * .06, h); g.fillRect(w * .94, 0, w * .06, h);
-    for (const u of [.25, .75]) { g.fillStyle = '#d9b46a'; g.fillRect(u * w - 22, h * .12, 44, h * .74); g.fillStyle = '#0d0d0d'; g.fillRect(u * w - 30, h * .12, 4, h * .74); g.fillRect(u * w + 26, h * .12, 4, h * .74);
-      g.save(); g.translate(u * w + 64, h * .5); g.rotate(u < .5 ? -Math.PI / 2 : Math.PI / 2); g.fillStyle = '#0d0d0d'; g.font = '700 46px Overlock, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LIMPHORIA', 0, 0); g.restore(); }
-    g.fillStyle = 'rgba(0,0,0,.25)'; for (const v of [.42, .62]) g.fillRect(0, h * v, w, 2);
-  }, false);
-  const fus = new THREE.Mesh(fuseG, PBR.par({ map: pint, shininess: 70, specular: 0x555555 }, PINT, ph)); fus.position.y = 1.7;
-  // cabina: parabrisas y ventanas laterales
-  const parab = new THREE.Mesh(new THREE.SphereGeometry(.74, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.3), vidrio); parab.scale.set(.98, .7, 1.7); parab.position.set(0, 2.15, 1.1);
-  const lat = []; for (const s of [-1, 1]) { const v = new THREE.Mesh(new THREE.BoxGeometry(.04, .5, 1.6), vidrio); v.position.set(s * .76, 2.15, .25); lat.push(v); }
-  // ala alta con perfil, puntas de color y tirantes
-  const alaG = new THREE.BoxGeometry(11.4, .16, 1.7, 10, 1, 4), ap = alaG.attributes.position; for (let k = 0; k < ap.count; k++) { const z = ap.getZ(k); ap.setY(k, ap.getY(k) + (1 - Math.pow(z / .85, 2)) * .08); }
-  alaG.computeVertexNormals(); const ala = new THREE.Mesh(alaG, blanco); ala.position.set(0, 2.62, .6);
-  const puntaR = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3020 })); puntaR.position.set(-5.72, 2.62, .6);
-  const puntaV = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0x20ff60 })); puntaV.position.set(5.72, 2.62, .6);
-  const tir = []; for (const s of [-1, 1]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 3.1, 6), blanco); t.position.set(s * 1.8, 1.9, .6); t.rotation.z = s * 1.05; tir.push(t); }
-  // empenaje: deriva en flecha y estabilizador
-  const deriva = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(1.9, 0), new THREE.Vector2(1.1, 1.7), new THREE.Vector2(.25, 1.7)]), { depth: .1, bevelEnabled: false }), blanco);
-  deriva.rotation.y = -Math.PI / 2; deriva.position.set(.05, 2.05, -5.9);
-  const franjaD = new THREE.Mesh(new THREE.BoxGeometry(.12, .2, 1.3), PBR.par({ color: oro, shininess: 90 }, { roughness: .3, metalness: .7, envMapIntensity: 1.1 }, ph)); franjaD.position.set(0, 3.1, -5.05);
-  const estab = new THREE.Mesh(new THREE.BoxGeometry(3.8, .1, 1.1), blanco); estab.position.set(0, 1.95, -5.35);
-  // morro, hélice y tren de aterrizaje con carenados
-  const capot = new THREE.Mesh(new THREE.CylinderGeometry(.52, .66, .9, 20), pintura(0x2b2b2b)); capot.rotation.x = Math.PI / 2; capot.position.set(0, 1.7, 3.85);
-  const helice = new THREE.Group(); const cono = new THREE.Mesh(new THREE.ConeGeometry(.22, .5, 16), pintura(0xd9b46a)); cono.rotation.x = Math.PI / 2; cono.position.z = .25;
-  for (const s of [-1, 1]) { const pala = new THREE.Mesh(new THREE.BoxGeometry(.16, 1.15, .05), negro); pala.position.y = s * .62; pala.rotation.y = s * .25; helice.add(pala); }
-  const disco = new THREE.Mesh(new THREE.CircleGeometry(1.25, 32), new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0, depthWrite: false })); helice.add(cono, disco); helice.position.set(0, 1.7, 4.35);
-  const ruedas = []; for (const [x, z, y] of [[-1.15, .55, .32], [1.15, .55, .32], [0, 3.3, .3]]) {
-    const r = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .18, 16), negro); r.rotation.z = Math.PI / 2; r.position.set(x, y, z);
-    const car = new THREE.Mesh(new THREE.SphereGeometry(.34, 12, 8), blanco); car.scale.set(.6, .75, 1.6); car.position.set(x, y + .1, z);
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, 1.2, 6), pintura(0x777777)); p.position.set(x * .6, y + .55, z); p.rotation.z = x ? Math.sign(x) * -.6 : 0; ruedas.push(r, car, p);
-  }
-  avion.add(fus, parab, ...lat, ala, puntaR, puntaV, ...tir, deriva, franjaD, estab, capot, helice, ...ruedas); avion.traverse(o => { if (o.isMesh && o !== disco) o.castShadow = true; });
-  avion.userData.helice = helice; avion.userData.disco = disco; escena.add(avion);
+{ // el modelo (rojo, ala baja, ruedas fijas) está en mundo/avioneta3d.js
+  const m = crearAvioneta({ fino: !BAJA }), ojo = new THREE.Object3D(); ojo.position.set(0, 2.76, -EJE_RUEDAS + .2); m.cuerpo.add(ojo); // desde dónde mira el piloto
+  avion.add(m.g); Object.assign(avion.userData, m, { ojo }); escena.add(avion); document.fonts?.load?.('700 34px Overlock').then(repintar, () => {});
 }
 const A = { vel: 0, acel: 0, enSuelo: true, caida: 0, cam: 0, oy: 0, op: 0, rota: 0 }; // rota: segundos que faltan para que el mecánico la repare
 const EJE_Y = new THREE.Vector3(0, 1, 0);
@@ -1698,6 +1669,10 @@ function avionEnPista() {
   const x = PISTA.x - Math.cos(PISTA.ang) * (PISTA.largo / 2 - 30), z = PISTA.z - Math.sin(PISTA.ang) * (PISTA.largo / 2 - 30);
   avion.position.set(x, altura(x, z), z); avion.quaternion.setFromEuler(new THREE.Euler(0, Math.PI / 2 - PISTA.ang, 0)); A.vel = 0; A.acel = 0; A.enSuelo = true; A.caida = 0;
 }
+
+// solo a la vista (el manejo no cambia): en tierra se sienta sobre la rueda de cola y levanta la cola al tomar velocidad; el piloto se ve al volar
+function posarAvion(dt) { const u = avion.userData, meta = A.enSuelo && !(A.rota > 0) ? -INCLINA * (1 - clamp((A.vel - 9) / 13, 0, 1)) : 0;
+  u.cuerpo.rotation.x = lerp(u.cuerpo.rotation.x, meta, 1 - Math.exp(-dt * 5)); u.piloto.visible = E.modo === 'avion' && A.cam === 0; }
 
 /* ───────────── entrada (teclado, mouse, táctil, gamepad) ───────────── */
 const T = {}; const pulsado = k => !!T[k];
@@ -2015,7 +1990,7 @@ function pasoCarro(dt) {
 }
 
 /* ───────────── el tigrecito ───────────── */
-// Socio de paseo: va echado sobre tu hombro derecho, en la moto detrás tuyo, en la Raptor de copiloto y en la avioneta asomado a la ventana
+// Socio de paseo: va echado sobre tu hombro derecho, en la moto detrás tuyo, en la Raptor de copiloto y en la avioneta adentro, sin verse
 const POSE_TIGRE = { // dónde va según quién lo lleva: [x, y, z, giro, escala]
   espalda: [.19, 1.22, -.05, -.08, .75], // en el hombro: la panza sobre el hombro, la cabeza junto a tu cara
   moto: [0, 1.04, -.86, Math.PI / 2, .85], carro: [-.35, 1.44, -.74, 0, 1.1], avion: [0, 1.4, -.3, 0, 1] };
@@ -2109,7 +2084,7 @@ function acariciarTigre() { const T = TIGRE; T.juega = 2.2; T.dest.copy(T.g.posi
 
 /* ───────────── garaje: sacar tus vehículos donde estés ───────────── */
 const MIAS = () => MOTOS.slice(0, MOTOS_FINCA.length); // las de la finca son tuyas
-const COLOR_AVION = 0xf1ede2;
+const COLOR_AVION = 0xc8141c;
 function pintarGaraje(msg = '') {
   const lejos = o => { const d = Math.round(Math.hypot(o.position.x - J.pos.x, o.position.z - J.pos.z)); return d < 1000 ? d + ' m' : (d / 1000).toFixed(1) + ' km'; };
   const lista = [
@@ -2520,7 +2495,7 @@ function cielos() {
   marNubes.malla.material.uniforms.uOpac.value = Math.max(.5, clamp(1 - (E.hora - 8) / 2.5, 0, 1) + clamp((E.hora - 18.5) / 2, 0, .6)); // el mar de nubes nunca se va del todo
   for (const l of LUCES) l.material.color.setHex(dia < .35 ? 0xffc46a : 0x332a10); HALO.U.uNoche.value = clamp((.45 - dia) / .3, 0, 1);
   for (const m of LUZ_CASA) m.emissive?.setHex(dia < .4 ? (m.transparent ? 0x6a4a1c : 0xffc46a) : 0x000000);
-  if (POST) { POST.bloom.strength = lerp(.55, .32, dia); POST.grado.uniforms.uNoche.value = 1 - dia; }
+  if (POST) { POST.bloom.strength = lerp(.55, .32, dia); POST.grado.uniforms.uNoche.value = POST.tono.noche = 1 - dia; }
   { const c = CLIMA.ahora;
     sol.intensity *= 1 - c.nub * .75 - c.rayos * .12; hemi.intensity *= 1 - c.nub * .25; renderer.toneMappingExposure *= 1 - c.lluvia * .18 - c.rayos * .2; CLIMA.expBase = renderer.toneMappingExposure;
     NIEBLA.uNbF.value = .55 + c.niebla * .45; NIEBLA.uNbEsc.value = 420 + c.niebla * 500;
@@ -2607,7 +2582,7 @@ function aplicarCalidad(n) {
   if (renderer.shadowMap.enabled !== sombras) { renderer.shadowMap.enabled = sombras; sol.castShadow = sombras; escena.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); }
   if (sol.shadow.mapSize.x !== Q.sombra.mapa) { sol.shadow.mapSize.set(Q.sombra.mapa, Q.sombra.mapa); sol.shadow.map?.dispose(); sol.shadow.map = null; }
   { const e = Q.sombra.extension; Object.assign(sol.shadow.camera, { left: -e, right: e, top: e, bottom: -e }); sol.shadow.camera.updateProjectionMatrix(); abrirSombra(sol, e); }
-  blobs.malla.visible = !sombras;
+  blobs.malla.visible = !sombras; FISICA?.sombras(!sombras);
   nubesAltas.malla.geometry.instanceCount = Math.min(Q.nubes, nubesAltas.puntos.length);
   NUBES3D.preparar(Q.graf.nubes); if (NUBES3D.mapa()) SOMBRA_NUBE.uMapaN.value = NUBES3D.mapa(); PBR.usar(Q.graf.pbr); for (const c of CAPAS_NUBE) c.malla.visible = !Q.graf.nubes;
   PART?.preparar(Q.graf.particulas, Q.graf.ambiente); REFLEJO.preparar(Q.graf.espejo); MONTE?.armar(Q.graf);
@@ -2663,7 +2638,7 @@ function pintarAjustes() {
 }
 
 /* ───────────── bucle ───────────── */
-let AGUA_EST = { bajo: false }, VEG = null, HUMO = null;
+let AGUA_EST = { bajo: false }, VEG = null, HUMO = null, FISICA = null;
 let jugando = false, ultimo = performance.now(), fpsProm = 60, tAcum = 0, tGuardar = 0, tiempo = 0;
 const reloj = new THREE.Vector3(), tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
 const objetivoCam = new THREE.Vector3();
@@ -2683,7 +2658,7 @@ function pasoJugador(dt) {
   } else { J.vel.x *= Math.exp(-dt * 12); J.vel.z *= Math.exp(-dt * 12); }
   J.aliento = clamp(J.aliento + (corre && m > .1 ? -(alto ? .22 : .1) : .12) * dt, 0, 1); $('#aliento').classList.toggle('ver', J.aliento < .98); $('#aliento i').style.width = J.aliento * 100 + '%';
   // pendiente > 45°: se resbala
-  const sl = pendiente(J.pos.x, J.pos.z); if (sl > .78 && J.suelo) { const e = 2, gx = altura(J.pos.x + e, J.pos.z) - altura(J.pos.x - e, J.pos.z), gz = altura(J.pos.x, J.pos.z + e) - altura(J.pos.x, J.pos.z - e); J.vel.x -= gx * 2 * dt * 6; J.vel.z -= gz * 2 * dt * 6; }
+  const sl = pendiente(J.pos.x, J.pos.z); if (sl > .78 && J.suelo && J.pos.y < altura(J.pos.x, J.pos.z) + .4) { /* en un piso o puente no resbalas */ const e = 2, gx = altura(J.pos.x + e, J.pos.z) - altura(J.pos.x - e, J.pos.z), gz = altura(J.pos.x, J.pos.z + e) - altura(J.pos.x, J.pos.z - e); J.vel.x -= gx * 2 * dt * 6; J.vel.z -= gz * 2 * dt * 6; }
   let W = AGUA.aguaEn(J.pos.x, J.pos.z), fondoW = altura(J.pos.x, J.pos.z);
   if (PISCINA?.dentro(J.pos.x, J.pos.z)) { W = { ...W, superficieY: PISCINA.sup, corriente: { x: 0, z: 0 } }; fondoW = sueloEn(J.pos.x, J.pos.z, J.pos.y); } // la piscina de la finca: se nada igual que en el río
   const honda = W.superficieY - fondoW;
@@ -2728,7 +2703,8 @@ function pasoJugador(dt) {
   if (PISCINA) { // salir de la piscina: nadando se sube al borde; desde el fondo hay que usar la escalera
     if (J.enPiscina && !PISCINA.dentro(J.pos.x, J.pos.z) && J.pos.y < PISCINA.top - .6) { if (J.pos.y > PISCINA.sup - 1.6) { J.pos.y = PISCINA.top + .02; J.vel.y = 0; } else PISCINA.limitar(J.pos); }
     J.enPiscina = PISCINA.dentro(J.pos.x, J.pos.z); }
-  const suelo = sueloEn(J.pos.x, J.pos.z, J.pos.y); if (J.pos.y <= suelo) { J.pos.y = suelo; J.vel.y = 0; J.suelo = true; }
+  const suelo = Math.max(sueloEn(J.pos.x, J.pos.z, J.pos.y), FISICA ? FISICA.apoyo(J.pos.x, J.pos.z, J.pos.y) : -1e9); if (J.pos.y <= suelo) { // también te paras sobre cajones y barriles
+    J.pos.y = suelo; J.vel.y = 0; J.suelo = true; }
   CASA_ACTUAL = dentroDeCasa(J.pos.x, J.pos.z, J.pos.y);
   if (CASA_ACTUAL) { luzCasa.position.set(CASA_ACTUAL.x, CASA_ACTUAL.piso + CASA_ACTUAL.h - .7, CASA_ACTUAL.z); luzCasa.intensity = lerp(luzCasa.intensity, 14 + 10 * HALO.U.uNoche.value, 1 - Math.exp(-dt * 4)); }
   else luzCasa.intensity = Math.max(0, luzCasa.intensity - dt * 30);
@@ -2857,8 +2833,9 @@ function pasoAvion(dt) {
   // cámara de persecución o cabina
   if (!arrastre && VISTA.id === null) { const k = Math.exp(-dt * 1.4); A.oy *= k; A.op *= k; } // al soltar, la vista vuelve sola detrás de la avioneta
   const giroVista = Math.min(1, Math.abs(A.oy) / 1.2 + Math.abs(A.op));
+  posarAvion(dt);
   if (A.cam === 0) { tmp.copy(fwd).setY(0).normalize().applyAxisAngle(EJE_Y, A.oy); objetivoCam.copy(avion.position).addScaledVector(tmp, -16 * Math.cos(A.op)).add(new THREE.Vector3(0, 4.5 + 16 * Math.sin(A.op), 0)); objetivoCam.y = Math.max(objetivoCam.y, altura(objetivoCam.x, objetivoCam.z) + 1); camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * 5)); camara.up.set(0, 1, 0).lerp(arriba, .35 * (1 - giroVista)).normalize(); tmp.copy(avion.position).addScaledVector(fwd, 12 * (1 - giroVista)); camara.lookAt(tmp); }
-  else { camara.position.copy(avion.position).addScaledVector(arriba, 2.6).addScaledVector(fwd, 1.1); camara.quaternion.copy(avion.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-A.op * .8, Math.PI + A.oy, 0, 'YXZ'))); }
+  else { avion.userData.ojo.getWorldPosition(camara.position); camara.quaternion.copy(avion.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-A.op * .8, Math.PI + A.oy, 0, 'YXZ'))); }
   if (A.enSuelo && A.vel < 3) aviso(TACTIL ? 'Toca «Bajar» para salir de la avioneta' : 'Presiona E para bajar');
   else if (/[Bb]ajar/.test($('#aviso').textContent) && !/[Aa]teriza/.test($('#aviso').textContent)) $('#aviso').hidden = true;
 }
@@ -2956,11 +2933,11 @@ function emitirParticulas(dt) {
     else soltar(id, Math.min(vv, 22) * (enCamino(p.x, p.z) > .2 ? 2.6 : 1.1), dt, { tipo: TIPO.polvo, pos: p, vel: vE, radio: ancho, dispersa: .8, tam: .42 + vv * .012, sube: .5 }); };
   if (E.modo === 'avion') {
     const p = avion.position, sobre = p.y - altura(p.x, p.z); pE[1].set(0, 0, 1).applyQuaternion(avion.quaternion); vE.copy(pE[1]);
-    if (A.rota > 0) soltar('rota', 26, dt, { tipo: TIPO.humo, pos: pE[2].set(0, 2, 3.4).applyMatrix4(avion.matrixWorld), radio: .5, dispersa: .6, tam: 1.1, sube: 1.6 });
-    else if (A.enSuelo && A.vel > 4) { for (const [i, x, z] of [[0, -1.15, .3], [1, 1.15, .3]]) soltar('ll' + i, Math.min(A.vel, 30) * (mojado ? 1.6 : 1.3), dt, { tipo: mojado ? TIPO.agua : TIPO.polvo, pos: pE[2 + i].set(x, .1, z).applyMatrix4(avion.matrixWorld), vel: vE.clone().multiplyScalar(-1.5), radio: .3, dispersa: .8, tam: mojado ? .1 : .6, sube: mojado ? 1.5 : .5 }); }
+    if (A.rota > 0) soltar('rota', 26, dt, { tipo: TIPO.humo, pos: pE[2].set(0, 2, 3).applyMatrix4(avion.matrixWorld), radio: .5, dispersa: .6, tam: 1.1, sube: 1.6 });
+    else if (A.enSuelo && A.vel > 4) { for (const [i, x, z] of [[0, -1.5, 1.1], [1, 1.5, 1.1]]) soltar('ll' + i, Math.min(A.vel, 30) * (mojado ? 1.6 : 1.3), dt, { tipo: mojado ? TIPO.agua : TIPO.polvo, pos: pE[2 + i].set(x, .1, z).applyMatrix4(avion.matrixWorld), vel: vE.clone().multiplyScalar(-1.5), radio: .3, dispersa: .8, tam: mojado ? .1 : .6, sube: mojado ? 1.5 : .5 }); }
     else if (sobre < 9 && A.vel > 15) { const a = AGUA.aguaEn(p.x, p.z), ag = a.profundidad > .1; pE[2].set(p.x, ag ? a.superficieY + .1 : altura(p.x, p.z) + .1, p.z); soltar('rasante', (9 - sobre) * (ag ? 16 : 6), dt, { tipo: ag ? TIPO.agua : TIPO.polvo, pos: pE[2], vel: vE.clone().multiplyScalar(-4), radio: 2.4, dispersa: 2, tam: ag ? .2 : .9, sube: ag ? 3 : 1 }); }
     if (!A.enSuelo && !(A.rota > 0)) { const der = pE[4].set(1, 0, 0).applyQuaternion(avion.quaternion), g = Math.abs(der.y) * .9 + clamp((A.vel - 58) / 20, 0, .7); // aire húmedo que se condensa en las puntas al virar fuerte
-      if (g > .5) for (const x of [-5.7, 5.7]) soltar('ala' + x, 70 * g, dt, { tipo: TIPO.vapor, pos: pE[3].set(x, 2.62, .1).applyMatrix4(avion.matrixWorld), vel: vE.clone().multiplyScalar(A.vel * .06), radio: .1, dispersa: .12, tam: .34 }); }
+      if (g > .5) for (const x of [-6.05, 6.05]) soltar('ala' + x, 70 * g, dt, { tipo: TIPO.vapor, pos: pE[3].set(x, 1.48, .2).applyMatrix4(avion.matrixWorld), vel: vE.clone().multiplyScalar(A.vel * .06), radio: .1, dispersa: .12, tam: .34 }); }
   } else if (J.carro) { for (const x of [-.85, .85]) if (J.carro.suelo) rueda('c' + x, J.carro.g, x, .1, -1.9, J.carro.v, J.carro.yaw, .3); }
   else if (J.moto) { if (J.moto.suelo) rueda('m', J.moto.g, 0, .08, -.75, J.moto.v * 1.3, J.moto.yaw, .16); }
   else if (!J.burro) { const v = Math.hypot(J.vel.x, J.vel.z); if (J.agua === 'nado' && v > .8) { const a = AGUA.aguaEn(J.pos.x, J.pos.z); soltar('nado', v * 9, dt, { tipo: TIPO.agua, pos: pE[2].set(J.pos.x, a.superficieY, J.pos.z), radio: .4, dispersa: .7, tam: .09, sube: 1.3 }); }
@@ -2986,8 +2963,9 @@ function cuadro(ahora) {
   fpsProm = lerp(fpsProm, 1 / Math.max(dt, .001), .05);
   if (jugando && !panelAbierto() && !modoFoto) {
     E.hora = (E.hora + dt / 60) % 24; // 1 día = 24 minutos reales
-    if (E.modo === 'pie') pasoJugador(dt); else pasoAvion(dt);
+    if (E.modo === 'pie') { pasoJugador(dt); posarAvion(dt); } else pasoAvion(dt);
     npcs(dt); motosLOD(); pasoTigre(dt); pasoAveria(dt); pasoAudio(); ECO.paso(dt); TY.paso(dt); caravanas(dt); trafico(dt); silvestres(dt);
+    pasoFisica(dt);
     tAcum += dt; if (tAcum > .25) { tAcum = 0; actualizarHUD(); dibujarMapa($('#minimapa'), true); cielos(); }
     tGuardar += dt; if (tGuardar > 30) guardarAhora(); // autoguardado cada 30 s
   } else if (!jugando && $('#inicio').hidden === false) {
@@ -3019,14 +2997,14 @@ function cuadro(ahora) {
   blobs.update(); if (!window.__sinDinamica) resolucionDinamica(dt);
   if ((tAcum2 += dt) > .5) { tAcum2 = 0; const cp2 = camara.position; // LOD por distancia (también fuera del juego, p. ej. en la pantalla de inicio)
     for (const o of LEJANOS) o.visible = o.getWorldPosition(tmp).distanceTo(cp2) < 350;
-    H3D?.lod(cp2); if (jugando) pasoTycoon();
+    H3D?.lod(cp2, J.pos); if (jugando) pasoTycoon();
     { const lim = BAJA ? 2600 : NIVEL === 'media' ? 3800 : 6000; for (const m of FUSIONADAS) m.visible = m.geometry.boundingSphere.center.distanceTo(cp2) - m.geometry.boundingSphere.radius < lim; }
     for (const g of PIELES) TINTA.agregar(g);
     for (const n of NPCS) { const d = n.o.position.distanceTo(cp2), full = d < 60; n.o.visible = d < 150; if (n.o.userData.full !== full) { n.o.userData.full = full; for (const c of n.o.children) if (c !== n.etiqueta) c.visible = c === n.o.userData.simple ? !full : full; } } for (const a of FAUNA) a.g.visible = a.g.position.distanceTo(cp2) < (a.alto < .6 ? 45 : a.alto < 1 ? 110 : 180); for (const b of AVES) b.g.visible = b.g.position.distanceTo(cp2) < 1800; nivelar(cp2, BAJA ? 13 : NIVEL === 'media' ? 24 : 40); TINTA.repasar(cp2); $('#fps').textContent = Math.round(fpsProm) + ' FPS · ' + Math.round(CAL.escala * 100) + '%'; if (!$('#ajustes').hidden) pintarAjustes(); }
   if (PART) { if (jugando && !panelAbierto()) emitirParticulas(dt); const h = cp.y - altura(cp.x, cp.z); PART.ver(h < 40 && !AGUA_EST.bajo && !CASA_ACTUAL);
     PART.paso(panelAbierto() ? 0 : dt, tiempo, cp, renderer.domElement.height, camara.fov, clamp((BIOMA.bosque(cp.x, cp.z) - .1) * 2.5, .15, 1)); }
   { // desenfoque de movimiento: quién va contigo (se ve nítido) y, en Baja, qué tan rápido avanzas
-    const m = POST.mov, v = vehiculoActual(); m.dt = dt; m.tiempo = tiempo; m.densidad = escena.fog.density; m.objeto = v; 
+    const m = POST.mov, v = vehiculoActual(); m.dt = POST.tono.dt = dt; m.tiempo = tiempo; m.densidad = escena.fog.density; m.objeto = v; 
     const vel = velCam.subVectors(cp, antCam).divideScalar(Math.max(dt, 1e-3)); antCam.copy(cp); const r = vel.length(), g = POST.grado.uniforms;
     if (Q.graf.desenfoque || r > 400 || !OPC_DESENFOQUE_ON) g.uVel.value = 0; else { g.uVel.value = lerp(g.uVel.value, clamp((r - 7) / 45, 0, 1), .15); if (r > 1) { const f = tmp.copy(cp).addScaledVector(vel, 100 / r).project(camara); if (f.z < 1) g.uFoco.value.set(clamp(f.x * .5 + .5, 0, 1), clamp(f.y * .5 + .5, 0, 1)); else g.uVel.value = 0; } }
   }
@@ -3059,7 +3037,7 @@ addEventListener('pagehide', guardarAhora); addEventListener('limphoria:guardar'
 requestAnimationFrame(cuadro);
 await texturasListas; PBR.hornear();
 // haciendas en 3D antes de la vegetación (así no crece pasto ni monte dentro de la casona); los animales con semilla guardada y restaurada
-try { H3D = crearHaciendas3d({ THREE, escena, TY, altura, marcarMascara, solido, lejos: BAJA ? 600 : 900, crearAnimal: t => { const s0 = semilla, n0 = animalN; try { return animal(t).g; } finally { semilla = s0; animalN = n0; } } }); } catch (e) { console.warn('haciendas 3D', e); }
+try { H3D = crearHaciendas3d({ THREE, escena, TY, altura, marcarMascara, plano: FINCA.plano, cajaT, piedra: F.piedra, PBR, luces: LUZ_CASA, COLISION, SUELOS, CASAS, lejos: BAJA ? 600 : 900, detalle: BAJA ? 60 : 110, crearAnimal: t => { const s0 = semilla, n0 = animalN; try { return animal(t).g; } finally { semilla = s0; animalN = n0; } } }); } catch (e) { console.warn('haciendas 3D', e); }
 VEG = crearVegetacion({ escena, renderer, H, F, datos: DATOS_MUNDO, nivel: NIVEL, terrenoColor: TERRENO_COL, tabla: n => TABLA[n], NR });
 /* puestos de mercado: uno junto a la plaza de El Papayo y otro en cada caserío.
    Usan su propia semilla para no mover nada del mundo que ya existía (casas, árboles, animales). */
@@ -3142,6 +3120,7 @@ function fusionarEstaticos() {
   return piezas;
 }
 const FUSION = fusionarEstaticos();
+H3D?.cerca(J.pos); // si guardaste dentro de una hacienda, sus pisos ya están al abrir
 // gente montada: en burro (piernas abiertas), en moto (manos al manubrio) o en la cabina de un camión (manos al timón)
 function poseSentado(o, modo) {
   const [a, b] = o.userData.piernas, [c, d] = o.userData.brazos;
@@ -3437,6 +3416,58 @@ if (!forzada() && guardada() === 'auto') { // prueba de 3 s con la escena de ini
   const r = ajustarPorPrueba(NIVEL, CAL.muestras, MOVIL); CAL.muestras = null; CAL.prueba = r; if (r.nivel !== NIVEL) aplicarCalidad(r.nivel);
 }
 // precompila todos los shaders (también de lo que aún está oculto) para que girar la cámara no congele el juego al aparecer algo nuevo
+/* ───────────── objetos sueltos con física (mundo/fisica.js): cajones, barriles, costales, pacas, zapallos y pelotas ─────────────
+   Se colocan con cuentas propias, sin la semilla del mundo, y solo donde no estorban: ni en caminos, ni en puertas, ni en la pista. */
+{
+  FISICA = crearFisica({ escena, baja: BAJA, sombraBaja: blobs.malla, tex: { madera: TX.madera }, normales: { madera: NR.tablas }, alGolpear: golpeObjeto,
+    mundo: { altura, celda: () => CELDA, mitad: MITAD, COLISION, SUELOS, CASAS, PUENTES: CAMINOS.PUENTES, aguaEn: AGUA.aguaEn, piscina: () => PISCINA, salpicar: AGUA.salpicar },
+    moviles: [ // [medio ancho, medio alto, medio largo, x, y, z] en metros
+      { g: RAP.g, activo: () => true, caja: [[1.05, .55, 2.95, 0, .78, 0], [.95, .4, 1.5, 0, 1.7, -.2]] },
+      ...MOTOS.map(m => ({ g: m.g, activo: () => m.g.visible, caja: [[.3, .42, .98, 0, .6, 0]] })),
+      { g: avion, activo: () => !(A.rota > 0), caja: [[.68, .72, 4.6, 0, 1.65, -1.15], [6, .1, .7, 0, 1.33, .5], [1.65, .3, .5, 0, .35, 1.2]] },
+      ...CAMIONES.flatMap(c => [{ g: c.g, activo: () => c.g.visible, caja: c.tipo === 'trailer' ? [[1.2, 1.2, 2.9, 0, 1.55, -.4]] : [[1.2, 1.1, 4.1, 0, 1.4, -1.2]] }, ...(c.remolque ? [{ g: c.remolque, activo: () => c.remolque.visible, caja: [[1.25, 1.7, 5.5, 0, 2.05, -5.5]] }] : [])]),
+      ...VIAJEROS.map(v => ({ g: v.g, activo: () => v.g.visible, caja: [[.4, .55, .95, 0, .75, 0]] }))] });
+  const libre = (x, z, r, inc) => { if (pendiente(x, z) > inc || enPista(x, z) || PISCINA?.dentro(x, z, -r - 3)) return false;
+    for (let k = 0; k < 9; k++) { const a = k * .785, d = k < 8 ? r : 0, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d; if (enCamino(px, pz) > .02 || AGUA.aguaEn(px, pz).profundidad > -.2 || CAMINOS.sueloPuente(px, pz) !== null) return false; }
+    return !COLISION.some(c => enCaja(c, x, z, r + .3)) && !CASAS.some(c => Math.hypot(c.puerta[0] - x, c.puerta[1] - z) < r + 2.2 || (Math.abs(c.x - x) < c.w && Math.abs(c.z - z) < c.w && dentroDeCasa(x, z, c.piso + 1)))
+      && !SUELOS.some(s => { const dx = x - s.x, dz = z - s.z; return Math.abs(dx * s.c - dz * s.s) < s.w + r && Math.abs(dx * s.s + dz * s.c) < s.d + r; }) && !TIENDAS.some(t => Math.hypot(t.pos.x - x, t.pos.z - z) < r + 2.5) && !MERCADOS.some(m => Math.hypot(m.pos.x - x, m.pos.z - z) < r + 1.6)
+      && !FISICA.OBJ.some(o => Math.hypot(o.x - x, o.z - z) < r + 1.2) && !MOTOS.some(m => Math.hypot(m.g.position.x - x, m.g.position.z - z) < r + 1.8); };
+  const cerca = (x, z, r, inc = .1, max = 26) => { for (let d = 0; d <= max; d += 1.5) for (let k = 0, n = d ? 10 : 1; k < n; k++) { const a = k / n * 6.283 + d, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d; if (libre(px, pz, r, inc)) return [px, pz]; } return null; };
+  const piramide = (tipo, base, paso, alto, y0, tumbado) => { const l = []; for (let f = 0; f < base; f++) for (let k = 0; k < base - f; k++) l.push([tipo, (k - (base - f - 1) / 2) * paso, y0 + f * alto, 0, 0, tumbado]); return l; };
+  const poner = (x, z, r, rot, piezas, inc) => { const p = cerca(x, z, r, inc) || cerca(x, z, r, inc * 1.7, 40); if (!p) return; FISICA.grupo(p[0], p[1], rot, piezas); EXCL.push({ x: p[0], z: p[1], w: r + .4, d: r + .4, c: 1, s: 0 }); };
+  // en tu finca: una pelota en el camino de la entrada y pilas para derribar
+  { const rot = -PISTA.ang, F = (u, v, r, piezas, inc = .1, giro = 0) => poner(...enFinca(u, v), r, rot + giro, piezas, inc), [px, pz] = enFinca(1.1, -56); FISICA.grupo(px, pz, 0, [['pelota', 0, .19, 0]]);
+    F(-10, -16, 1.7, piramide('cajon', 5, .64, .605, .3));
+    F(11, -15, 1.6, [0, 1, 2, 3].flatMap(f => Array.from({ length: f + 1 }, (_, k) => ['barril', (k - f / 2) * .78, .45, f * .7 - 1])));
+    F(-34, 5, 1.6, [...piramide('paca', 3, 1.03, .485, .24), ['paca', .1, .24, 1.1, .4]]);
+    F(-27, 7, 1.5, [['zapallo', 0, .23, 0], ['zapallo', .52, .23, .1], ['zapallo', .24, .23, .5], ['zapallo', -.3, .23, .52], ['zapallo', -.5, .23, 0], ['zapallo', .05, .6, .25]]);
+    F(17, 24, 1.3, [['costal', 0, .15, 0], ['costal', 0, .15, .6], ['costal', 0, .455, .3], ['costal', 1, .15, .2, .3], ['cajon', -1, .3, .2, .2]]);
+    F(24, -20, 1.6, piramide('barril', 4, .605, .525, .3, true)); }
+  // junto al mercado de cada pueblo: la mercadería de los comerciantes
+  MERCADOS.forEach((m, i) => { const g = i * 2.4, L = [
+    [['cajon', -.35, .3, 0], ['cajon', .32, .3, .05, .1], ['cajon', 0, .905, 0, .3], ['barril', 1.05, .45, -.1], ['costal', -.2, .15, .85, .1], ['costal', -.15, .455, .82, -.1], ['zapallo', .8, .23, .8], ['zapallo', 1.25, .23, .65]],
+    [['barril', -.4, .45, 0], ['barril', .3, .45, .1], ['cajon', 1.05, .3, 0, .15], ['cajon', 1.05, .905, .02, .5], ['costal', -.3, .15, .85], ['costal', .7, .15, .8, .2], ['zapallo', -1, .23, .3]],
+    [['costal', -.5, .15, 0], ['costal', .5, .15, .04], ['costal', 0, .455, .02], ['cajon', -.4, .3, .8, .2], ['cajon', .35, .3, .85], ['cajon', 0, .905, .82, .1], ['paca', 1.4, .24, .4, 1.4], ['zapallo', -1.1, .23, .5]]][i % 3];
+    poner(m.pos.x + Math.sin(g) * 5, m.pos.z + Math.cos(g) * 5, 1.6, g, L, .22); });
+  // una pelota en la plaza de El Papayo y en los caseríos grandes
+  for (const [x, z] of [[PUEBLO.x + 9, PUEBLO.z + 12], ...CASERIOS.filter(c => c.tipo === 'village').map(c => [c.x + 11, c.z + 9])]) { const p = cerca(x, z, .6, .2); if (p) FISICA.grupo(p[0], p[1], 0, [['pelota', 0, .19, 0]]); }
+  renovarExclusiones(camara.position, 1); FISICA.armar(); FISICA.sombras(BAJA);
+}
+// golpe seco, con el timbre de cada material (sintetizado, sin archivos), y su polvito
+function golpeObjeto(o, dv) {
+  const f = clamp((dv - 1.2) / 9, 0, 1), d = Math.hypot(o.x - camara.position.x, o.y - camara.position.y, o.z - camara.position.z); if (d > 70) return;
+  if (dv > 3.2 && PART && !o.mojado) { const costal = o.tipo === 'costal' || o.tipo === 'paca'; PART.emitir({ tipo: TIPO.polvo, n: (BAJA ? 3 : 7) + f * 8, pos: new THREE.Vector3(o.x, o.y - .1, o.z), vel: new THREE.Vector3(o.vx * .08, .2, o.vz * .08), radio: .3, dispersa: .9 + f, tam: costal ? .5 : .32, sube: .5 }); }
+  if (!AU || document.hidden || AGUA_EST.bajo) return; const [hz, cae, ruido] = o.T.tono, ac = AU.ac, clave = 'gol' + o.tipo;
+  if (!AU[clave]) { const n = Math.floor(ac.sampleRate * .3), b = AU[clave] = ac.createBuffer(1, n, ac.sampleRate), q = b.getChannelData(0); let lp = 0; for (let i = 0; i < n; i++) { const t = i / ac.sampleRate; lp += ((Math.random() * 2 - 1) - lp) * .35; q[i] = (Math.sin(6.283 * hz * t * (1 - t * .5)) * (1 - ruido) + Math.sin(6.283 * hz * 2.7 * t) * .3 * (1 - ruido) + lp * ruido * 2) * Math.exp(-t * cae) * Math.min(1, t * 900); } }
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = AU[clave]; s.playbackRate.value = .88 + Math.random() * .26; g.gain.value = (.12 + f * .75) * (1 - d / 70) ** 2; s.connect(g).connect(AU.maestro); s.start();
+}
+const VEH = { masa: 1, v: 0, dir: [0, 0], radio: 3, x: 0, y: 0, z: 0, frenar(dv) { const o = VEH.o; if (o === A) A.vel = Math.max(0, A.vel - dv); else o.v -= Math.sign(o.v) * Math.min(Math.abs(o.v), dv); } }, YO_F = { pos: J.pos, vel: J.vel, pie: false, veh: null };
+function pasoFisica(dt) { // los pesos: camioneta 2 500 kg, moto con jinete 190 kg, avioneta 1 100 kg
+  if (!FISICA?.listo) return; const vuela = E.modo === 'avion', r = J.carro, m = J.moto, foco = vuela ? avion.position : J.pos; YO_F.veh = null; YO_F.pie = !vuela && !r && !m && (J.agua === 'tierra' || J.agua === 'vadeo');
+  if (vuela || r || m) { const o = vuela ? A : r || m, v = vuela ? A.vel : o.v, s = Math.sign(v) || 1; if (vuela) { VEH.dir[0] = fwd.x; VEH.dir[1] = fwd.z; } else { VEH.dir[0] = Math.sin(o.yaw) * s; VEH.dir[1] = Math.cos(o.yaw) * s; }
+    VEH.o = o; VEH.v = v; VEH.masa = vuela ? 1100 : r ? 2500 : 190; VEH.radio = vuela ? 7 : r ? 5 : 2.6; VEH.x = foco.x; VEH.y = foco.y; VEH.z = foco.z; YO_F.veh = VEH; }
+  FISICA.paso(dt, foco, YO_F, camara.position);
+}
 { const ocultos = []; escena.traverse(o => { if (!o.visible) { ocultos.push(o); o.visible = true; } });
   const ant = luzCasa.intensity; luzCasa.intensity = 1;
   try { await (renderer.compileAsync ? Promise.race([renderer.compileAsync(escena, camara), new Promise(r => setTimeout(r, 8000))]) : renderer.compile(escena, camara)); } catch {}
@@ -3444,6 +3475,7 @@ if (!forzada() && guardada() === 'auto') { // prueba de 3 s con la escena de ini
 // si el celular libera la memoria gráfica (otra app, poca memoria), se guarda la partida y se recarga en vez de quedar la pantalla congelada
 lienzoEl.addEventListener('webglcontextlost', e => { e.preventDefault(); guardarAhora(); aviso('Recuperando gráficos…'); });
 lienzoEl.addEventListener('webglcontextrestored', () => location.reload());
+FISICA.cargar(); // el motor de física se descarga aparte, sin demorar la entrada
 const btn = $('#despegar'); btn.disabled = false; btn.textContent = GUARDADO ? 'Continuar partida' : 'Jugar';
 if (GUARDADO) { // al abrir: "Continuar partida" o "Nueva partida"
   const info = $('#continuar-info'), lugar = GUARDADO.lugar || lugarActual(); info.textContent = (lugar ? (lugar === 'tu finca' || lugar === 'la pista' || lugar === 'la cumbre' ? 'En ' : 'Cerca de ') + lugar + ' · ' : '') + fmt(E.dinero); info.hidden = false;
@@ -3453,7 +3485,7 @@ if (GUARDADO) { // al abrir: "Continuar partida" o "Nueva partida"
 }
 function nuevaPartida() {
   borrarPartida(); for (const k of Object.keys(E)) delete E[k]; Object.assign(E, estadoInicial(), { mundo: 4 }); ECO.usar(E); TY.usar(E, {}); H3D?.actualizar();
-  avionEnPista(); ponerEnFinca(); pintarEncargos(); actualizarHUD(); cielos(); $('#continuar-info').hidden = true; $('#nueva-partida').hidden = true;
+  FISICA?.alInicio(); avionEnPista(); ponerEnFinca(); pintarEncargos(); actualizarHUD(); cielos(); $('#continuar-info').hidden = true; $('#nueva-partida').hidden = true;
 }
 /* pantalla «¿Cómo quieres jugar?»: va después de la portada (solo o con amigos) */
 const modoEl = $('#modo');
@@ -3500,4 +3532,4 @@ function irA(x, y, z) { // aparecer junto a un amigo
 import('./multiplayer.js').then(m => { MP = m.iniciarMultijugador({ THREE, escena, estado: estadoRed, irA, aviso, entrar: () => empezar(), enJuego: () => jugando, guardar: () => { guardarAhora(); return jugando; } }); pintarModoRed(); }).catch(e => console.warn('Multijugador no disponible', e));
 function bajar_sin_mover() { E.modo = 'pie'; jugador.visible = true; $('#vuelo').hidden = true; $('#tactil').classList.remove('en-aire'); $('#teclas').classList.remove('en-aire'); }
 // gancho de pruebas automáticas
-window.__juego = { conversar, tratoParejo, arrieroComo, ITEMS, LUGAR_TIENDA, TINTA, usarTinta, REFLEJO, PIELES, TY, get H3D() { return H3D; }, abrirHacienda, pintarHacienda, pintarCatastro, renderer, RIBERAS, llevarTigre, soltarTigre, subirAvion: () => subir(), avion, jugador, montar, ponerSilvestre, SILV_INFO, SILVESTRES, FAUNA, AVES, NPCS, persona, animal, bajar, CAMINANTES, CAMIONES, VIAJEROS, cargarViajero, enVia, cercano, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, ATMOS, NUBES3D, PBR, get PART() { return PART; }, get MONTE() { return MONTE; }, MOJADO, solDir, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };
+window.__juego = { get FISICA() { return FISICA; }, pasoFisica, conversar, tratoParejo, arrieroComo, ITEMS, LUGAR_TIENDA, TINTA, usarTinta, REFLEJO, PIELES, TY, get H3D() { return H3D; }, abrirHacienda, pintarHacienda, pintarCatastro, renderer, RIBERAS, llevarTigre, soltarTigre, subirAvion: () => subir(), avion, jugador, montar, ponerSilvestre, SILV_INFO, SILVESTRES, FAUNA, AVES, NPCS, persona, animal, bajar, CAMINANTES, CAMIONES, VIAJEROS, cargarViajero, enVia, cercano, VIAS, ECO, MERCADOS, CARAVANAS_G, capacidad, pesoCarga, abrirMercado, THREE, jugador, RAP, pasoCarro, montarCarro, bajarCarro, sacarVehiculo, TIGRE, sacarMoto, pasoTigre, MOTOS, pasoMoto, montarMoto, bajarMoto, enCamino, distVia, get PISCINA() { return PISCINA; }, enFinca, SUELOS, MOTOS_FINCA, COLISION, CAMINOS, CASAS, CORRALES, FAUNA, sueloEn, get CASA_ACTUAL() { return CASA_ACTUAL; }, luzCasa, VISTA, JOY, OPC, INCL, cielos, HALO, CASERIOS, CLIMA, ATMOS, NUBES3D, PBR, get PART() { return PART; }, get MONTE() { return MONTE; }, MOJADO, solDir, FUSION, CAL, aplicarCalidad, get NIVEL() { return NIVEL; }, POST, CUMBRE, get VEG() { return VEG; }, AGUA, PECES, LAGUNAS, BIOMA, renderer, escena, camara, FINCA, SIEMBRAS, E, A, J, avion, fwd, T, pasoAvion, pasoJugador, camAng, cercano, get AGUA_EST() { return AGUA_EST; }, BOT, conversar, tecla, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, altura, PUEBLO, PISTA, CUMBRE, TIENDAS, NPCS };

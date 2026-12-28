@@ -10,13 +10,13 @@ Se juega en https://limphoriape.github.io/juego/
 | `index.html`, `juego.css`, `estilo-bloques.css` | La página del juego y su apariencia (`estilo-bloques.css`: letra pixelada y botones de bloque) |
 | `juego.js` | El juego principal: mundo, jugador, avioneta, vehículos, pueblos, tiendas, mapa y HUD |
 | `core/` | Arranque de la app (instalar, actualizar), calidad gráfica y guardado de la partida |
-| `graficos/` | Cielo, nubes, materiales PBR, partículas, desenfoque y formas procedurales |
-| `mundo/` | Agua, biomas, caminos, vegetación, motos, camioneta y la economía de los pueblos |
+| `graficos/` | Cielo, nubes, mapeo tonal, materiales PBR, partículas, desenfoque y formas procedurales |
+| `mundo/` | Agua, biomas, caminos, vegetación, motos, camioneta, física de objetos y la economía de los pueblos |
 | `fauna/` | Peces y Socio, el tigrecito |
 | `multiplayer.js` | Jugar con amigos (salas por link) |
 | `terreno/` | Relieve real y caminos de Lalaquiz |
 | `texturas/`, `sonidos/`, `iconos/`, `img/` | Gráficos, sonidos, íconos de la app y logos |
-| `lib/` | Three.js y PeerJS guardados aquí para que funcione sin internet |
+| `lib/` | Three.js, PeerJS y Jolt Physics guardados aquí para que funcione sin internet |
 | `sw.js`, `manifest.webmanifest` | Funcionamiento sin conexión e instalación en el celular |
 | `herramientas/` | Scripts para regenerar el terreno, los íconos y las texturas |
 | `docs/` | Mediciones de rendimiento y capturas |
@@ -26,7 +26,7 @@ Se juega en https://limphoriape.github.io/juego/
   Altitudes de 315 m a 2 772 m. Los ríos se calculan con acumulación de flujo (Overpass/OSM no respondió desde el servidor de trabajo).
 - **Pisos ecológicos por altitud**: valle cálido con plátanos, cafetales con árboles de sombra y eucaliptos, bosque de neblina, pajonal en las cumbres.
 - **Pista de tierra** y **pueblo (Tunal)** colocados donde el relieve es más llano, cerca del agua y entre 1 100 y 1 700 m.
-- **Avioneta** detallada (fuselaje torneado, franja dorada con LIMPHORIA, ala alta con tirantes, hélice) y física arcade: Shift o ↑ acelera, nivelado automático de alas y nariz, límites de alabeo y cabeceo, aterrizaje y choque.
+- **Avioneta** roja de ala baja (franjas claras, LIMPHORIA en los costados, cabina con piloto, ruedas fijas y rueda de cola) y física arcade: Shift o ↑ acelera, nivelado automático de alas y nariz, límites de alabeo y cabeceo, aterrizaje y choque.
 - **A pie**: caminar, correr (con aliento), saltar, agacharse, 1ª/3ª persona, subir a la cumbre (cruz y logro).
 - **Comercio**: 6 tiendas (quesería, panadería, cafetería Limphoria, bodega, frutas, panela), NPC que comercian en la calle, trueque, regateo, reputación y precios de mercado por la mañana.
 - **Mundo vivo**: 14 NPC con sombrero y poncho o pollera, vacas, burros, perros, gallinas, gavilanes; día y noche (1 día = 24 min), mar de nubes al amanecer, nubes en las cumbres.
@@ -120,7 +120,7 @@ Se juega en https://limphoriape.github.io/juego/
 
 ## Versión 4.0: app instalable, sin conexión y con guardado
 
-- **Instalable**: `manifest.webmanifest` (nombre «Limphoria: Vuelo de Origen», pantalla completa, horizontal) e íconos en `iconos/` hechos con la taza de Limphoria (`herramientas/iconos.py` los regenera desde `../img/logo-taza.png`). Botón **Instalar juego** en Android/PC; en iPhone explica «Toca Compartir → Agregar a inicio».
+- **Instalable**: `manifest.webmanifest` (nombre «Limphoria: Vuelo de Origen», pantalla completa, horizontal) e íconos en `iconos/` hechos con la taza de Limphoria (`../cerebro/marca/iconos.py` los regenera desde `../cerebro/marca/taza.svg`). Botón **Instalar juego** en Android/PC; en iPhone explica «Toca Compartir → Agregar a inicio».
 - **Sin conexión**: `sw.js` guarda todo el juego en la caché `limphoria-v1`, incluidas las librerías (ahora copiadas en `lib/`, ver `lib/LEEME.md`) y las fuentes. Texturas, sonidos y relieve: primero la caché y se actualizan en segundo plano.
 - **Actualizar**: al publicar cambios hay que subir `VERSION` en `sw.js` (`limphoria-v2`…). El jugador ve «Hay una actualización — Toca para recargar»; antes de recargar se guarda la partida. Si agregas archivos nuevos, súmalos a `ARCHIVOS` en `sw.js`.
 - **Guardado** (`core/guardado.js`): posición, plata, alforja, encargos, lugar, nombre y ajustes, con número de formato y migraciones (las partidas de versiones anteriores se convierten solas). Autoguardado cada 30 s y al minimizar o cerrar. Al abrir: **Continuar partida** o **Nueva partida** (con confirmación). Tu nombre se cambia en Ajustes.
@@ -229,13 +229,64 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
-## Versión 4.30: lista para Play Store
+## Versión 4.38: lista para Play Store
+
+Se preparó como 4.30; pasa a 4.38 porque mientras tanto salieron de la 4.31 a la 4.37.
+
 - **App de Android** en `android/`: abre este mismo juego a pantalla completa (Trusted Web Activity). La arma GitHub (`.github/workflows/app-android.yml`) y deja el archivo sin firmar en la rama `app-sin-firmar`. **La llave de firma nunca va en este repositorio**: se firma aparte.
 - `.well-known/assetlinks.json` une la app con el sitio. Cuando Play Console dé la huella SHA-256 de la firma de Google, se agrega a la lista (sin quitar la que está). Si falta, la app abre con la barra del navegador.
 - **Privacidad, reglas y créditos**: `privacidad.html`, con enlace en el inicio y en Ajustes. El correo público está en `core/contacto.js` y **no se publica vacío**.
 - **Multijugador**: antes de la primera sala se aceptan las reglas. En la lista de la sala hay «Bloquear o reportar»: al bloquear dejas de ver sus mensajes y su personaje, y si eres el anfitrión sale de la sala. Reportar abre un correo con el motivo y sus últimos mensajes.
 - **Vehículos con nombres propios**, sin marcas ajenas: Cóndor 4×4 (antes Ford Raptor), Vuelo 125 (antes YZ 125) y Ráfaga 250 (antes Kayo K2 Pro). El manejo y los colores son los mismos. Las notas de versiones anteriores conservan los nombres viejos.
 - **Internet lento**: si la imagen del follaje tardaba más de 20 segundos, el juego no abría. Ahora abre igual.
+
+## Versión 4.37: ícono nuevo con la taza blanca
+
+- La taza blanca de Limphoria sobre negro reemplaza a la taza dorada en todos los íconos del juego. Está redibujada en vector (`cerebro/marca/taza.svg`), con versión para el recorte de Android, para iPhone y para la pestaña.
+- El nombre corto de la app vuelve a ser **Vuelo de Origen**, para no confundirla con la tienda, que instalada se llama **Limphoria**.
+- Los archivos cambiaron de nombre (`taza-…`) a propósito: Chrome en Android solo cambia el ícono de una app ya instalada si cambia la dirección del archivo.
+
+## Versión 4.36: avioneta roja de alas largas
+
+- La avioneta toma el estilo de la foto del dueño: roja, ala baja, larga y recta con una franja clara cerca de cada punta, cabina de burbuja con el piloto a la vista, ruedas fijas con carenado a los lados, cola ancha y una ruedita atrás en una pata fina. Diseño propio, con LIMPHORIA en los costados.
+- En tierra se sienta sobre la rueda de cola y la levanta al tomar velocidad. Es solo a la vista: **el manejo, las velocidades, los choques y las partidas no cambian**.
+- Desde adentro se mira por la cabina, con el marco y la nariz delante. Tus amigos del multijugador vuelan en la misma avioneta, con su color en la franja de las alas.
+- Modelo en `mundo/avioneta3d.js`: 6 piezas de dibujo en vez de unas 25.
+- Nubes (Media, Alta y Ultra): el filo de lo que está cerca ya no se mancha con la nube de atrás.
+
+## Versión 4.35: balcón alrededor de toda la casa
+
+- El balcón del segundo piso **da toda la vuelta**, en la casona de la finca y en las 18 haciendas. Antes no había por atrás. Abajo, el corredor de piedra también rodea la casa y el techo cubre los cuatro lados.
+- **Columnas en los cuatro lados**: las de los costados estaban escritas pero no salían (habían quedado dentro de un comentario del código).
+- En una casa sobre una ladera muy empinada ya no resbalas al caminar por su piso.
+
+## Versión 4.34: mapeo tonal
+- El juego ya tenía una curva de tono (ACES), pero luego se le subía el color y el contraste con la imagen ya recortada: el techo y el pasto salían chillones y las sombras, negras. Ahora hay un solo mapeo tonal, en `graficos/tono.js`, igual en Baja, Media, Alta y Ultra.
+- **Curva AgX**: las luces fuertes (nubes, paredes al sol, lámparas) se van al blanco sin quemarse. Antes de la curva se abren las sombras y se calman los verdes y rojos de neón.
+- **Brillo que se acomoda solo**: cada 3 cuadros (4 en Baja) se mide la luz del centro de la imagen en 32×16 puntos y la exposición cambia de a poco, en cerca de un segundo (entre ×0,88 y ×1,6). De noche busca menos luz, para que siga siendo noche.
+- La gradación final (`grado` en `juego.js`) quedó más suave: menos tinte, menos viñeta, y un grano invisible que evita franjas en el cielo.
+- Todo pasa por aquí: cielo, nubes, agua, partículas, tinta y rayos. Los botones y textos no cambian.
+- Costo medido en computadora sin tarjeta gráfica: +1 % en Baja y nada en Media.
+
+## Versión 4.33: las haciendas son como tu casa
+
+- **Las 18 haciendas** de fuera de los caseríos usan la misma casona de la Finca Limphoria: dos pisos, techo rojo con mirador, balcón, muebles, y se entra por la puerta y se sube por la escalera.
+- Están en el mismo lugar y conservan su cultivo o corral, su letrero de estado y su panel (que se abre desde la puerta). Solo cambia hacia dónde miran: el lado en que la entrada queda a nivel del suelo. Las abandonadas ya no salen sin techo; su letrero gris lo dice.
+- La casa sale del plano que `juego.js` anota al construir la de la finca (`FINCA.plano`): si cambias la casona, cambian también las haciendas. La malla se funde una vez y la comparten todas (`mundo/haciendas3d.js`).
+- De lejos no se dibujan, los muebles aparecen de cerca, y los choques y pisos entran al juego solo cuando estás a menos de 170 m. No usa `azar()`.
+- La piscina, el establo, las palmeras y la pista siguen siendo solo de la finca.
+
+## Versión 4.31: objetos con física
+
+Motor **Jolt Physics** (`lib/jolt/`, licencia MIT, gratis) y todo lo demás en `mundo/fisica.js`.
+
+- **Objetos sueltos** que se empujan, caen, ruedan, se apilan y chocan entre sí: cajones, barriles, costales de café, pacas de pasto, zapallos y pelotas. Hay pilas en tu finca y mercadería junto al mercado de cada pueblo; una pelota en el camino de la entrada, en la plaza de El Papayo y en los caseríos grandes.
+- **A pie**: los empujas al caminar (los pesados te frenan), pateas la pelota al correr y te puedes parar sobre cajones, barriles, costales y pacas. Un cajón trabado contra una pared no se atraviesa.
+- **Camioneta, moto y avioneta** los hacen volar y pierden velocidad según el peso de cada uno. Los camiones del camino también los empujan. El manejo y el vuelo no cambian.
+- **En el agua** flotan los cajones, barriles, pacas, zapallos y pelotas, y se los lleva la corriente. Los costales se hunden.
+- Suenan distinto según el material (sonido sintetizado) y levantan polvo. Si te alejas más de 220 m vuelven a su sitio. No se guardan en la partida y en multijugador cada quien ve los suyos.
+- **Rendimiento**: solo se calcula lo que está a menos de 100 m (75 en Baja). Sin objetos cerca no gasta nada. El motor pesa 3 MB (0,9 MB al descargar), se baja una sola vez y sin demorar «Jugar». Si un equipo no puede con él, el juego sigue como antes, sin estos objetos.
+- Para agregar objetos: `FISICA.grupo(x, z, giro, piezas)` en `juego.js`; pesos y formas en `TIPOS`. No usar `azar()`.
 
 ## Versión 4.29.3: ventanas que respondían mal
 - **Viajeros, tiendas y vecinos**: la frase del vendedor usaba la misma clase que la capa de avisos (`.dialogo`), así que se extendía sobre toda la ventana y tapaba «Comprar», «Vender», «Regatear», «Cambiar» y la ×. Ahora tiene su propia clase, `.t-dialogo`.

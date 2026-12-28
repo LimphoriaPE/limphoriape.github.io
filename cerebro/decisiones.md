@@ -10,7 +10,7 @@ Agrega una línea nueva cada vez que el dueño decida algo importante.
 - Próximamente (con precio y nombre visibles): «Limphoria el Grinch» a 13,90 y una suscripción de 2 bolsas Black de 250 g al mes.
 - Nada de leche en textos ni descripciones.
 - Especificaciones como gráficos en blanco, negro y gris. «Proceso de preparación» corto: V60, filtrado.
-- Escena final: título «Café que conecta historias» (todo con el mismo estilo y tamaño), QR que se deslizan a la derecha con flechas, sin contornos; el QR del juego dice «Demo».
+- Escena final: título «Café que conecta historias» (todo con el mismo estilo y tamaño), QR que se deslizan a la derecha con flechas, sin contornos; el QR del juego dice «Explorar» (antes «Demo», 27 dic 2026).
 - Menú de arriba: Ritual, Notas, Explorar (se quitó «Lotes»).
 
 ## Juego «Vuelo de Origen»
@@ -47,3 +47,10 @@ Agrega una línea nueva cada vez que el dueño decida algo importante.
 - Juego: el dueño pidió geometría procedural, texturas PBR, dispersión atmosférica, nubes volumétricas detalladas, partículas en GPU y desenfoque de movimiento; se hizo todo en `juego/graficos/`, sin descargas ni pagos, con versión liviana para celular (26 dic 2026).
 - Juego: el dueño pidió malla esculpida, esqueleto, ruido procedural, oclusión ambiental, sombras suaves, contorno de tinta, reflejo plano y luz de borde; van en la 4.29. El contorno de tinta viene en «Suave» por defecto y se cambia en Ajustes (26 dic 2026).
 - Juego: el dueño pidió preparar todo para Play Store (27 dic 2026). Se hace como app que abre el juego web, con el nombre interno `pe.limphoria.vuelodeorigen`; la cuenta, el pago y las declaraciones de Google son del dueño. Propuesto y pendiente de su aprobación: vehículos con nombres propios en lugar de marcas.
+- Juego: el dueño pidió «Agrega física al juego»; se usa Jolt Physics (gratis, MIT) solo para objetos sueltos, sin cambiar el manejo ni el vuelo. Va en la 4.31 y se publica cuando él lo diga (27 dic 2026).
+- Juego: el dueño pidió que las haciendas esparcidas fuera de los caseríos queden «igual a mi casa»; las 18 usan la casona de la finca, por fuera y por dentro. Va en la 4.33 y se publica cuando él lo diga (27 dic 2026).
+- Juego: el dueño pidió «mapeo tonal»; se cambió la curva de color por una más natural (AgX) con brillo que se acomoda solo, en todas las calidades. Va en la 4.34 (27 dic 2026).
+- Juego: el dueño pidió que el balcón esté «alrededor de toda la casa»; vale para la casona de la finca y las 18 haciendas. Va en la 4.35 (27 dic 2026).
+- Juego: el dueño mandó una foto y pidió «Pon ese estilo de avioneta en mi juego»; la avioneta pasa a ser roja, de ala baja y larga con franjas claras, ruedas fijas y rueda de cola (reemplaza a la blanca). Va en la 4.36 y pidió publicarla apenas esté hecha (27 dic 2026).
+- Marca: el dueño mandó su taza blanca con humo sobre negro y pidió que sea el ícono en todas las webs de Limphoria, «como una agencia». Reemplaza al grano de café (tienda) y a la taza dorada (juego). Un solo dibujo maestro en `cerebro/marca/`. Instalada, la tienda se llama «Limphoria» y el juego «Vuelo de Origen» (27 dic 2026).
+- App de Play Store: rehecha como 1.0.1 con la misma taza (ícono normal, adaptable, con color del tema y pantalla de inicio); sale del mismo dibujo con `iconos.py`. La rama `play-store` pasa a ser la 4.38 y sigue sin publicarse hasta que el dueño lo diga (28 dic 2026).

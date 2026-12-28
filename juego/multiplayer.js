@@ -4,6 +4,7 @@
 // PeerJS se baja de internet solo al usar el multijugador: el juego abre sin conexión aunque no cargue.
 import { leerNombre, guardarNombre } from './core/guardado.js';
 import { CORREO } from './core/contacto.js';
+import { crearAvioneta } from './mundo/avioneta3d.js';
 
 const PEERJS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
 const PREFIJO = 'limphoria-';
@@ -235,9 +236,9 @@ export function iniciarMultijugador(juego) {
   const geo = {
     cuerpo: new THREE.CylinderGeometry(.28, .36, 1.1, 10), cabeza: new THREE.SphereGeometry(.24, 12, 10), piernas: new THREE.CylinderGeometry(.24, .22, .8, 8),
     sombrero: new THREE.ConeGeometry(.24, .4, 10),
-    fuselaje: new THREE.CylinderGeometry(.55, .3, 7, 10), alas: new THREE.BoxGeometry(11, .14, 1.5), cola: new THREE.BoxGeometry(3.4, .1, .9), deriva: new THREE.BoxGeometry(.1, 1.3, 1), cabina: new THREE.SphereGeometry(.55, 10, 8),
+    franja: new THREE.BoxGeometry(.62, .2, 1.36), // cada jugador lleva su color en las puntas de las alas
   };
-  const matPiel = new THREE.MeshLambertMaterial({ color: 0xc58c5e }), matOscuro = new THREE.MeshLambertMaterial({ color: 0x2a2a2a }), matBlanco = new THREE.MeshLambertMaterial({ color: 0xf2efe8 }), matVidrio = new THREE.MeshLambertMaterial({ color: 0x1d3442 });
+  const matPiel = new THREE.MeshLambertMaterial({ color: 0xc58c5e }), matOscuro = new THREE.MeshLambertMaterial({ color: 0x2a2a2a });
 
   function crearModelo(nombre, color) {
     const g = new THREE.Group(); g.rotation.order = 'YXZ';
@@ -248,13 +249,9 @@ export function iniciarMultijugador(juego) {
     const cabeza = new THREE.Mesh(geo.cabeza, matPiel); cabeza.position.y = 2.1;
     const sombrero = new THREE.Mesh(geo.sombrero, mc); sombrero.position.y = 2.45;
     persona.add(piernas, cuerpo, cabeza, sombrero);
-    const avion = new THREE.Group();
-    const f = new THREE.Mesh(geo.fuselaje, matBlanco); f.rotation.x = Math.PI / 2;
-    const alas = new THREE.Mesh(geo.alas, mc); alas.position.set(0, .45, .6);
-    const cola = new THREE.Mesh(geo.cola, mc); cola.position.set(0, .2, -3.2);
-    const deriva = new THREE.Mesh(geo.deriva, mc); deriva.position.set(0, .8, -3.2);
-    const cab = new THREE.Mesh(geo.cabina, matVidrio); cab.position.set(0, .45, 1.2); cab.scale.set(1, .8, 1.6);
-    avion.add(f, alas, cola, deriva, cab); avion.visible = false;
+    const av = crearAvioneta({ sombra: false }), avion = av.g; // la misma avioneta roja que la tuya
+    for (const l of [-1, 1]) { const f = new THREE.Mesh(geo.franja, mc); f.position.set(l * 5.12, 1.445, .48); f.rotation.z = l * .045; av.cuerpo.children[0].add(f); }
+    avion.visible = false;
     const etiqueta = crearEtiqueta(nombre, color);
     g.add(persona, avion, etiqueta); g.visible = false;
     escena.add(g);
