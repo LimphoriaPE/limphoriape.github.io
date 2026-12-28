@@ -17,17 +17,21 @@ export function sombrearTerreno(sh, { detalle, uniformes, sombra, glslSombra, fi
     .replace('#include <color_fragment>', `#include <color_fragment>
       float dc = distance(vW, cameraPosition), ocl = 1., rgT = .96; vec3 Ng = normalize(vNw), nT = Ng;
       vec4 nA = texture2D(uDet, vW.xz / 210.), nB = texture2D(uDet, vW.xz / 47.); float ru = nA.b * .55 + nB.g * .45 - .5; // ruido que quiebra todos los bordes
-      vec2 dX = dFdx(vW.xz), dY = dFdy(vW.xz);
+      vec2 dX = dFdx(vW.xz), dY = dFdy(vW.xz); float fino = 1.;
       // pasto: detalle de la foto sobre el color del piso ecológico
       vec3 base = diffuseColor.rgb, cerca = vec3(1.), lejos = vec3(1.); // cada foto se lee solo a la distancia donde se nota
       if (dc < 420.) cerca = (textureGrad(uPasto, vW.xz / 3.2, dX / 3.2, dY / 3.2).rgb * .55 + textureGrad(uPasto, vW.xz / 13., dX / 13., dY / 13.).rgb * .45) / vec3(.316, .233, .104);
       if (dc > 35.) lejos = textureGrad(uPastoA, vW.xz / 85., dX / 85., dY / 85.).rgb / vec3(.17, .122, .026);
       vec3 det = mix(cerca, mix(lejos, vec3(1.), .35), smoothstep(35., 420., dc)); det = mix(vec3(dot(det, vec3(.33))), det, .3);
       diffuseColor.rgb *= clamp(det, .35, 2.) * (.82 + .3 * nA.b + .22 * nB.r) * 1.14;
+      float kF1 = 1. - smoothstep(7., 24., dc); // al pie del jugador: hebras y granos de tierra, para que el suelo no se vea borroso
+      if (kF1 > .01) { vec2 u1 = vec2(vW.x * .8 + vW.z * .6, vW.z * .8 - vW.x * .6) / .83, x1 = vec2(dX.x * .8 + dX.y * .6, dX.y * .8 - dX.x * .6) / .83, y1 = vec2(dY.x * .8 + dY.y * .6, dY.y * .8 - dY.x * .6) / .83;
+        float a1 = dot(textureGrad(uPasto, u1, x1, y1).rgb, vec3(.33, .5, .17)), b1 = dot(textureGrad(uPasto, u1, vec2(.03, 0.) + x1 * 4., vec2(0., .03) + y1 * 4.).rgb, vec3(.33, .5, .17)); fino = mix(1., clamp(a1 / max(b1, .02), .45, 1.75), kF1 * .75); }
       vec4 q1 = vec4(.5, .5, 1., 1.), q2 = vec4(.5, .5, 1., 1.); if (dc < 170.) q1 = textureGrad(uPastoN, vW.xz / 3.2, dX / 3.2, dY / 3.2); if (dc < 3800.) q2 = textureGrad(uDetN, vW.xz / 95., dX / 95., dY / 95.); float kC = 1. - smoothstep(20., 170., dc), kM = 1. - smoothstep(500., 3800., dc);
       // tierra suelta donde el pasto ralea, y hojarasca bajo los árboles
       float kS = smoothstep(.53, .7, nB.r * .62 + nA.g * .2 + vPend * .34 + vBos * .1) * (1. - smoothstep(130., 420., dc)) * .7;
       if (kS > .01) { vec3 ti = textureGrad(uTierra, vW.xz / 2.7, dX / 2.7, dY / 2.7).rgb; diffuseColor.rgb = mix(diffuseColor.rgb, mix(ti * vec3(.66, .66, .58), ti * vec3(.5, .45, .33), smoothstep(.3, .6, vBos)), kS); }
+      diffuseColor.rgb *= fino;
       // roca: tres planos para que no se estire, bloques, capas inclinadas, chorreras y musgo
       float w = smoothstep(.4, .9, vRio), kR = smoothstep(.5, .8, vPend + ru * .5 - .22 * smoothstep(.35, .75, vBos)) * (1. - w); vec4 pe = vec4(.5, .5, .5, 1.); vec3 bw = pow(abs(Ng), vec3(4.)); bw /= bw.x + bw.y + bw.z;
       float kG = smoothstep(.12, .4, vPend) * (1. - w) * smoothstep(120., 900., dc); vec4 pg = vec4(.5, .5, .8, 1.); if (kG > .01) pg = textureGrad(uPena, vW.xz / 760. + .37, dX / 760., dY / 760.); // lomos y quebradas menores que el relieve no alcanza a tener

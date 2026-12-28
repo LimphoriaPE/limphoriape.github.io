@@ -269,19 +269,26 @@ const camara = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .3, 160
 escena.fog = new THREE.FogExp2(0xa9c3d6, .00011);
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix(); });
 
+// desenfoque de movimiento: completo volando; en tierra, mínimo (lo pidió el dueño). Se apaga en Ajustes; empieza apagado si el equipo pide menos movimiento
+const OPC_DESENFOQUE = () => { try { const v = localStorage.getItem('limphoria-desenfoque'); return v === null ? !matchMedia('(prefers-reduced-motion: reduce)').matches : v === '1'; } catch { return true; } };
+let BARRIDO = .22; const EN_TIERRA = .22; // qué parte del desenfoque de vuelo queda a pie, en moto, en camioneta o rodando por la pista
 /* filtro cinematográfico: bloom, gradación de color cálida, destello del sol y viñeta */
 let POST = null;
 {
   const comp = new EffectComposer(renderer), render = new RenderPass(escena, camara);
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .35, .6, .82), tono = new PaseTono();
   const fxaa = new ShaderPass(FXAAShader); let smaa = null;
-  const grado = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uSol: { value: new THREE.Vector2(-9, -9) }, uSolI: { value: 0 }, uAsp: { value: 1 }, uNoche: { value: 0 }, uTexel: { value: new THREE.Vector2(1 / innerWidth, 1 / innerHeight) }, uNitidez: { value: .25 }, uRayos: { value: 0 } },
+  const grado = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uSol: { value: new THREE.Vector2(-9, -9) }, uSolI: { value: 0 }, uAsp: { value: 1 }, uNoche: { value: 0 }, uTexel: { value: new THREE.Vector2(1 / innerWidth, 1 / innerHeight) }, uNitidez: { value: .25 }, uRayos: { value: 0 }, uVel: { value: 0 }, uFoco: { value: new THREE.Vector2(.5, .5) } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uSol, uTexel; uniform float uSolI, uAsp, uNoche, uNitidez, uRayos; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uSol, uTexel, uFoco; uniform float uSolI, uAsp, uNoche, uNitidez, uRayos, uVel; varying vec2 vUv;
       void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb;
         // nitidez: recupera el detalle que quitan el antialiasing y la resolución dinámica
-        vec3 vec = texture2D(tDiffuse, vUv + vec2(uTexel.x, 0.)).rgb + texture2D(tDiffuse, vUv - vec2(uTexel.x, 0.)).rgb + texture2D(tDiffuse, vUv + vec2(0., uTexel.y)).rgb + texture2D(tDiffuse, vUv - vec2(0., uTexel.y)).rgb;
-        c = max(c + (c * 4. - vec) * uNitidez * .25, 0.);
+        // (se adapta: más fuerte donde hay poco contraste y sin pasarse del claro y el oscuro de al lado, así no deja halos)
+        vec3 v1 = texture2D(tDiffuse, vUv + vec2(uTexel.x, 0.)).rgb, v2 = texture2D(tDiffuse, vUv - vec2(uTexel.x, 0.)).rgb, v3 = texture2D(tDiffuse, vUv + vec2(0., uTexel.y)).rgb, v4 = texture2D(tDiffuse, vUv - vec2(0., uTexel.y)).rgb;
+        vec3 mi = min(c, min(min(v1, v2), min(v3, v4))), ma = max(c, max(max(v1, v2), max(v3, v4))); vec3 am = (ma - mi) * .22 + .008;
+        c = clamp(c + (c * 4. - v1 - v2 - v3 - v4) * uNitidez * .25 * (1.6 - smoothstep(.1, .6, ma - mi)), max(mi - am, 0.), ma + am);
+        // desenfoque de movimiento liviano (Baja): barrido desde el punto hacia donde avanzas, solo hacia los bordes
+        if (uVel > .01) { vec2 dm = vUv - uFoco; float k = smoothstep(.16, .75, length(dm * vec2(uAsp * .7, 1.))) * uVel; if (k > .02) { float jv = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); vec3 s = c; for (int i = 1; i <= 4; i++) s += texture2D(tDiffuse, vUv - dm * k * .011 * (float(i) - jv)).rgb; c = s / 5.; } }
         // rayos de sol (Ultra): las zonas brillantes se estiran hacia el sol
         if (uRayos > .5 && uSolI > .01) { vec2 dv = (uSol - vUv) / 24.; vec2 q = vUv; float acc = 0., w = 1.; for (int i = 0; i < 24; i++) { q += dv; vec3 m = texture2D(tDiffuse, q).rgb; acc += smoothstep(.72, .95, dot(m, vec3(.33))) * w; w *= .94; } c += vec3(1., .86, .62) * acc * .035 * uSolI; }
         float l = dot(c, vec3(.2126,.7152,.0722));
@@ -296,17 +303,17 @@ let POST = null;
   let ao = null, aoCargando = false;
   const mov = new PaseMovimiento(camara, null); const conAO = q => q.post.ao === true || (q.post.ao === 'pc' && !TACTIL);
   mov.profundidad = () => conAO(TABLA[NIVEL]) && ao ? ao.beautyRenderTarget.depthTexture : null;
-  const conProfundidad = si => { for (const rt of [comp.renderTarget1, comp.renderTarget2]) if (!!rt.depthTexture !== si) { rt.dispose(); rt.depthTexture = si ? new THREE.DepthTexture(rt.width, rt.height) : null; } }; // solo si el nivel usa nubes volumétricas
+  const conProfundidad = si => { for (const rt of [comp.renderTarget1, comp.renderTarget2]) if (!!rt.depthTexture !== si) { rt.dispose(); rt.depthTexture = si ? new THREE.DepthTexture(rt.width, rt.height) : null; } }; // solo si el nivel usa nubes volumétricas o desenfoque
   // orden: escena (con AO en Alta/Ultra) → bloom → tono → antialiasing → gradación y nitidez
   function armar(q) {
     while (comp.passes.length) comp.removePass(comp.passes[0]);
-    const usa = !!q.graf.nubes; conProfundidad(usa);
+    const usa = !!q.graf.nubes || q.graf.desenfoque > 0; conProfundidad(usa);
     comp.addPass(conAO(q) && ao ? ao : render);
-    if (usa) comp.addPass(mov); // nubes volumétricas
+    if (usa) { mov.muestras = OPC_DESENFOQUE() ? q.graf.desenfoque : 0; comp.addPass(mov); } // nubes volumétricas y desenfoque de movimiento
     if (q.post.bloom) comp.addPass(bloom);
     tono.cada = NIVEL === 'baja' ? 4 : 3; comp.addPass(tono); // de luz real a colores de pantalla
     if (q.post.aa === 'smaa') { if (!smaa) smaa = new SMAAPass(innerWidth * ratio, innerHeight * ratio); comp.addPass(smaa); } else comp.addPass(fxaa);
-    comp.addPass(grado); grado.uniforms.uRayos.value = q.post.rayos ? 1 : 0; grado.uniforms.uNitidez.value = q.post.aa === 'fxaa' ? .35 : .22;
+    comp.addPass(grado); grado.uniforms.uRayos.value = q.post.rayos ? 1 : 0; grado.uniforms.uNitidez.value = (q.post.aa === 'fxaa' ? .5 : .36) * (TACTIL ? 1.3 : 1);
     tamPost();
     if (conAO(q) && !ao && !aoCargando) { aoCargando = true; // N8AO solo se descarga si el nivel lo usa
       import('n8ao').then(({ N8AOPass }) => { ao = new N8AOPass(escena, camara, innerWidth, innerHeight); ao.setQualityMode({ media: 'Performance', alta: 'Low', ultra: 'Medium' }[NIVEL] || 'Low'); Object.assign(ao.configuration, { aoRadius: 1.8, distanceFalloff: .8, intensity: 2.8, halfRes: true, depthAwareUpsampling: true, denoiseRadius: 10, denoiseSamples: NIVEL === 'media' ? 6 : 8, gammaCorrection: false }); ao.configuration.color.setRGB(.045, .04, .06); if (conAO(TABLA[NIVEL])) armar(TABLA[NIVEL]); }).catch(() => {});
@@ -394,7 +401,7 @@ function techo2(w, d, tex, color = 0xffffff, alto = 1.3) {
   return g;
 }
 let VIDRIO_V = null; function ventana() { if (!VIDRIO_V) { VIDRIO_V = PBR.par({ color: 0x1c2730, shininess: 90, specular: 0x667788, emissive: 0x000000 }, { roughness: .08, metalness: .1, envMapIntensity: 1.3 }, { simple: 'MeshPhongMaterial' }); LUZ_CASA.push(VIDRIO_V, VIDRIO_V.userData.par); } const g = new THREE.Group(), v = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1, .12), VIDRIO_V); const m = cajaT(1.4, 1.3, .1, TX.madera, 0xffffff, 1); m.position.z = -.03; const al = cajaT(1.56, .08, .26, TX.madera, 0xe0d0b8, 1); al.position.set(0, -.68, .06); g.add(m, v, al);
-  if (!BAJA) { const t1 = cajaT(1.1, .05, .16, TX.madera, 0xffffff, 1), t2 = cajaT(.05, 1, .16, TX.madera, 0xffffff, 1); g.add(t1, t2); } return g; }
+  const t1 = cajaT(1.1, .05, .16, TX.madera, 0xffffff, 1), t2 = cajaT(.05, 1, .16, TX.madera, 0xffffff, 1); g.add(t1, t2); return g; }
 
 // sombra que dejan las nubes sobre el relieve (de lejos: cerca del jugador no se aplica, para que pasto y suelo combinen)
 const SOMBRA_NUBE = { uSolT: ATM.uAtSol, uMapaN: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uOffN: { value: new THREE.Vector2() }, uDomN: { value: MITAD * 1.3 }, uAltN: { value: FINCA.y + 160 } }; SOMBRA_NUBE.uMapaN.value.needsUpdate = true;
@@ -2522,7 +2529,7 @@ const CLIMA = (() => {
 /* ───────────── calidad en tiempo real ───────────── */
 // resolución dinámica (escala del lienzo entre escalaMin y 1 para sostener el tiempo por cuadro), límite de FPS,
 // prueba de 3 s en la pantalla de inicio y panel de Ajustes. El relieve se elige al cargar (cambiarlo pide recargar).
-const CAL = { base: Math.min(devicePixelRatio, Q.pixelMax), escala: 1, costo: 16, tAjuste: 0, muestras: null, prueba: null, celdasCargadas: Q.terrenoCeldas };
+const CAL = { base: Math.min(devicePixelRatio, Q.pixelMax), escala: 1, tope: 1, tSube: 0, costo: 16, tAjuste: 0, muestras: null, prueba: null, celdasCargadas: Q.terrenoCeldas };
 const blobs = (() => { // sombras de contacto baratas (Baja): un disco oscuro bajo el jugador, la avioneta y la gente
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
   const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
@@ -2533,7 +2540,7 @@ const blobs = (() => { // sombras de contacto baratas (Baja): un disco oscuro ba
 })();
 function aplicarCalidad(n) {
   NIVEL = n; Q = TABLA[n]; BAJA = n === 'baja';
-  CAL.base = Math.min(devicePixelRatio, Q.pixelMax); CAL.escala = 1; ratio = CAL.base; renderer.setPixelRatio(ratio);
+  CAL.base = Math.min(devicePixelRatio, Q.pixelMax); CAL.escala = 1; CAL.tope = topeMovil(); CAL.tSube = 0; ratio = CAL.base; renderer.setPixelRatio(ratio);
   const sombras = n !== 'baja';
   if (renderer.shadowMap.enabled !== sombras) { renderer.shadowMap.enabled = sombras; sol.castShadow = sombras; escena.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); }
   if (sol.shadow.mapSize.x !== Q.sombra.mapa) { sol.shadow.mapSize.set(Q.sombra.mapa, Q.sombra.mapa); sol.shadow.map?.dispose(); sol.shadow.map = null; }
@@ -2546,16 +2553,20 @@ function aplicarCalidad(n) {
   pintarAjustes();
 }
 const fpsTope = () => (MOVIL && Q.fpsMaxMovil) || Q.fpsMax;
+// celular: si dibujar cuesta poco más de la mitad del tiempo que hay, sube la nitidez por escalones; si uno no aguanta, baja y espera un minuto
+function topeMovil() { return MOVIL && Q.pixelMovil ? Math.max(1, Math.min(devicePixelRatio, Q.pixelMovil) / Math.min(devicePixelRatio, Q.pixelMax)) : 1; }
 function resolucionDinamica(dt) {
-  CAL.tAjuste += dt; if (CAL.tAjuste < .5) return; CAL.tAjuste = 0;
+  CAL.tSube += dt; CAL.tAjuste += dt; if (CAL.tAjuste < .5) return; CAL.tAjuste = 0;
   const obj = Math.max(Q.msObjetivo, fpsTope() ? 1000 / fpsTope() : 0); let e = CAL.escala;
-  if (CAL.costo > obj * 1.12) e = Math.max(Q.escalaMin, e - .05); else if (CAL.costo < obj * 1.02) e = Math.min(1, e + .025);
+  if (e >= 1 && CAL.costo < obj * .62) { if (CAL.tSube > 1.5 && e < CAL.tope) { e = Math.min(CAL.tope, e + .15); CAL.tSube = 0; } }
+  else if (e > 1) { if (CAL.costo > obj * .8) { e = Math.max(1, e - .15); CAL.tSube = -60; } }
+  else if (CAL.costo > obj * 1.12) e = Math.max(Q.escalaMin, e - .05); else if (CAL.costo < obj * 1.02) e = Math.min(1, e + .025);
   if (e !== CAL.escala) { CAL.escala = e; ratio = CAL.base * e; renderer.setPixelRatio(ratio); POST.tamPost(); }
 }
 function pintarAjustes() {
   const sel = $('#aj-calidad'); if (!sel) return; sel.value = forzada() || guardada();
   const pr = CAL.prueba ? ` · prueba de 3 s: ${CAL.prueba.p50.toFixed(1)} ms por cuadro` : '';
-  $('#aj-info').textContent = `Nivel en uso: ${Q.nombre} · resolución ${Math.round(CAL.escala * 100)} % · ${Math.round(fpsProm)} FPS${fpsTope() ? ' (tope ' + fpsTope() + ')' : ''}\nGPU: ${DISP.gpu} · ${DISP.memoria} GB · ${DISP.nucleos} núcleos${pr}`;
+  $('#aj-info').textContent = `Nivel en uso: ${Q.nombre} · resolución ${Math.round(CAL.escala / CAL.tope * 100)} % · ${Math.round(fpsProm)} FPS${fpsTope() ? ' (tope ' + fpsTope() + ')' : ''}\nGPU: ${DISP.gpu} · ${DISP.memoria} GB · ${DISP.nucleos} núcleos${pr}`;
   $('#aj-nota').hidden = Q.terrenoCeldas === CAL.celdasCargadas;
 }
 {
@@ -2566,6 +2577,7 @@ function pintarAjustes() {
   $('#aj-fps').addEventListener('change', e => { $('#fps').hidden = !e.target.checked; try { localStorage.setItem('limphoria-fps', e.target.checked ? '1' : '0'); } catch {} });
   $('#aj-nieve').value = NEVADA.modo; $('#aj-nieve').addEventListener('change', e => { NEVADA.usar(e.target.value); if (jugando) aviso({ todo: 'Empieza a nevar', cumbres: 'La nieve queda solo en las cumbres', no: 'La nieve se derrite' }[NEVADA.modo], 2200); });
   $('#aj-tinta').value = String(leerTinta()); $('#aj-tinta').addEventListener('change', e => { try { localStorage.setItem('limphoria-tinta', e.target.value); } catch {} usarTinta(+e.target.value); });
+  $('#aj-desenfoque').checked = OPC_DESENFOQUE(); $('#aj-desenfoque').addEventListener('change', e => { try { localStorage.setItem('limphoria-desenfoque', e.target.checked ? '1' : '0'); } catch {} OPC_DESENFOQUE_ON = e.target.checked; POST.armar(Q); });
   { // manejo de la avioneta
     const v = $('#aj-vuelo'), m = $('#aj-mando'), iv = $('#aj-invertir'), cal = $('#aj-calibrar');
     v.value = OPC.vuelo; m.value = OPC.mando; iv.checked = OPC.invertir; cal.hidden = OPC.mando !== 'inclinar';
@@ -2879,6 +2891,7 @@ function sonarAnimal(tipo, p) {
   if (pan) { const der = new THREE.Vector3(1, 0, 0).applyQuaternion(camara.quaternion), dir = new THREE.Vector3().subVectors(p, camara.position).normalize(); pan.pan.value = clamp(dir.dot(der), -1, 1) * .8; src.connect(gn).connect(pan).connect(AU.maestro); } else src.connect(gn).connect(AU.maestro);
   src.start();
 }
+const antCam = new THREE.Vector3(), velCam = new THREE.Vector3(); let OPC_DESENFOQUE_ON = OPC_DESENFOQUE();
 /* de dónde salen las partículas: llantas, hélice, agua, humo y puntas de las alas */
 let PART = null, MONTE = null, RELIEVE = null; const RESTO = {}, pE = [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3()), vE = new THREE.Vector3();
 const soltar = (clave, porSeg, dt, op) => { const k = (RESTO[clave] || 0) + porSeg * dt * (BAJA ? .45 : 1), n = Math.floor(k); RESTO[clave] = k - n; if (n > 0) PART.emitir({ ...op, n, pos: op.pos.clone(), vel: op.vel?.clone() }); };
@@ -2899,6 +2912,15 @@ function emitirParticulas(dt) {
   else if (J.moto) { if (J.moto.suelo) rueda('m', J.moto.g, 0, .08, -.75, J.moto.v * 1.3, J.moto.yaw, .16); }
   else if (!J.burro) { const v = Math.hypot(J.vel.x, J.vel.z); if (J.agua === 'nado' && v > .8) { const a = AGUA.aguaEn(J.pos.x, J.pos.z); soltar('nado', v * 9, dt, { tipo: TIPO.agua, pos: pE[2].set(J.pos.x, a.superficieY, J.pos.z), radio: .4, dispersa: .7, tam: .09, sube: 1.3 }); }
     else if (v > 4.6 && J.suelo && J.agua === 'tierra' && !mojado) soltar('pies', enCamino(J.pos.x, J.pos.z) > .2 ? 9 : 4, dt, { tipo: TIPO.polvo, pos: pE[2].set(J.pos.x, J.pos.y + .06, J.pos.z), radio: .15, dispersa: .4, tam: .22, sube: .3 }); }
+}
+// lo que se mueve junto con la cámara, con su caja aproximada en metros
+function vehiculoActual() {
+  if (E.modo === 'avion') return { g: avion, caja: [6.4, 2.6, 5.6], centro: [0, 1.6, 0] };
+  if (J.carro) return { g: J.carro.g, caja: [1.6, 1.7, 3.7], centro: [0, 1.35, 0] };
+  if (J.moto) return { g: J.moto.g, caja: [1, 1.6, 1.7], centro: [0, 1.1, 0] };
+  if (J.burro) return { g: J.burro.g, caja: [1.4, 1.7, 1.1], centro: [0, 1.2, 0] };
+  if (E.modo === 'pie' && jugador.visible) return { g: jugador, caja: [.9, 1.3, .9], centro: [0, 1.05, 0] };
+  return null;
 }
 let tRender = 0, medir = false; const SOL_VE = { v: 0, meta: 1, n: 0 };
 function cuadro(ahora) {
@@ -2952,7 +2974,12 @@ function cuadro(ahora) {
     for (const n of NPCS) { const d = n.o.position.distanceTo(cp2), full = d < 60; n.o.visible = d < 150; if (n.o.userData.full !== full) { n.o.userData.full = full; for (const c of n.o.children) if (c !== n.etiqueta) c.visible = c === n.o.userData.simple ? !full : full; } } for (const a of FAUNA) a.g.visible = a.g.position.distanceTo(cp2) < (a.alto < .6 ? 45 : a.alto < 1 ? 110 : 180); for (const b of AVES) b.g.visible = b.g.position.distanceTo(cp2) < 1800; nivelar(cp2, BAJA ? 13 : NIVEL === 'media' ? 24 : 40); TINTA.repasar(cp2); $('#fps').textContent = Math.round(fpsProm) + ' FPS · ' + Math.round(CAL.escala * 100) + '%'; if (!$('#ajustes').hidden) pintarAjustes(); }
   if (PART) { if (jugando && !panelAbierto()) emitirParticulas(dt); const h = cp.y - altura(cp.x, cp.z); PART.ver(h < 40 && !AGUA_EST.bajo && !CASA_ACTUAL);
     PART.paso(panelAbierto() ? 0 : dt, tiempo, cp, renderer.domElement.height, camara.fov, clamp((BIOMA.bosque(cp.x, cp.z) - .1) * 2.5, .15, 1)); }
-  { const m = POST.mov; POST.tono.dt = dt; m.tiempo = tiempo; m.densidad = escena.fog.density; }
+  { // desenfoque de movimiento: quién va contigo (se ve nítido) y, en Baja, qué tan rápido avanzas
+    const m = POST.mov, v = vehiculoActual(); m.dt = POST.tono.dt = dt; m.tiempo = tiempo; m.densidad = escena.fog.density; m.objeto = v;
+    BARRIDO = lerp(BARRIDO, E.modo === 'avion' && !A.enSuelo ? 1 : EN_TIERRA, Math.min(1, dt * 2.5)); m.fuerza = .5 * BARRIDO;
+    const vel = velCam.subVectors(cp, antCam).divideScalar(Math.max(dt, 1e-3)); antCam.copy(cp); const r = vel.length(), g = POST.grado.uniforms;
+    if (Q.graf.desenfoque || r > 400 || !OPC_DESENFOQUE_ON) g.uVel.value = 0; else { g.uVel.value = lerp(g.uVel.value, clamp((r - 7) / 45, 0, 1) * BARRIDO, .15); if (r > 1) { const f = tmp.copy(cp).addScaledVector(vel, 100 / r).project(camara); if (f.z < 1) g.uFoco.value.set(clamp(f.x * .5 + .5, 0, 1), clamp(f.y * .5 + .5, 0, 1)); else g.uVel.value = 0; } }
+  }
   { const L = BORDE; L.uBoSol.value.copy(luzDir); L.uBoCol.value.copy(sol.color).multiplyScalar(sol.intensity * .34); L.uBoCielo.value.copy(hemi.color).multiplyScalar(hemi.intensity * .6); L.uBoF.value = AGUA_EST.bajo ? .3 : 1; }
   TINTA.paso(camara, renderer.domElement.height);
   if (REFLEJO && !CASA_ACTUAL) REFLEJO.paso(camara, dt, renderer.domElement.width, renderer.domElement.height, [AGUA.malla, window.AGUA_PISCINA, TINTA.material, jugador.userData.chispas, blobs.malla.visible ? blobs.malla : null, ...(VEG?.pastos || [])], NUBES3D.activa ? CAPAS_NUBE.map(c => c.malla) : []);

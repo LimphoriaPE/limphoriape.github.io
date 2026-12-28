@@ -5,38 +5,39 @@
 export const NIVELES = ['baja', 'media', 'alta', 'ultra'];
 
 // graf: efectos de la carpeta graficos/ — pbr: materiales con relieve y brillo físico; nubes: volumétricas (escala de resolución, pasos,
-// muestras de luz, tamaño del ruido 3D, cantidad); particulas: simuladas en la GPU;
+// muestras de luz, tamaño del ruido 3D, cantidad); desenfoque: lecturas por píxel (0 = versión liviana); particulas: simuladas en la GPU;
 // espejo: reflejo plano del agua (tamaño, cada cuántos cuadros, hasta qué distancia); post.ao 'pc': oclusión ambiental solo en computadora;
 // relieve: malla fina con roca desplazada (celda en m, celdas por lado, niveles); copos: cuántos caen a la vez cuando nieva
+// pixelMovil: en celular la resolución arranca en pixelMax y sube hasta aquí solo si al aparato le sobra tiempo en cada cuadro
 // ambiente: hojas, polen y luciérnagas; rocas: distancia a la que se dibujan (m); detalle: 0 a 2
 export const TABLA = {
   baja: {
     nombre: 'Baja', terrenoCeldas: 321,
     vegMalla: 60, vegBillboard: 600, bosqueLejano: true, pastoRadio: 45,
     sombra: { mapa: 1024, extension: 40, blob: true }, agua: 'color', post: { aa: 'fxaa', bloom: false, ao: false, rayos: false },
-    fpsMax: 30, msObjetivo: 33.3, escalaMin: .6, pixelMax: 1.25, nubes: 150,
-    graf: { pbr: false, nubes: null, particulas: 384, ambiente: 160, rocas: 90, detalle: 0, espejo: null, relieve: { celda: 1, lado: 48, niveles: 3 }, copos: 1600 },
+    fpsMax: 30, msObjetivo: 33.3, escalaMin: .6, pixelMax: 1.25, pixelMovil: 2, nubes: 150,
+    graf: { pbr: false, nubes: null, desenfoque: 0, particulas: 384, ambiente: 160, rocas: 90, detalle: 0, espejo: null, relieve: { celda: 1, lado: 48, niveles: 3 }, copos: 1600 },
   },
   media: {
     nombre: 'Media', terrenoCeldas: 449,
     vegMalla: 120, vegBillboard: 1200, bosqueLejano: true, pastoRadio: 70,
     sombra: { mapa: 1024, extension: 60, blob: true }, agua: 'cielo', post: { aa: 'smaa', bloom: true, ao: 'pc', rayos: false },
-    fpsMax: 60, fpsMaxMovil: 30, msObjetivo: 33.3, escalaMin: .65, pixelMax: 1.3, nubes: 220,
-    graf: { pbr: true, nubes: { escala: .3, pasos: 32, luz: 3, ruido: 48, cantidad: 150 }, particulas: 1024, ambiente: 320, rocas: 130, detalle: 1, relieve: { celda: .6, lado: 64, niveles: 3 }, copos: 3800, espejo: { escala: .3, cada: 2, lejos: 2500 } },
+    fpsMax: 60, fpsMaxMovil: 30, msObjetivo: 33.3, escalaMin: .65, pixelMax: 1.3, pixelMovil: 2, nubes: 220,
+    graf: { pbr: true, nubes: { escala: .3, pasos: 32, luz: 3, ruido: 48, cantidad: 150 }, desenfoque: 5, particulas: 1024, ambiente: 320, rocas: 130, detalle: 1, relieve: { celda: .6, lado: 64, niveles: 3 }, copos: 3800, espejo: { escala: .3, cada: 2, lejos: 2500 } },
   },
   alta: {
     nombre: 'Alta', terrenoCeldas: 513,
     vegMalla: 220, vegBillboard: 2500, bosqueLejano: true, pastoRadio: 110,
     sombra: { mapa: 2048, extension: 80, blob: false }, agua: 'refraccion', post: { aa: 'smaa', bloom: true, ao: true, rayos: false },
     fpsMax: 60, msObjetivo: 16.6, escalaMin: .7, pixelMax: 1.5, nubes: 300,
-    graf: { pbr: true, nubes: { escala: .4, pasos: 44, luz: 4, ruido: 64, cantidad: 170 }, particulas: 4096, ambiente: 700, rocas: 200, detalle: 2, relieve: { celda: .5, lado: 72, niveles: 4 }, copos: 7000, espejo: { escala: .5, cada: 1, lejos: 5000 } },
+    graf: { pbr: true, nubes: { escala: .4, pasos: 44, luz: 4, ruido: 64, cantidad: 170 }, desenfoque: 8, particulas: 4096, ambiente: 700, rocas: 200, detalle: 2, relieve: { celda: .5, lado: 72, niveles: 4 }, copos: 7000, espejo: { escala: .5, cada: 1, lejos: 5000 } },
   },
   ultra: {
     nombre: 'Ultra', terrenoCeldas: 641,
     vegMalla: 350, vegBillboard: 4000, bosqueLejano: true, pastoRadio: 160,
     sombra: { mapa: 2048, extension: 120, blob: false }, agua: 'reflejo', post: { aa: 'smaa', bloom: true, ao: true, rayos: true },
     fpsMax: 0, msObjetivo: 16.6, escalaMin: .75, pixelMax: 1.75, nubes: 380,
-    graf: { pbr: true, nubes: { escala: .5, pasos: 64, luz: 5, ruido: 64, cantidad: 190 }, particulas: 9216, ambiente: 1200, rocas: 260, detalle: 2, relieve: { celda: .4, lado: 96, niveles: 4 }, copos: 9000, espejo: { escala: .7, cada: 1, lejos: 9000 } },
+    graf: { pbr: true, nubes: { escala: .5, pasos: 64, luz: 5, ruido: 64, cantidad: 190 }, desenfoque: 12, particulas: 9216, ambiente: 1200, rocas: 260, detalle: 2, relieve: { celda: .4, lado: 96, niveles: 4 }, copos: 9000, espejo: { escala: .7, cada: 1, lejos: 9000 } },
   },
 };
 

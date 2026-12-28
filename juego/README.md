@@ -10,7 +10,7 @@ Se juega en https://limphoriape.github.io/juego/
 | `index.html`, `juego.css`, `interfaz.css` | La página del juego y su apariencia (`juego.css`: distribución; `interfaz.css`: colores, formas y letra) |
 | `juego.js` | El juego principal: mundo, jugador, avioneta, vehículos, pueblos, tiendas, mapa y HUD |
 | `core/` | Arranque de la app (instalar, actualizar), calidad gráfica y guardado de la partida |
-| `graficos/` | Cielo, nubes, nieve, terreno y su relieve, mapeo tonal, materiales PBR, partículas y formas procedurales |
+| `graficos/` | Cielo, nubes, nieve, terreno y su relieve, mapeo tonal, materiales PBR, partículas, desenfoque y formas procedurales |
 | `mundo/` | El duende (protagonista), agua, biomas, caminos, vegetación, motos, camioneta, física de objetos y la economía de los pueblos |
 | `fauna/` | Peces y Socio, el tigrecito |
 | `multiplayer.js` | Jugar con amigos (salas por link) |
@@ -229,9 +229,19 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.43: más detalle, y desenfoque mínimo en tierra
+
+- El dueño pidió «Y detalla bien los gráficos»:
+  - **Resolución en celular**: antes se dibujaba siempre a 1,25 o 1,3 puntos por píxel. Ahora arranca ahí y sube por escalones hasta 2 (`pixelMovil` en `core/calidad.js`) solo si dibujar cuesta menos del 62 % del tiempo de cada cuadro. Si un escalón no aguanta, baja y espera un minuto. En un celular lento queda como antes.
+  - **Suelo de cerca**: hebras y granos a menos de 24 m (`graficos/terreno.js`), en todas las calidades.
+  - **Muros, piedra, madera y techos**: grano fino a menos de 12 m (`afinar` en `graficos/borde.js`).
+  - **Nitidez**: el filtro final se adapta al contraste y no deja halos.
+  - Cada mata de pasto tiene su propio verde y sus hebras nacen a distinta altura (ya no termina en una línea recta). En Baja las ventanas llevan sus travesaños.
+- «Ponle uno más mínimo y dejalo tal cual cuando vuelas»: volvió el **desenfoque de movimiento**. Volando es el mismo de antes de la 4.42.1; a pie, en moto, en camioneta y rodando por la pista queda al 22 % (`EN_TIERRA` en `juego.js`). También volvió su interruptor en Ajustes.
+
 ## Versión 4.42.1: imagen nítida, sin desenfoque
 
-- El dueño pidió «Quita el desenfoque»: se quitó el **desenfoque de movimiento** en todas las calidades (al correr, al girar la cámara, en moto, en camioneta y volando) y su interruptor en Ajustes. No volver a ponerlo sin que lo pida.
+- El dueño pidió «Quita el desenfoque»: se quitó el **desenfoque de movimiento** en todas las calidades (al correr, al girar la cámara, en moto, en camioneta y volando) y su interruptor en Ajustes. Volvió en la 4.43 como él lo pidió.
 - El pasto de la pista de aterrizaje se veía borroso de cerca: ahora lleva el grano de la foto del pasto.
 
 ## Versión 4.42: el duende del café
@@ -356,7 +366,7 @@ Todo está en la carpeta `graficos/`, sin descargas nuevas ni servicios de pago,
 - **Dispersión atmosférica** (`graficos/atmosfera.js`): el color del cielo sale de cómo el aire dispersa la luz (Rayleigh, Mie y ozono). El mismo aire tiñe los cerros lejanos y los atardeceres. Reemplaza a `Sky.js`.
 - **Nubes volumétricas** (`graficos/nubes.js`): nubes con cuerpo, sombra propia y borde de luz; se puede volar por dentro y proyectan sombra en el suelo. En Baja son nubes volumétricas ya calculadas al cargar (imágenes que cambian con el sol).
 - **Partículas en GPU** (`graficos/particulas.js`): polvo de llantas y pasos, salpicaduras, estelas de vapor, hojas, polen y luciérnagas. De 384 (Baja) a 9 216 (Ultra).
-- **Desenfoque de movimiento**: se quitó en la 4.42.1 a pedido del dueño. `graficos/movimiento.js` sigue: junta las nubes volumétricas con el paisaje.
+- **Desenfoque de movimiento** (`graficos/movimiento.js`): según la velocidad de la cámara; tu personaje o vehículo se queda nítido. Completo al volar y mínimo en tierra. En Baja es un barrido leve hacia los bordes. Se apaga en **Ajustes → Desenfoque de movimiento**; empieza apagado si el equipo pide menos movimiento.
 
 - **Malla esculpida y esqueleto** (`graficos/escultura.js`): tu personaje, la gente y los 13 tipos de animales son una sola piel continua. Cada cuerpo se describe con volúmenes (como arcilla), un campo de distancias los funde y la malla sale de su superficie. Cada vértice va atado a huesos: cadera, rodilla, hombro, codo, pecho, cabeza y cuello. Rodillas y codos se doblan solos. Se talla una vez por tipo al cargar y se comparte. Ponchos y polleras son telas con pliegues que siguen al cuerpo.
 - **Ruido procedural** (`graficos/borde.js`): pelaje, tejido y manchas de los animales, desgaste de muros y tejas (Media o más) y el temblor del trazo de tinta. No usa imágenes.
@@ -370,6 +380,7 @@ Todo está en la carpeta `graficos/`, sin descargas nuevas ni servicios de pago,
 |---|---|---|---|---|
 | Materiales PBR | no | sí | sí | sí |
 | Nubes | precalculadas | volumétricas | volumétricas | volumétricas |
+| Desenfoque al volar | leve, a los bordes | 5 muestras | 8 | 12 |
 | Partículas sueltas | 384 | 1 024 | 4 096 | 9 216 |
 | Peñascos y cabuyas hasta | 90 m | 130 m | 200 m | 260 m |
 | Sombras del sol | discos | suaves, 9 lecturas | 16 | 24 |
