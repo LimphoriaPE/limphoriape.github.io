@@ -35,7 +35,7 @@ const DUENDE = cargarDuende(); DUENDE.catch(() => {}); // se descarga mientras c
 import { ronronear } from './fauna/tigre.js';
 import { crearTigreCachorro } from './fauna/tigreCachorro.js';
 import { crearRaptor, motorRaptor } from './mundo/camioneta.js';
-import { cargarPartida, guardarPartida, borrarPartida, leerNombre, guardarNombre, mundoActivo, territorioActual, cruzarTerritorio, codigoMundo, leerCodigoMundo } from './core/guardado.js';
+import { cargarPartida, guardarPartida, borrarPartida, leerNombre, guardarNombre, mundoActivo, territorioActual, cruzarTerritorio, codigoMundo, leerCodigoMundo, haciendasGuardadas } from './core/guardado.js';
 import { generar, nombreTerritorio, PERFIL_PUEBLO } from './mundo/generador.js';
 import { buscarPistas, nivelarPistas, enPista as puntoPista } from './mundo/pistas.js';
 import { dialogo } from './core/app.js';
@@ -271,7 +271,7 @@ const FIJO = GENERADO && (() => { const { ALT: H, RIO: R, N: M, CELDA: C } = RIO
   for (let r = 1; r < M; r++) for (let c = 0; c < M; c++) { const i = r * M + c; if (c) { baja(i, i - 1, C); baja(i, i - M - 1, C * 1.414); } baja(i, i - M, C); if (c < M - 1) baja(i, i - M + 1, C * 1.414); }
   for (let r = M - 2; r >= 0; r--) for (let c = M - 1; c >= 0; c--) { const i = r * M + c; if (c < M - 1) { baja(i, i + 1, C); baja(i, i + M + 1, C * 1.414); } baja(i, i + M, C); if (c) baja(i, i + M - 1, C * 1.414); }
   return { altura, distAgua: (x, z) => D[ij(z) * M + ij(x)], pendiente: (x, z) => { const e = 6; return Math.atan(Math.hypot(altura(x + e, z) - altura(x - e, z), altura(x, z + e) - altura(x, z - e)) / (2 * e)); } }; })();
-const HACIENDAS = crearTycoon({ altura, pendiente, distAgua, ...FIJO, enCamino, lugares: LUGARES, FINCA, PISTA, PUEBLO, MITAD }).HACIENDAS;
+const HACIENDAS = crearTycoon({ altura, pendiente, distAgua, ...FIJO, enCamino, lugares: LUGARES, FINCA, PISTA, PUEBLO, MITAD, propias: haciendasGuardadas() }).HACIENDAS; // propias: las que ya compraste están siempre, aunque cambies la calidad gráfica
 const PISTAS = buscarPistas({ haciendas: HACIENDAS, altura: FIJO ? FIJO.altura : altura, MITAD, CELDA: FIJO ? 37.5 : CELDA, lugares: [{ x: PUEBLO.x, z: PUEBLO.z, r: 330 }, { x: FINCA.x, z: FINCA.z, r: 330 }, { x: PISTA.x, z: PISTA.z, r: 330 }, ...CASERIOS.map(c => ({ x: c.x, z: c.z, r: c.r + 190 })), ...LAGUNAS.map(l => ({ x: l.x, z: l.z, r: l.r * 2.5 }))],
   libre: (x, z) => FIJO ? FIJO.distAgua(x, z) > 90 && enCamino(x, z) < .02 : distAgua(x, z) > 75 && enCamino(x, z) < .02 && RIO[clamp(Math.round((z + MITAD) / CELDA), 0, N - 1) * N + clamp(Math.round((x + MITAD) / CELDA), 0, N - 1)] < .3 });
 const ALT_ANTES = ALT.slice(); nivelarPistas(PISTAS, { ALT, N, CELDA, MITAD }); // ALT_ANTES: para lo que se siembra con azar() mirando la altura
@@ -930,11 +930,15 @@ const estadoInicial = () => ({ dinero: 50, inv: { cafe: 2 }, rep: 50, hora: 7.2,
 // partida guardada (core/guardado.js): null si es la primera vez que se juega en este celular
 const GUARDADO = cargarPartida(estadoInicial);
 const E = GUARDADO ? GUARDADO.partida : estadoInicial();
-const guardar = () => { try { guardarPartida({ partida: E, lugar: lugarActual() }); } catch {} };
+// dónde quedó la avioneta y en qué ibas, para seguir igual al volver (también si cierras el juego volando)
+function anotarViaje() { try { if (!jugando) return; const r = q => Math.round(q * 100) / 100, p = avion.position; if (A.rota > 0 && E.modo !== 'avion') { E.viaje = null; return; }
+  E.viaje = { av: [r(p.x), r(p.y), r(p.z), r(new THREE.Euler().setFromQuaternion(avion.quaternion, 'YXZ').y)], aire: E.modo === 'avion' && !A.enSuelo, vel: r(A.vel), acel: r(A.acel), en: E.modo === 'avion' ? 'avion' : J.moto ? 'moto' : J.carro ? 'raptor' : 'pie', moto: J.moto ? Math.max(0, MIAS().indexOf(J.moto)) : 0, n: N }; } catch {} }
+const viajeSano = v => v && Array.isArray(v.av) && v.av.length === 4 && v.av.every(Number.isFinite) && Math.max(Math.abs(v.av[0]), Math.abs(v.av[2])) < MITAD - 60 ? v : null;
+const guardar = () => { anotarViaje(); try { guardarPartida({ partida: E, lugar: lugarActual() }); } catch {} };
 // el lugar con nombre más cercano (para "Continuar partida · cerca de …")
 function lugarActual() {
-  if (E.modo === 'avion' || !E.pos) return 'tu finca'; // si guardas volando, la partida sigue en tu finca
-  const p = { x: E.pos[0], z: E.pos[2] };
+  const va = E.modo === 'avion' && viajeSano(E.viaje); if (!va && (E.modo === 'avion' || !E.pos)) return 'tu finca';
+  const p = va ? { x: va.av[0], z: va.av[2] } : { x: E.pos[0], z: E.pos[2] };
   const sitios = [['tu finca', FINCA, 300], ['la pista', PISTA, 250], [NOMBRE_PUEBLO, PUEBLO, 450], ['la cumbre', CUMBRE, 350], ...CASERIOS.map(c => [c.nombre, c, 600])];
   let mejor = null, dm = 1e9; for (const [n, q, r] of sitios) { const d = Math.hypot(q.x - p.x, q.z - p.z) / r; if (d < dm) { dm = d; mejor = n; } }
   return dm < 4 ? mejor : TERRITORIO;
@@ -1609,8 +1613,8 @@ const RAP = (() => {
   const r = { g, ...g.userData, col, v: 0, vy: 0, y: 0, yaw: 0, dir: 0, pitch: 0, roll: 0, suelo: true, montada: false };
   r.actualizarCol = () => { col.x = g.position.x; col.z = g.position.z; col.c = Math.cos(r.yaw); col.s = Math.sin(r.yaw); };
   // ¿cabe aquí? (sin paredes, agua, piscina ni motos bajo la carrocería)
-  r.cabe = (x, z, yaw, yRef, holg = .35) => { const fx = Math.sin(yaw), fz = Math.cos(yaw), lx = Math.cos(yaw), lz = -Math.sin(yaw);
-    if (pendiente(x, z) > .42) return false;
+  r.cabe = (x, z, yaw, yRef, holg = .35, cuesta = .42) => { const fx = Math.sin(yaw), fz = Math.cos(yaw), lx = Math.cos(yaw), lz = -Math.sin(yaw);
+    if (pendiente(x, z) > cuesta) return false;
     for (const s of [-3.1, -1.55, 0, 1.55, 3.1]) for (const l of [-1.1, 0, 1.1]) { const px = x + fx * s + lx * l, pz = z + fz * s + lz * l;
       if (PISCINA?.dentro(px, pz, 1) || AGUA.aguaEn(px, pz).superficieY - sueloEn(px, pz, yRef) > .3) return false;
       if (COLISION.some(c => c !== col && enCaja(c, px, pz, holg) && !(c.top !== undefined && yRef - 1.5 > c.top - .2))) return false;
@@ -1775,6 +1779,9 @@ function aplicarOpc() {
   $('#teclas').classList.toggle('real', OPC.vuelo === 'real'); $('#centrar').hidden = !INCL.on;
 }
 const BOT = {};
+// el botón principal es solo un símbolo; cuando sirve para algo, muestra la palabra (Subir, Hablar, Mercado, Bajar…)
+const ROTULOS = { pie: $('#tactil .a-pie [data-k=usar]'), aire: $('#tactil .en-vuelo [data-k=usar]') };
+function rotuloUsar(t, donde = 'pie') { const b = ROTULOS[donde], sp = b.querySelector('span'); if (sp.textContent !== t) sp.textContent = t; const si = t !== 'Usar' && t !== ''; if (b.classList.contains('con-accion') !== si) b.classList.toggle('con-accion', si); }
 document.querySelectorAll('#tactil button').forEach(b => {
   b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} BOT[b.dataset.k] = true; navigator.vibrate?.(12); ({ salto: () => T.Space = true, turbo: () => {}, agachar: () => tecla('KeyC'), usar: () => tecla('usar'), vista: () => tecla('KeyV'), inv: () => tecla('KeyI'), mapa: () => tecla('KeyM'), camara: () => tecla('KeyC') })[b.dataset.k]?.(); });
   const suelta = () => { BOT[b.dataset.k] = false; if (b.dataset.k === 'salto') T.Space = false; };
@@ -1815,7 +1822,7 @@ function tecla(k) {
   }
 }
 let modoFoto = false;
-function montar(a) { J.burro = a; a.montado = true; J.agachado = false; aviso('Montado en el burro · E o «Usar» para bajar', 2400); }
+function montar(a) { J.burro = a; a.montado = true; J.agachado = false; aviso(TACTIL ? 'Montado en el burro · toca «Bajar» para bajarte' : 'Montado en el burro · E para bajar', 2400); }
 function desmontar() { const a = J.burro; if (!a) return; a.montado = false; a.dest.copy(a.g.position); a.base.copy(a.g.position); J.burro = null; J.pos.x += Math.cos(J.yaw) * 1.4; J.pos.z -= Math.sin(J.yaw) * 1.4; jugador.position.y = J.pos.y; }
 
 /* ───────────── motos: subir, manejar y bajar ───────────── */
@@ -1900,7 +1907,7 @@ function pasoMoto(dt) {
     objetivoCam.y = Math.max(objetivoCam.y, sueloEn(objetivoCam.x, objetivoCam.z, objetivoCam.y) + .6);
     const t = camLibre(x, m.y + 1.6, z, objetivoCam.x, objetivoCam.y, objetivoCam.z); if (t < 1) objetivoCam.set(x + (objetivoCam.x - x) * t, m.y + 1.6 + (objetivoCam.y - m.y - 1.6) * t, z + (objetivoCam.z - z) * t);
     camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * 14)); camara.lookAt(x, m.y + 1.35, z); }
-  if (TACTIL) { const bu = $('#tactil .a-pie [data-k=usar] span'); if (bu.textContent !== 'Bajar') bu.textContent = 'Bajar'; }
+  if (TACTIL) { rotuloUsar('Bajar'); }
 }
 function motosLOD() { const cx = camara.position.x, cz = camara.position.z; for (const m of MOTOS) if (!m.montada) m.g.visible = (m.g.position.x - cx) ** 2 + (m.g.position.z - cz) ** 2 < 330 * 330;
   if (!RAP.montada) RAP.g.visible = (RAP.g.position.x - cx) ** 2 + (RAP.g.position.z - cz) ** 2 < 420 * 420; }
@@ -1992,7 +1999,7 @@ function pasoCarro(dt) {
     objetivoCam.y = Math.max(objetivoCam.y, sueloEn(objetivoCam.x, objetivoCam.z, objetivoCam.y) + .8);
     const t = camLibre(x, r.y + 2.4, z, objetivoCam.x, objetivoCam.y, objetivoCam.z); if (t < 1) objetivoCam.set(x + (objetivoCam.x - x) * t, r.y + 2.4 + (objetivoCam.y - r.y - 2.4) * t, z + (objetivoCam.z - z) * t);
     camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * 14)); camara.lookAt(x, r.y + 2, z); }
-  if (TACTIL) { const bu = $('#tactil .a-pie [data-k=usar] span'); if (bu.textContent !== 'Bajar') bu.textContent = 'Bajar'; }
+  if (TACTIL) { rotuloUsar('Bajar'); }
 }
 
 /* ───────────── el tigrecito ───────────── */
@@ -2096,7 +2103,7 @@ function pintarGaraje(msg = '') {
   const lista = [
     { id: 'raptor', nombre: 'Ford Raptor', det: 'Pickup 4×4 · V6 biturbo', color: RAP.M.cuerpo, o: RAP.g, usa: RAP.montada, txt: 'Sacar' },
     ...MIAS().map((m, i) => ({ id: i, nombre: m.M.nombre, det: m.tipo === 'yz' ? '2 tiempos · 125 cc' : '4 tiempos · 250 cc', color: m.M.cuerpo, o: m.g, usa: m.montada, txt: 'Sacar' })),
-    { id: 'avion', nombre: 'Avioneta', det: 'Te espera en la cabecera de la pista', color: COLOR_AVION, o: avion, usa: E.modo === 'avion', txt: 'Volar' }];
+    { id: 'avion', nombre: 'Avioneta', det: 'Despegas de la pista más cercana', color: COLOR_AVION, o: avion, usa: E.modo === 'avion', txt: 'Volar' }];
   $('#garaje-lista').innerHTML = lista.map(v => `<li><i class="moto-color" style="--c:#${v.color.toString(16).padStart(6, '0')}"></i><b>${v.nombre}</b><span>${v.det}${v.usa ? ' · la estás usando' : ` · a ${lejos(v.o)}`}</span><button class="boton-oro" data-sacar="${v.id}" ${v.usa ? 'disabled' : ''}>${v.txt}</button></li>`).join('');
   $('#garaje-msg').textContent = msg;
 }
@@ -2117,13 +2124,18 @@ function sacarAvion() {
   if (E.modo === 'avion') return pintarGaraje('Ya estás en la avioneta.');
   if (A.rota > 0) return pintarGaraje('Tu avioneta está en el taller: el mecánico la deja lista en unos segundos.');
   const no = (J.agua === 'nado' || J.agua === 'buceo') ? 'Sal del agua primero.' : soltarVehiculo(); if (no) return pintarGaraje(no);
-  avionEnPista(); cerrarPaneles(); subir();
+  E.pista = pistaCerca(J.pos)?.id ?? null; avionEnPista(E.pista); cerrarPaneles(); subir();
 }
-function sacarRaptor() {
+// la pista de hacienda más cercana, o null si la de tu finca queda más cerca
+function pistaCerca(p) { let m = null, d = Math.hypot(PISTA.x - p.x, PISTA.z - p.z); for (const q of PISTAS) { const e = Math.hypot(q.x - p.x, q.z - p.z); if (e < d) { d = e; m = q; } } return m; }
+function sacarRaptor(vuelve = false) { // vuelve: ya ibas en ella (retomas la partida o cruzas a otro territorio), así que se busca sitio más lejos
   if (RAP.montada) return; let no = puedeSacar() || soltarVehiculo(); if (no) return pintarGaraje(no);
   let sitio = null; for (const d of [4.2, 5.6, 7.5, 10]) { for (const a of [Math.PI / 2, -Math.PI / 2, 0, Math.PI, .8, -.8, 2.4, -2.4]) { const x = J.pos.x + Math.sin(J.yaw + a) * d, z = J.pos.z + Math.cos(J.yaw + a) * d; if (RAP.cabe(x, z, J.yaw, J.pos.y + 1.5)) { sitio = [x, z]; break; } } if (sitio) break; }
+  let rumbo = J.yaw, ref = J.pos.y + 1.5;
+  if (!sitio && vuelve) busca: for (const cuesta of [.42, .8, 1.3]) for (let d = 0; d <= 120; d += 6) for (let k = 0; k < (d ? 16 : 1); k++) for (const g of [0, Math.PI / 2, .8, -.8]) { const x = J.pos.x + Math.sin(J.yaw + k * Math.PI / 8) * d, z = J.pos.z + Math.cos(J.yaw + k * Math.PI / 8) * d;
+    if (Math.max(Math.abs(x), Math.abs(z)) > MITAD - 100) continue; const y = altura(x, z) + 1.5; if (RAP.cabe(x, z, J.yaw + g, y, .35, cuesta)) { sitio = [x, z]; rumbo = J.yaw + g; ref = y; break busca; } }
   if (!sitio) return pintarGaraje('Aquí no entra la camioneta. Busca un lugar más abierto, como un camino.');
-  RAP.aparcar(sitio[0], sitio[1], J.yaw, J.pos.y + 1.5); cerrarPaneles(); montarCarro(RAP);
+  RAP.aparcar(sitio[0], sitio[1], rumbo, ref); cerrarPaneles(); montarCarro(RAP);
 }
 function sacarMoto(i) {
   const m = MIAS()[i]; if (!m || m.montada) return;
@@ -2137,7 +2149,11 @@ function sacarMoto(i) {
 }
 $('#garaje').addEventListener('click', e => { const b = e.target.closest('[data-sacar]'); if (b) sacarVehiculo(b.dataset.sacar); });
 $('#hud-camara').addEventListener('click', () => tecla('KeyV')); // cambia la vista (a pie: primera/tercera persona; en la avioneta: afuera/adentro)
-$('#aj-vehiculos').addEventListener('click', () => { cerrarPaneles(); abrir('#garaje', pintarGaraje); }); // los vehículos ahora se abren desde Ajustes
+// atajos del menú (el botón del engranaje)
+for (const [b, sel, pintar] of [['#aj-vehiculos', '#garaje', () => pintarGaraje()], ['#mn-mapa', '#mapa', () => pintarMapaGrande()], ['#mn-alforja', '#inventario', () => pintarInventario()]]) $(b).addEventListener('click', () => { cerrarPaneles(); abrir(sel, pintar); });
+$('#mn-amigos').addEventListener('click', () => { cerrarPaneles(); if (MP?.enSala) return document.querySelector('.mp-hud')?.click();
+  dialogo({ etiqueta: 'Multijugador', titulo: 'Jugar con amigos', texto: 'Crea una sala y comparte el link, o entra a la de un amigo con su código.', botones: [{ txt: 'Crear sala', clase: 'boton-oro', fn: () => MP?.crear() }, { txt: 'Unirme con código', fn: () => MP?.unirseConCodigo() }, { txt: 'Cancelar' }] }); });
+$('#mn-inicio').addEventListener('click', () => { guardarAhora(); if (MP?.enSala) return dialogo({ etiqueta: 'Estás en una sala', titulo: '¿Salir al inicio?', texto: 'Tu partida ya quedó guardada. También sales de la sala.', botones: [{ txt: 'Seguir jugando', clase: 'boton-oro' }, { txt: 'Salir', fn: () => location.replace(location.pathname) }] }); location.reload(); });
 
 /* ───────────── subir y bajar ───────────── */
 function subir() { if (A.rota > 0) return aviso('La avioneta está dañada: el mecánico ya la está arreglando', 1800); E.modo = 'avion'; soltarTodo(); A.oy = A.op = 0; jugador.visible = false; $('#vuelo').hidden = false; $('#tactil').classList.add('en-aire'); $('#teclas').classList.add('en-aire'); document.exitPointerLock?.(); aplicarOpc(); if (INCL.on) calibrar();
@@ -2165,7 +2181,7 @@ function pasoAveria(dt) {
     h.sp.position.set(avion.position.x + Math.sin(k * 9 + h.f * 30) * .6 * k, avion.position.y + 1.6 + k * 9, avion.position.z + Math.cos(k * 7) * .6 * k);
     h.sp.scale.setScalar(1.2 + k * 5); h.sp.material.opacity = Math.min(1, A.rota / 2) * (1 - k) * .8; });
   if (!on) return; A.rota -= dt; if (A.rota > 0) return;
-  A.rota = 0; avionEnPista(); const pago = Math.min(COSTO_REPARAR, Math.max(0, E.dinero)); E.dinero -= pago; actualizarHUD(); guardar();
+  A.rota = 0; E.pista = null; avionEnPista(); const pago = Math.min(COSTO_REPARAR, Math.max(0, E.dinero)); E.dinero -= pago; actualizarHUD(); guardar();
   aviso(`El mecánico reparó tu avioneta y la dejó en la pista de tu finca${pago ? ` (te cobró S/ ${pago.toFixed(2)})` : ''}`, 3800);
 }
 function bajar() {
@@ -2424,9 +2440,17 @@ function pasoTycoon() {
   for (const [a, b] of TY.eventos()) toast(a, b);
 }
 const panelAbierto = () => document.body.classList.contains('editando-hud') || [...document.querySelectorAll('.panel')].some(p => !p.hidden);
-function abrir(sel, pintar) { if (!$(sel).hidden) return cerrarPaneles(); cerrarPaneles(); soltarTodo(); pintar(); $(sel).hidden = false; document.exitPointerLock?.(); }
+function abrir(sel, pintar) { armarAtras(); if (!$(sel).hidden) return cerrarPaneles(); cerrarPaneles(); soltarTodo(); pintar(); $(sel).hidden = false; document.exitPointerLock?.(); }
 function cerrarPaneles() { document.querySelectorAll('.panel').forEach(p => p.hidden = true); }
 document.querySelectorAll('[data-cerrar]').forEach(b => b.addEventListener('click', cerrarPaneles));
+// tocar fuera de la ventana la cierra
+document.addEventListener('click', e => { if (!panelAbierto() || HUD?.editando || !(e.target instanceof Element) || e.target.closest('.panel,button,a,input,select,label,canvas#minimapa,.dialogo,.mp-fondo,.mp-escribir,.hud-editor,.inicio-in')) return; cerrarPaneles(); });
+// botón «Atrás» del celular: cierra la ventana abierta o abre el menú; ya no te saca del juego
+function armarAtras() { try { if (!history.state?.juego) history.pushState({ juego: 1 }, ''); } catch {} }
+addEventListener('popstate', () => {
+  const dlg = $('#dialogo'), sala = document.querySelector('.mp-fondo'); if (!jugando && dlg.hidden && !sala && !panelAbierto() && $('#modo').hidden) return; // en el inicio, sin nada abierto, sí sale
+  if (!dlg.hidden) dlg.hidden = true; else if (sala) { /* la sala tiene sus propios botones */ } else if (HUD?.editando) HUD.cerrar(); else if (panelAbierto()) cerrarPaneles(); else if (jugando) abrir('#ajustes', pintarAjustes); else ocultarModo();
+  armarAtras(); });
 $('#minimapa').addEventListener('click', () => jugando && abrir('#mapa', pintarMapaGrande));
 
 /* ───────────── mapas ───────────── */
@@ -2457,6 +2481,9 @@ function dibujarMapa(cv, zoom) {
   pto(PUEBLO.x, PUEBLO.z, '#d9b46a', zoom ? 4 : 6, !zoom && NOMBRE_PUEBLO); for (const c of CASERIOS) pto(c.x, c.z, '#cfe3c0', zoom ? 2.5 : 4, !zoom && c.nombre); pto(CUMBRE.x, CUMBRE.z, '#e8e0d0', zoom ? 3 : 5, !zoom && `Cumbre ${Math.round(CUMBRE.y)} m`);
   for (const id of TY.conocidas()) { const h = TY.ficha(id); if (h.conocida === 'oida') { if (!zoom) { const [cx, cy] = aMapa(h.x, h.z, W); g.strokeStyle = 'rgba(232,200,140,.7)'; g.lineWidth = 1.5 * k; g.setLineDash([4 * k, 4 * k]); g.beginPath(); g.arc(cx + 9 * k, cy - 6 * k, 400 / META.tamano_m * W, 0, 7); g.stroke(); g.setLineDash([]); } continue; }
     if (zoom && !h.mia) continue; pto(h.x, h.z, h.mia ? '#ffd166' : '#b98a5a', zoom ? 2.5 : 4, !zoom && h.nombre); } // haciendas: solo las que ya descubriste
+  { g.strokeStyle = '#fffdf6'; g.lineCap = 'butt'; const esc = zoom ? W / 2400 : W / META.tamano_m; // pistas de aterrizaje: rayitas blancas con el rumbo de cada una
+    for (const p of [PISTA, ...PISTAS]) { let [px, py] = aMapa(p.x, p.z, W); if (zoom) { px = W / 2 + (p.x - yo.x) / 2400 * W; py = W / 2 + (p.z - yo.z) / 2400 * W; if (px < -20 || py < -20 || px > W + 20 || py > W + 20) continue; }
+      const L = Math.max(p.largo * esc, 9 * k) / 2, c = Math.cos(p.ang) * L, t = Math.sin(p.ang) * L; for (const [col, an] of [['rgba(20,14,10,.8)', 4.6], ['#fffdf6', 2.4]]) { g.strokeStyle = col; g.lineWidth = an * k; g.beginPath(); g.moveTo(px - c, py - t); g.lineTo(px + c, py + t); g.stroke(); } } }
   if (DESTINO_TY) pto(DESTINO_TY.x, DESTINO_TY.z, '#ff8a5c', zoom ? 3.5 : 6); // la hacienda que marcaste en el catastro
   MP?.mapa(pto); // amigos de la sala
   let [px, py] = zoom ? [W / 2, W / 2] : aMapa(yo.x, yo.z, W); const dir = E.modo === 'avion' ? fwd : new THREE.Vector3(Math.sin(J.yaw), 0, Math.cos(J.yaw)), a = Math.atan2(dir.x, -dir.z);
@@ -2613,6 +2640,7 @@ function resolucionDinamica(dt) {
   if (e !== CAL.escala) { CAL.escala = e; ratio = CAL.base * e; renderer.setPixelRatio(ratio); POST.tamPost(); }
 }
 function pintarAjustes() {
+  $('#menu-atajos').hidden = !jugando; $('#aj-titulo').textContent = jugando ? 'Menú' : 'Ajustes'; $('#ajustes').scrollTop = 0;
   const sel = $('#aj-calidad'); if (!sel) return; sel.value = forzada() || guardada();
   const pr = CAL.prueba ? ` · prueba de 3 s: ${CAL.prueba.p50.toFixed(1)} ms por cuadro` : '';
   $('#aj-info').textContent = `Nivel en uso: ${Q.nombre} · resolución ${Math.round(CAL.escala / CAL.tope * 100)} % · ${Math.round(fpsProm)} FPS${fpsTope() ? ' (tope ' + fpsTope() + ')' : ''}\nGPU: ${DISP.gpu} · ${DISP.memoria} GB · ${DISP.nucleos} núcleos${pr}`;
@@ -2752,8 +2780,8 @@ function pasoJugador(dt) {
     camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * (CASA_ACTUAL || camAcerca ? 25 : 12))); camara.lookAt(J.pos.x, J.pos.y + (J.agua === 'buceo' ? .8 : J.agua === 'nado' || J.burro ? 1.4 : 1.1), J.pos.z);
   }
   // indicaciones
-  const c = J.burro ? null : cercano(); if (TACTIL) { const t = J.burro ? 'Bajar' : c?.tipo === 'avion' || c?.tipo === 'raptor' ? 'Subir' : c?.tipo === 'burro' || c?.tipo === 'moto' ? 'Montar' : c?.tipo === 'tigre' ? 'Llevar' : c?.tipo === 'mercado' ? 'Mercado' : c?.tipo === 'hacienda' ? 'Hacienda' : c?.tipo === 'viajero' ? 'Comerciar' : c ? 'Hablar' : TIGRE.llevado && !J.moto && !J.carro ? 'Bajar a Socio' : 'Usar'; const bu = $('#tactil .a-pie [data-k=usar] span'); if (bu.textContent !== t) bu.textContent = t; }
-  if (c?.tipo === 'raptor') aviso((TACTIL ? 'Toca «Subir»' : 'E') + ' · manejar la Ford Raptor'); else if (c?.tipo === 'viajero') aviso((TACTIL ? 'Toca «Comerciar»' : 'E') + ` · comerciar con ${c.v.nombre} (vende ${ITEMS[c.v.vende].n.toLowerCase()})`); else if (c?.tipo === 'tigre') aviso((TACTIL ? 'Toca «Llevar»' : 'E') + ' · llevar a Socio de paseo'); else if (c?.tipo === 'hacienda') { const f = TY.ficha(c.h.id); if ($('#aviso').classList.contains('hallazgo') && !$('#aviso').hidden) return; aviso((TACTIL ? 'Toca «Hacienda»' : 'E') + ` · Hacienda ${f.nombre} (${f.mia ? 'tuya' : f.estado === 'npc' ? 'tiene dueño' : f.estado === 'abandonada' ? 'abandonada' : 'en venta'})`); } else if (c?.tipo === 'moto') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · subir a la ' + c.m.M.nombre); else if (c?.tipo === 'burro') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · montar el burro'); else if (c?.tipo === 'avion') aviso(A.rota > 0 ? `${A.choque ? `¡Te estrellaste a ${A.choque} km/h! ` : ''}La avioneta está dañada: el mecánico la lleva a la pista de tu finca en ${Math.ceil(A.rota)} s` : TACTIL ? 'Toca «Subir» para entrar a la avioneta' : 'Presiona E para subir a la avioneta'); else if (c) aviso((TACTIL ? 'Toca «Usar»' : 'E') + ' · ' + (c.tipo === 'tienda' ? c.t.nombre : c.tipo === 'mercado' ? 'Mercado de ' + c.m.nombre + ' · comprar, vender y fletes' : c.tipo === 'caminante' ? 'hablar con ' + c.a.nombre : c.n.nombre + (c.n.comercio ? ' · comercia' : ''))); else if (!$('#aviso').dataset.fijo) $('#aviso').hidden = true;
+  const c = J.burro ? null : cercano(); if (TACTIL) { const t = J.burro ? 'Bajar' : c?.tipo === 'avion' || c?.tipo === 'raptor' ? 'Subir' : c?.tipo === 'burro' || c?.tipo === 'moto' ? 'Montar' : c?.tipo === 'tigre' ? 'Llevar' : c?.tipo === 'mercado' ? 'Mercado' : c?.tipo === 'hacienda' ? 'Hacienda' : c?.tipo === 'viajero' ? 'Comerciar' : c ? 'Hablar' : TIGRE.llevado && !J.moto && !J.carro ? 'Bajar a Socio' : 'Usar'; rotuloUsar(t); }
+  if (c?.tipo === 'raptor') aviso((TACTIL ? 'Toca «Subir»' : 'E') + ' · manejar la Ford Raptor'); else if (c?.tipo === 'viajero') aviso((TACTIL ? 'Toca «Comerciar»' : 'E') + ` · comerciar con ${c.v.nombre} (vende ${ITEMS[c.v.vende].n.toLowerCase()})`); else if (c?.tipo === 'tigre') aviso((TACTIL ? 'Toca «Llevar»' : 'E') + ' · llevar a Socio de paseo'); else if (c?.tipo === 'hacienda') { const f = TY.ficha(c.h.id); if ($('#aviso').classList.contains('hallazgo') && !$('#aviso').hidden) return; aviso((TACTIL ? 'Toca «Hacienda»' : 'E') + ` · Hacienda ${f.nombre} (${f.mia ? 'tuya' : f.estado === 'npc' ? 'tiene dueño' : f.estado === 'abandonada' ? 'abandonada' : 'en venta'})`); } else if (c?.tipo === 'moto') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · subir a la ' + c.m.M.nombre); else if (c?.tipo === 'burro') aviso((TACTIL ? 'Toca «Montar»' : 'E') + ' · montar el burro'); else if (c?.tipo === 'avion') aviso(A.rota > 0 ? `${A.choque ? `¡Te estrellaste a ${A.choque} km/h! ` : ''}La avioneta está dañada: el mecánico la lleva a la pista de tu finca en ${Math.ceil(A.rota)} s` : TACTIL ? 'Toca «Subir» para entrar a la avioneta' : 'Presiona E para subir a la avioneta'); else if (c) aviso((TACTIL ? `Toca «${c.tipo === 'mercado' ? 'Mercado' : 'Hablar'}»` : 'E') + ' · ' + (c.tipo === 'tienda' ? c.t.nombre : c.tipo === 'mercado' ? 'Mercado de ' + c.m.nombre + ' · comprar, vender y fletes' : c.tipo === 'caminante' ? 'hablar con ' + c.a.nombre : c.n.nombre + (c.n.comercio ? ' · comercia' : ''))); else if (!$('#aviso').dataset.fijo) $('#aviso').hidden = true;
 }
 
 let fundiendo = 0;
@@ -2855,6 +2883,7 @@ function pasoAvion(dt) {
   posarAvion(dt);
   if (A.cam === 0) { tmp.copy(fwd).setY(0).normalize().applyAxisAngle(EJE_Y, A.oy); objetivoCam.copy(avion.position).addScaledVector(tmp, -16 * Math.cos(A.op)).add(new THREE.Vector3(0, 4.5 + 16 * Math.sin(A.op), 0)); objetivoCam.y = Math.max(objetivoCam.y, altura(objetivoCam.x, objetivoCam.z) + 1); camara.position.lerp(objetivoCam, 1 - Math.exp(-dt * 5)); camara.up.set(0, 1, 0).lerp(arriba, .35 * (1 - giroVista)).normalize(); tmp.copy(avion.position).addScaledVector(fwd, 12 * (1 - giroVista)); camara.lookAt(tmp); }
   else { avion.userData.ojo.getWorldPosition(camara.position); camara.quaternion.copy(avion.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-A.op * .8, Math.PI + A.oy, 0, 'YXZ'))); }
+  rotuloUsar(A.enSuelo && A.vel < 3 ? 'Bajar' : '', 'aire');
   if (A.enSuelo && A.vel < 3) aviso(TACTIL ? 'Toca «Bajar» para salir de la avioneta' : 'Presiona E para bajar');
   else if (/[Bb]ajar/.test($('#aviso').textContent) && !/[Aa]teriza/.test($('#aviso').textContent)) $('#aviso').hidden = true;
 }
@@ -3048,10 +3077,15 @@ let tAcum2 = 0;
 /* ───────────── inicio ───────────── */
 cielos(); avionEnPista(E.pista); pintarEncargos(); actualizarHUD();
 if (E.mundo !== 4) { E.mundo = 4; E.pos = null; } // mundo nuevo (finca junto a la pista): se empieza otra vez en la finca
+let VEHICULO = null; // moto o camioneta en la que ibas al cerrar el juego
 let cruzando = false, LLEGADA = null; // LLEGADA: lo que traías al cruzar a este territorio; se usa al empezar a jugar
 if (E.cruce) llegar(E.cruce);
-else if (E.modo === 'pie' && E.pos) { J.pos.fromArray(E.pos); jugador.visible = true; }
-else if (!ponerEnHacienda(E.pista)) ponerEnFinca();
+else { let v = viajeSano(E.viaje), sigue = ''; const otra = v && !v.aire && v.n !== N; if (otra && v.en === 'avion') v = null; // otra: cambiaste la calidad y las pistas pueden estar en otro sitio
+  if (v && !otra) { const [x, y, z, yaw] = v.av, s0 = altura(x, z); avion.quaternion.setFromEuler(new THREE.Euler(0, yaw, 0)); avion.position.set(x, s0, z); // la avioneta, donde la dejaste
+    if (v.en === 'avion' && E.modo === 'avion') { sigue = 'avion'; J.pos.set(x, s0, z); if (v.aire) { avion.position.y = Math.max(y, s0 + 90); A.vel = clamp(v.vel || 40, 34, 70); A.acel = clamp(v.acel || .7, .55, 1); A.enSuelo = false; A.caida = 0; } } }
+  if (sigue) jugador.visible = true;
+  else if (E.modo === 'pie' && E.pos) { J.pos.fromArray(E.pos); jugador.visible = true; if (v && (v.en === 'moto' || v.en === 'raptor')) VEHICULO = v; }
+  else if (!ponerEnHacienda(E.pista)) ponerEnFinca(); }
 function ponerEnFinca() { // empiezas a pie en tu finca, donde el camino de piedra llega a la pista; la casona al frente y la avioneta en la cabecera
   E.modo = 'pie'; const [x, z] = enFinca(0, -FINCA_V + 9); J.pos.set(x, altura(x, z), z); J.vel.set(0, 0, 0); jugador.visible = true; camAng.yaw = Math.atan2(Math.sin(PISTA.ang), -Math.cos(PISTA.ang)); J.yaw = camAng.yaw + Math.PI; }
 /* aparecer en cualquier finca igual a la tuya, con la avioneta lista en su pista */
@@ -3067,9 +3101,10 @@ function aparecerEn(id) { // id de hacienda, o null para tu finca. Devuelve '' o
 }
 function pintarFincas(msg = '') {
   $('#fi-msg').textContent = msg; const ul = $('#fi-lista'); ul.textContent = ''; const mia = new Set(TY.mias());
-  const fila = (id, nombre, nota, tuya) => { const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('button'), n = document.createElement('small'); if (tuya) li.className = 'tuya'; s.textContent = nombre; n.textContent = nota; s.append(n); b.type = 'button'; b.textContent = 'Aparecer aquí'; b.dataset.finca = id || ''; li.append(s, b); ul.append(li); };
-  fila(null, 'Finca Limphoria', `Tu casa · ${Math.round(FINCA.y).toLocaleString('es-PE')} m`, true);
-  for (const h of HACIENDAS.filter(h => pistaDe(h.id)).sort((a, b) => mia.has(b.id) - mia.has(a.id) || a.nombre.localeCompare(b.nombre))) fila(h.id, h.nombre, `Hacienda ${TY.TIPOS[h.tipo].n} · ${Math.round(h.y).toLocaleString('es-PE')} m${mia.has(h.id) ? ' · tuya' : ''}`, mia.has(h.id));
+  const fila = (id, nombre, nota, tuya) => { const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('button'), n = document.createElement('small'); if (tuya) li.className = 'tuya'; s.textContent = nombre; n.textContent = nota; s.append(n); b.type = 'button'; b.textContent = 'Salir de aquí'; b.dataset.finca = id || ''; li.append(s, b); ul.append(li); };
+  fila(null, 'Finca Limphoria', 'Tu casa', true);
+  const yo = E.modo === 'avion' ? avion.position : J.pos, lejos = h => Math.hypot(h.x - yo.x, h.z - yo.z); // primero las tuyas, luego las más cercanas
+  for (const h of HACIENDAS.filter(h => pistaDe(h.id)).sort((a, b) => mia.has(b.id) - mia.has(a.id) || lejos(a) - lejos(b))) fila(h.id, h.nombre, `Hacienda ${TY.TIPOS[h.tipo].n} · a ${(lejos(h) / 1000).toFixed(1)} km${mia.has(h.id) ? ' · tuya' : ''}`, mia.has(h.id));
 }
 $('#fincas').addEventListener('click', e => { const b = e.target.closest('[data-finca]'); if (!b) return; const id = b.dataset.finca || null, no = aparecerEn(id); if (no) return pintarFincas(no); cerrarPaneles();
   const nombre = id ? 'Hacienda ' + TY.get(id).nombre : 'Finca Limphoria'; if (!jugando) empezar(); setTimeout(() => toast('Apareciste en', nombre), 700); });
@@ -3099,8 +3134,11 @@ function llegar(c) { // del otro lado del borde, como venías
   if (c.modo === 'avion') { E.modo = 'avion'; avion.position.set(c.x, Math.max(c.y, suelo + 90), c.z); avion.quaternion.setFromEuler(new THREE.Euler(0, c.yaw, 0)); A.vel = clamp(c.vel || 40, 34, 70); A.acel = clamp(c.acel || .7, .5, 1); A.enSuelo = false; A.caida = 0; }
   LLEGADA = c;
 }
-function terminarLlegada() { const c = LLEGADA; LLEGADA = null; if (!c) return; if (c.socio && !TIGRE.llevado) { TIGRE.g.position.copy(J.pos); llevarTigre(); }
-  if (c.modo === 'moto') sacarVehiculo(c.moto); else if (c.modo === 'raptor') sacarVehiculo('raptor'); setTimeout(() => toast('Llegaste a', TERRITORIO), 900); }
+function volverAlVehiculo(en, i) { // sigues en la moto o en la camioneta en la que ibas
+  if (en === 'moto') sacarMoto(+i || 0); else sacarRaptor(true);
+  if (!J.moto && !J.carro) aviso(`Aquí no entra ${en === 'moto' ? 'la moto' : 'la camioneta'}: sácala en un lugar más abierto, en el menú, Vehículos`, 4200); }
+function terminarLlegada() { const c = LLEGADA; LLEGADA = null; if (!c) { const v = VEHICULO; VEHICULO = null; if (v) volverAlVehiculo(v.en, v.moto); return; } if (c.socio && !TIGRE.llevado) { TIGRE.g.position.copy(J.pos); llevarTigre(); }
+  if (c.modo === 'moto' || c.modo === 'raptor') volverAlVehiculo(c.modo, c.moto); setTimeout(() => toast('Llegaste a', TERRITORIO), 900); }
 // guardar ya: cada 30 s, al minimizar o cerrar la app y antes de actualizar
 function guardarAhora() { if (!jugando || cruzando) return; tGuardar = 0; E.pos = E.modo === 'pie' ? J.pos.toArray() : null; guardar(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) guardarAhora(); else { const r = TY.ponerAlDia(Date.now()); if (r.res?.length) toast('Mientras no estabas', r.res.map(q => `+${q.kg} kg en ${q.nombre}`).join(' · ')); } });
@@ -3555,28 +3593,25 @@ if (GUARDADO) { // al abrir: "Continuar partida" o "Nueva partida"
   const info = $('#continuar-info'), lugar = GUARDADO.lugar || lugarActual(); info.textContent = LLEGADA ? 'Entrando a ' + TERRITORIO : (lugar ? (lugar === 'tu finca' || lugar === 'la pista' || lugar === 'la cumbre' ? 'En ' : 'Cerca de ') + lugar + ' · ' : '') + fmt(E.dinero); info.hidden = false;
   $('#nueva-partida').hidden = false;
   $('#nueva-partida').addEventListener('click', () => dialogo({ etiqueta: 'Nueva partida', titulo: '¿Empezar de cero?', texto: 'Se borrará tu partida de este mundo: tu plata, tu alforja, los encargos cumplidos y dónde te quedaste. Tu nombre, tus ajustes y tus otros mundos se mantienen.',
-    botones: [{ txt: 'Sí, empezar de nuevo', clase: 'boton-oro', fn: () => { nuevaPartida(); mostrarModo(); } }, { txt: 'Cancelar', clase: 'boton-sec' }] }));
+    botones: [{ txt: 'Sí, empezar de nuevo', clase: 'boton-oro', fn: () => { nuevaPartida(); empezar(); } }, { txt: 'Cancelar', clase: 'boton-sec' }] }));
 }
 function nuevaPartida() {
   borrarPartida(); for (const k of Object.keys(E)) delete E[k]; Object.assign(E, estadoInicial(), { mundo: 4 }); LLEGADA = null; ECO.usar(E); TY.usar(E, {}); H3D?.actualizar();
-  FISICA?.alInicio(); avionEnPista(); ponerEnFinca(); pintarEncargos(); actualizarHUD(); cielos(); $('#continuar-info').hidden = true; $('#nueva-partida').hidden = true;
+  VEHICULO = null; FISICA?.alInicio(); avionEnPista(); ponerEnFinca(); pintarEncargos(); actualizarHUD(); cielos(); $('#continuar-info').hidden = true; $('#nueva-partida').hidden = true;
 }
-/* pantalla «¿Cómo quieres jugar?»: va después de la portada (solo o con amigos) */
-const modoEl = $('#modo');
-function mostrarModo() {
-  $('#inicio').classList.add('en-modo'); modoEl.hidden = false; $('#modo-sala').hidden = true; $('#modo-amigos').setAttribute('aria-expanded', 'false');
-  pintarModoRed(); setTimeout(() => $('#modo-solo').focus({ preventScroll: true }), 30);
+/* «Jugar con amigos»: crear sala o entrar con un código */
+function mostrarModo() { // «Jugar con amigos»: crear sala o entrar con un código
+  $('#inicio').classList.add('en-modo'); modoEl.hidden = false; setTimeout(() => $('#modo-crear').focus({ preventScroll: true }), 30);
 }
 function ocultarModo() { $('#inicio').classList.remove('en-modo'); modoEl.hidden = true; setTimeout(() => btn.focus({ preventScroll: true }), 30); }
 function pintarModoRed() { // sin internet (o sin el módulo de red) no se puede jugar con amigos
-  const no = navigator.onLine === false || !MP, b = $('#modo-amigos');
-  b.disabled = no; b.querySelector('em').textContent = no ? (navigator.onLine === false ? 'Necesitas conexión a internet' : 'Cargando…') : 'Crea una sala o únete con un código';
+  const sin = navigator.onLine === false, b = $('#btn-amigos'); b.disabled = $('#mn-amigos').disabled = sin || !MP; b.textContent = sin ? 'Amigos: sin internet' : 'Jugar con amigos';
 }
+pintarModoRed();
 addEventListener('online', pintarModoRed); addEventListener('offline', pintarModoRed);
-btn.addEventListener('click', () => LLEGADA ? empezar() : mostrarModo()); // al cruzar a otro territorio se sigue directo
+btn.addEventListener('click', () => empezar()); // un toque y ya estás jugando
+$('#btn-amigos').addEventListener('click', mostrarModo);
 $('#mapa-lugar').textContent = GENERADO ? `${MUNDO.nombre} · ${TERRITORIO}` : 'Lalaquiz · Huancabamba';
-$('#modo-solo').addEventListener('click', () => empezar());
-$('#modo-amigos').addEventListener('click', () => { const s = $('#modo-sala'); s.hidden = !s.hidden; $('#modo-amigos').setAttribute('aria-expanded', String(!s.hidden)); });
 $('#modo-crear').addEventListener('click', () => MP?.crear());
 $('#modo-unirse').addEventListener('click', () => MP?.unirseConCodigo());
 $('#modo-volver').addEventListener('click', ocultarModo);
@@ -3589,7 +3624,7 @@ async function empezar() {
   if (!TACTIL) { clearTimeout(tTeclas); tTeclas = setTimeout(() => $('#teclas').hidden = true, 12000); } /* la ayuda de teclas se ve al empezar y luego se esconde (H la muestra) */ if (TACTIL) { $('#tactil').hidden = false; // pantalla completa y horizontal sin bloquear el arranque si el teléfono no responde
     Promise.resolve().then(() => document.documentElement.requestFullscreen?.()).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); }
   if (E.modo === 'avion') { const v = A.vel, ac = A.acel, aire = !A.enSuelo; subir(); if (aire) { A.vel = v; A.acel = ac; } } else bajar_sin_mover();
-  jugando = true; terminarLlegada(); ultimo = performance.now();
+  jugando = true; armarAtras(); terminarLlegada(); ultimo = performance.now();
   if (!Object.keys(E.encargos).length) setTimeout(() => toast('Bienvenido a ' + TERRITORIO, 'Despega, vuela y aterriza en ' + NOMBRE_PUEBLO), 900);
   else if (TY_OFF?.res?.length) { setTimeout(() => toast('Mientras no estabas', TY_OFF.res.map(q => `+${q.kg} kg en ${q.nombre}`).join(' · ')), 1500); TY_OFF = null; }
 }
