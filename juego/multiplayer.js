@@ -81,7 +81,7 @@ export function iniciarMultijugador(juego) {
   }
   function ponerURL(c) {
     const u = new URL(location.href); if (c) u.searchParams.set('sala', c); else u.searchParams.delete('sala'); if (c && miMundo()) u.searchParams.set('m', miMundo()); else u.searchParams.delete('m');
-    history.replaceState(null, '', u.pathname + u.search + u.hash);
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
   }
 
   /* ───────── crear sala (anfitrión) ───────── */
@@ -486,7 +486,7 @@ export function iniciarMultijugador(juego) {
     if (!codigo) cerrarChat();
   }
 
-  // pantalla «¿Cómo quieres jugar?» → Multijugador
+  // inicio → «Jugar con amigos», o menú → «Amigos»
   function crear() {
     if (sinConexion()) return;
     // si ya guardaste tu nombre (Ajustes o una sala anterior) se usa directo

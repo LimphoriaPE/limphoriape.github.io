@@ -219,9 +219,6 @@ body.editando-hud #teclas,body.editando-hud #aviso,body.editando-hud #toast{disp
 .inicio-mas{font:500 14px Jost,sans-serif;letter-spacing:0;text-transform:none;color:var(--hueso)}.inicio-mas:hover{color:var(--oro)}
 .inicio-botones .inicio-sec button{letter-spacing:.01em}
 .modo-titulo{font:500 clamp(20px,3.2vw,27px) Jost,sans-serif}
-.modo-carta{border:1px solid rgba(255,232,196,.22);border-radius:20px;background:rgba(42,31,24,.82)}
-.modo-carta b{font:500 19px Jost,sans-serif;letter-spacing:0;text-transform:none}.modo-carta em{color:var(--gris)}
-#modo-solo{border-color:rgba(226,185,104,.7);background:linear-gradient(180deg,rgba(92,66,34,.85),rgba(42,31,24,.85))}
 .modo-nota{color:var(--gris)}
 
 /* ── sala de amigos (multiplayer.js trae su distribución) ── */
@@ -251,7 +248,9 @@ body .mp-escribir{border:1px solid var(--linea)}
 /* ── mis mundos (core/mundos.js) ── */
 #inicio .inicio-mundos{min-height:48px;padding:0 24px;letter-spacing:0;text-transform:none;background:rgba(27,20,16,.6)}
 #inicio .inicio-mundos b{font-weight:600;color:var(--oro-alto)}
-#inicio .modo-finca{min-height:46px;letter-spacing:0;text-transform:none;background:rgba(27,20,16,.6)}
+#inicio .inicio-fila{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;max-width:94vw}
+#inicio .inicio-fila button{min-width:0;min-height:48px;padding:0 22px;letter-spacing:0;text-transform:none;background:rgba(27,20,16,.6)}
+#inicio .inicio-fila button:disabled{opacity:.5;cursor:default}
 .panel-mundos{width:min(680px,calc(100vw - 24px))}
 .mu-nuevo{width:100%;margin:4px 0 12px}
 .mu-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -285,9 +284,19 @@ body .mp-escribir{border:1px solid var(--linea)}
 .mu-pie{display:flex;justify-content:flex-end;gap:10px;margin-top:2px}
 body.mu-saliendo::after{content:"Abriendo el mundo…";position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#120c08;color:#f7f0e5;font:500 20px Jost,sans-serif}
 @media (max-width:560px){.mu-ver-crear{grid-template-columns:minmax(0,1fr)}.mu-ver-crear figure{display:grid;grid-template-columns:110px 1fr;text-align:left;align-items:center}.mu-ver-crear figure canvas{grid-row:span 2}.mu-mini{width:56px;height:56px}.mu-bot button{padding:0 14px}}
-@media (max-height:520px){.mu-ver-crear{grid-template-columns:170px minmax(0,1fr)}#inicio .inicio-mundos,#inicio .modo-finca{min-height:44px}}
+@media (max-height:520px){.mu-ver-crear{grid-template-columns:170px minmax(0,1fr)}#inicio .inicio-fila button{min-height:44px;padding:0 18px}}
 
 /* ── aparecer en una finca ── */
 .panel-fincas{width:min(560px,calc(100vw - 24px))}
 .fi-lista li small{display:block}.fi-lista li.tuya{box-shadow:inset 3px 0 0 var(--oro)}
 #mapa-fincas{margin-left:auto}
+
+/* ── menú del juego: atajos arriba, ajustes abajo (4.45) ── */
+.menu-atajos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:2px 0 12px}
+.menu-atajos[hidden]{display:none}
+.menu-atajos button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:70px;padding:8px 4px;border:1px solid var(--boton-borde);border-radius:16px;background:var(--boton);color:var(--oro-alto);font:500 13.5px/1.15 Jost,sans-serif;cursor:pointer;touch-action:manipulation}
+.menu-atajos button:active{transform:scale(.97)}
+.menu-atajos svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* la palabra del botón principal sale solo cuando sirve para algo: Subir, Hablar, Mercado… */
+#tactil .botones .b-usar.con-accion{position:absolute}
+#tactil .botones .b-usar.con-accion span{display:block;position:absolute;left:50%;bottom:100%;margin-bottom:-6px;transform:translateX(-50%);padding:3px 10px;border-radius:999px;background:rgba(27,20,16,.72);color:var(--oro-alto);font:600 13px/1.3 Jost,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;pointer-events:none}

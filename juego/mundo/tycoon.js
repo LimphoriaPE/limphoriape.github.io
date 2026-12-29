@@ -89,7 +89,7 @@ const RUMORES = [
 ];
 const RUMBO = (dx, dz) => ['norte', 'noreste', 'este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste'][((Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)) % 8) + 8) % 8];
 
-export function crearTycoon({ altura, pendiente, distAgua = () => 1e9, enCamino = () => 0, lugares = [], FINCA, PISTA, PUEBLO, ITEMS = {}, MITAD = 6000, haciendas = null, gran = null }) { // haciendas: las ya generadas (el relieve pudo emparejarse después para sus pistas)
+export function crearTycoon({ altura, pendiente, distAgua = () => 1e9, enCamino = () => 0, lugares = [], FINCA, PISTA, PUEBLO, ITEMS = {}, MITAD = 6000, haciendas = null, gran = null, propias = {} }) { // haciendas: las ya generadas (el relieve pudo emparejarse después para sus pistas)
   const BIEN = id => ITEMS[id] || EXTRA[id];
   const precioBase = id => BIEN(id)?.p || 0;
 
@@ -140,9 +140,11 @@ export function crearTycoon({ altura, pendiente, distAgua = () => 1e9, enCamino 
     // relleno hasta 18 con la mejor aptitud que quede
     const resto = cands.map(c => { let t = null, v = 0; for (const k in c.apt) if (c.apt[k] > v) { v = c.apt[k]; t = k; } return { c, t, v }; }).filter(o => o.v > .45).sort((a, b) => b.v - a.v);
     for (const o of resto) { if (elegidas.length >= 18) break; if (libre(o.c.x, o.c.z)) tomar(o.c, o.t); }
-    // datos fijos de cada hacienda
-    const usados = new Set();
-    return elegidas.map((c, k) => {
+    return elegidas.map(datos);
+  }
+  // datos fijos de cada hacienda
+  const usados = new Set();
+  function datos(c, k) {
       const r = prng(hash(SEMILLA, k, Math.round(c.x), Math.round(c.z))), T = TIPOS[c.tipo], apt = c.apt[c.tipo];
       let nombre; for (let t = 0; t < 20; t++) { nombre = inventarNombre(r, c.s.alt); const n = sinTilde(nombre); if (!usados.has(n) && !NEGRA.some(b => n === b || n.includes(b))) break; }
       usados.add(sinTilde(nombre));
@@ -155,10 +157,27 @@ export function crearTycoon({ altura, pendiente, distAgua = () => 1e9, enCamino 
         dueno: estado === 'npc' ? DUENOS[Math.floor(r() * DUENOS.length)] : null, mayordomo: MAYORDOMOS[Math.floor(r() * MAYORDOMOS.length)],
         zona: c.s.zona, pend: Math.round(c.s.pend), suelo: c.s.suelo, hum: r2(c.s.hum), temp: Math.round(c.s.t), aguaM: Math.round(Math.min(c.s.dr, 9999)),
         calidad: T.prod === 'cafe' ? calidadCafe(c.s.alt, c.s.hum) : 1 };
-    });
+  }
+  /* El detalle del relieve depende de la calidad gráfica, y con otro detalle se elegían otras haciendas: una comprada podía desaparecer.
+     Las tuyas se conservan siempre: con sus datos guardados o, si la partida es anterior a la 4.45, calculadas otra vez desde su id. */
+  const CAMPOS = ['id', 'nombre', 'x', 'z', 'rot', 'tipo', 'apt', 'ha', 'animales', 'valor', 'estadoInicial', 'dueno', 'mayordomo', 'zona', 'pend', 'suelo', 'hum', 'temp', 'aguaM', 'calidad'];
+  function rehacer(id, m) {
+    const f = m?.ficha; if (f && f.id === id && TIPOS[f.tipo] && [f.x, f.z, f.rot, f.ha, f.valor, f.apt].every(Number.isFinite)) return { ...Object.fromEntries(CAMPOS.map(k => [k, f[k] ?? null])), y: r2(altura(f.x, f.z)) };
+    const q = /^h(\d+)-(\d+)$/.exec(id); if (!q) return null; const rnd = prng(SEMILLA), paso = 250; // mismo recorrido y mismos sorteos que generar()
+    for (let i = 0, gx = -MITAD + 300; gx <= MITAD - 300; gx += paso, i++) for (let j = 0, gz = -MITAD + 300; gz <= MITAD - 300; gz += paso, j++) {
+      const x = gx + (rnd() - .5) * paso * .7, z = gz + (rnd() - .5) * paso * .7; if (i !== +q[1] || j !== +q[2]) continue;
+      const s = sitio(x, z), apt = {}; let tipo = null, v = -1; for (const [k, T] of Object.entries(TIPOS)) { apt[k] = aptitudTipo(s, T); const sirve = !!T.animal === (num0(m?.animales) > 0); if (apt[k] + (sirve ? 1 : 0) > v) { v = apt[k] + (sirve ? 1 : 0); tipo = k; } }
+      return datos({ id, x, z, s, apt, tipo }, 100 + i * 50 + j); }
+    return null;
+  }
+  const num0 = v => Number.isFinite(v) ? v : 0;
+  function conPropias(L) {
+    for (const [id, m] of Object.entries(propias || {})) { const esta = L.findIndex(h => h.id === id); if (esta >= 0 && !m?.ficha) continue; const h = rehacer(id, m); if (!h) continue; if (esta >= 0) { L[esta] = h; continue; }
+      L = L.filter(o => propias[o.id] || Math.hypot(o.x - h.x, o.z - h.z) > 900); while (L.length >= 18) { let k = L.length - 1; while (k >= 0 && propias[L[k].id]) k--; if (k < 0) break; L.splice(k, 1); } L.push(h); }
+    return L;
   }
   let HAC = []; const porId = new Map();
-  try { HAC = haciendas || generar(); } catch (e) { console.warn('tycoon: no se pudieron generar haciendas', e); }
+  try { HAC = haciendas || conPropias(generar()); } catch (e) { console.warn('tycoon: no se pudieron generar haciendas', e); }
   for (const h of HAC) porId.set(h.id, h);
 
   /* ───── estado guardado ───── */
@@ -170,7 +189,7 @@ export function crearTycoon({ altura, pendiente, distAgua = () => 1e9, enCamino 
     const o = { ...nuevo(), ...t };
     o.t = num(o.t); o.ultimo = num(o.ultimo, Date.now());
     o.mias = {}; for (const [id, m] of Object.entries(t.mias || {})) if (porId.has(id) && m && typeof m === 'object') o.mias[id] = limpiarMia(m, porId.get(id));
-    o.conocidas = {}; for (const [id, k] of Object.entries(t.conocidas || {})) if (porId.has(id)) o.conocidas[id] = k === 'oida' ? 'oida' : 'vista';
+    o.conocidas = {}; o.otras = {}; for (const [id, k] of Object.entries({ ...t.otras, ...t.conocidas })) (porId.has(id) ? o.conocidas : o.otras)[id] = k === 'oida' ? 'oida' : 'vista'; // otras: descubiertas con otra calidad gráfica; vuelven con ella
     o.credito = { deuda: Math.max(0, num(t.credito?.deuda)), vence: num(t.credito?.vence) };
     o.envios = Array.isArray(t.envios) ? t.envios.filter(e => e && BIEN(e.id) && num(e.q) > 0).slice(0, 12) : [];
     o.rumorDia = typeof t.rumorDia === 'object' && t.rumorDia ? t.rumorDia : {};
@@ -181,7 +200,7 @@ export function crearTycoon({ altura, pendiente, distAgua = () => 1e9, enCamino 
     const b = {}; for (const [id, q] of Object.entries(m.bodega || {})) if (BIEN(id) && num(q) > 0) b[id] = num(q);
     return { desde: num(m.desde), ha: clamp(Math.round(num(m.ha, h.ha)), 1, 200), peones: clamp(Math.round(num(m.peones)), 0, 99), bodega: b,
       rehab: Math.max(0, num(m.rehab)), plaga: !!m.plaga, animales: Math.max(0, Math.round(num(m.animales))), enfermos: Math.max(0, Math.round(num(m.enfermos))),
-      edad: Math.max(0, num(m.edad, 40)), frac: num(m.frac), hoy: num(m.hoy), ayer: num(m.ayer), sinPago: Math.round(num(m.sinPago)) };
+      edad: Math.max(0, num(m.edad, 40)), frac: num(m.frac), hoy: num(m.hoy), ayer: num(m.ayer), sinPago: Math.round(num(m.sinPago)), ficha: Object.fromEntries(CAMPOS.map(k => [k, h[k] ?? null])) }; // ficha: para que siga siendo la misma con otra calidad gráfica
   }
   const estadoDe = id => s?.mias[id] ? 'tuya' : porId.get(id)?.estadoInicial;
   const precioCompra = h => estadoDe(h.id) === 'abandonada' ? Math.round(h.valor * .3) : estadoDe(h.id) === 'npc' ? Math.round(h.valor * 1.3) : h.valor;

@@ -78,7 +78,7 @@ $('#mu-crear').addEventListener('click', () => {
 });
 
 /* ───────── abrir y cerrar ───────── */
-function abrir() { document.querySelectorAll('.panel').forEach(p => p.hidden = true); document.exitPointerLock?.(); verLista(); panel.hidden = false; }
+function abrir() { document.querySelectorAll('.panel').forEach(p => p.hidden = true); document.exitPointerLock?.(); verLista(); panel.hidden = false; try { if (!history.state?.juego) history.pushState({ juego: 1 }, ''); } catch {} } // «Atrás» del celular cierra la ventana
 function cerrar() { panel.hidden = true; }
 panel.querySelector('[data-cerrar]').addEventListener('click', cerrar);
 for (const ev of ['keydown', 'keyup']) panel.addEventListener(ev, e => { if (e.key !== 'Escape') e.stopPropagation(); else if (ev === 'keydown') { e.stopPropagation(); cerrar(); } }); // lo que escribes aquí no mueve al personaje

@@ -79,7 +79,7 @@ function cambiarTerritorio(id, g, destino, entrada = null) {
   const de = terrDe(g), p = g.partida; if (de[0] === destino[0] && de[1] === destino[1]) return true;
   if (g.nueva) { g.terr = destino; return escribir(claveDe(id), JSON.stringify(g)); } // sin empezar: no hay nada que guardar
   if (!escribir(claveTerr(id, de), JSON.stringify({ fecha: Date.now(), eco: p.eco, tycoon: p.tycoon, pista: p.pista }))) return false;
-  const t = leerJSON(claveTerr(id, destino)); g.partida = { ...p, eco: t?.eco, tycoon: t?.tycoon || null, pista: t?.pista || null, pos: null, cruce: entrada }; g.terr = destino; g.lugar = '';
+  const t = leerJSON(claveTerr(id, destino)); g.partida = { ...p, eco: t?.eco, tycoon: t?.tycoon || null, pista: t?.pista || null, pos: null, viaje: null, cruce: entrada }; g.terr = destino; g.lugar = '';
   if (!escribir(claveDe(id), JSON.stringify(g))) return false; borrarClave(claveTerr(id, destino));
   const n = claves().filter(k => k?.startsWith(PRE) && k.includes('@')).length; if (n > MAX_TERRITORIOS) podar(n - MAX_TERRITORIOS); return true;
 }
@@ -108,6 +108,9 @@ try {
 const MIGRACIONES = [
   g => ({ formato: 1, fecha: g.fecha || Date.now(), nombre: leer(CLAVE_NOMBRE) || '', lugar: '', partida: g.partida, ajustes: {} }),
 ];
+
+/** las haciendas compradas en el territorio abierto, tal como se guardaron (se necesitan antes de armar el mundo) */
+export function haciendasGuardadas() { const g = leerJSON(claveDe(activo || ORIGEN)), m = g && !g.nueva && (g.partida || g).tycoon?.mias; return m && typeof m === 'object' ? m : {}; }
 
 /** Lee la partida del mundo abierto. Devuelve null si no hay ninguna (o está dañada). */
 export function cargarPartida(inicial) {

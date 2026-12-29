@@ -229,6 +229,20 @@ Se juega en https://limphoriape.github.io/juego/
 - **En la moto va atravesado** (horizontal) sobre la parrilla, como en una montura: patas colgando a cada lado, cabeza mirando el camino y salta con los baches.
 - Arreglos: ya no se aplasta cuando te agachas y no se puede volver a agarrar en pleno salto.
 
+## Versión 4.45: más práctico, y errores corregidos
+
+- El dueño pidió «Me gusta pero que sea más práctico, corrige posibles errores».
+- **Un toque para jugar**: «Jugar» o «Continuar partida» entra directo. En el inicio también están a la vista «Salir de otra finca», «Mis mundos» y «Jugar con amigos». Ya no existe la pantalla «¿Cómo quieres jugar?».
+- **Menú** (el engranaje): ocho accesos arriba (Mapa, Alforja, Vehículos, Otra finca, Mis mundos, Amigos, Botones y Salir) y debajo los ajustes de siempre. Desde el inicio, la misma ventana muestra solo los ajustes.
+- **Botón principal**: cuando hay algo que hacer, dice qué hará (Subir, Hablar, Mercado, Bajar…) y los avisos usan esa misma palabra (`ROTULOS` en `juego.js`). Sin nada cerca queda solo el símbolo.
+- Las ventanas se cierran tocando afuera o con «Atrás» del celular; «Atrás» sin ventanas abre el menú, no saca del juego.
+- La lista de fincas va con las tuyas primero y luego por cercanía. Las pistas salen en el mapa como rayitas blancas. «Vehículos > Volar» usa la pista más cercana.
+- **Errores corregidos**:
+  - Al cambiar la calidad gráfica (también cuando la automática cambiaba sola) una hacienda comprada podía desaparecer de la partida. Ahora la partida guarda su ficha y la hacienda se conserva (`propias` y `conPropias` en `mundo/tycoon.js`).
+  - Al cerrar el juego volando, en moto o en camioneta, volvías a pie a tu finca. Ahora sigues donde ibas (`E.viaje`).
+  - Al cruzar en camioneta a otro territorio, en una ladera, la camioneta se quedaba atrás (`volverAlVehiculo`).
+  - «Atrás» del celular sacaba del juego; los avisos nombraban botones que no se veían; la avioneta reparada no volvía al sitio correcto al recargar.
+
 ## Versión 4.44: muchos mundos, y pista en cada hacienda
 
 - El dueño pidió «tener muchos mundos así como minecraft (usa su mecánica)». En **Mis mundos** (inicio y Ajustes) se crea, se entra, se cambia de nombre y se borra (pide confirmar). Se copia la mecánica, no el aspecto: nombres, dibujos e interfaz son propios.
