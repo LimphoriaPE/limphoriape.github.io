@@ -2498,7 +2498,7 @@ function pintarMapaGrande() {
 
 /* ───────────── HUD ───────────── */
 let avisoT;
-function aviso(t, ms) { const a = $('#aviso'); a.classList.remove('hallazgo'); a.textContent = t; a.hidden = false; clearTimeout(avisoT); if (ms) avisoT = setTimeout(() => a.hidden = true, ms); }
+function aviso(t, ms) { const a = $('#aviso'); a.classList.remove('hallazgo'); a.classList.toggle('fijo', !ms); a.textContent = t; a.hidden = false; clearTimeout(avisoT); if (ms) avisoT = setTimeout(() => a.hidden = true, ms); }
 const nombreZona = (x, z, h) => { if (Math.hypot(x - FINCA.x, z - FINCA.z) < 130) return 'Finca Limphoria'; for (const c of CASERIOS) if (Math.hypot(x - c.x, z - c.z) < c.r + 60) return c.nombre; const sb = SIEMBRAS.find(p => Math.hypot(x - p.x, z - p.z) < Math.max(p.lu, p.lv) / 2); if (sb) return sb.n; const dp = Math.hypot(x - PUEBLO.x, z - PUEBLO.z); if (dp < 260) return NOMBRE_PUEBLO; const rc = RIBERAS.rioCercano(x, z, 35); if (rc?.cuenca) return rc.cuenca.nombre; if (h > 2450) return 'Pajonal de las cumbres'; if (h > 1900) return 'Bosque de neblina'; if (h > 900) return GENERADO ? 'Laderas de cafetal' : 'Cafetales de Lalaquiz'; return 'Valle del río'; };
 // barra rápida: hasta 6 casillas con lo que llevas (se toca para abrir el inventario)
 let firmaBarra = '';
